@@ -655,6 +655,15 @@ do
   C_SkillInfo, C_TradeSkillUI = nil, nil
   GetNumSkillLines, GetSkillLineInfo, GetNumTradeSkills, GetTradeSkillLine = unpack(legacy, 1, 4)
 end
+-- Crafted items tell the same under their recipe, without 'not one of your professions'
+text = tipText(5764)
+assert(text:find(L['%s can learn it at %d (has %d)']:format('Alty', 175, 120), 1, true), text)
+assert(not text:find(L['Not one of your professions (%s %d)']:format('Tailoring', 175), 1, true), text)
+SKILL_LINES = { { 'Professions', header = true, expanded = true }, { 'Tailoring', 160, 225 } }; FireEvent('SKILL_LINES_CHANGED')
+text = tipText(5764)
+assert(text:find(L['You can learn this recipe at %s %d (you have %d)']:format('Tailoring', 175, 160), 1, true), text)
+print('crafted> ' .. (text:gsub('\n', ' | ')))
+SKILL_LINES = { { 'Professions', header = true, expanded = true } }; FireEvent('SKILL_LINES_CHANGED')
 -- Items that teach nothing are left alone
 assert(not tipText(5764):find(L['You can learn this recipe'], 1, true))
 

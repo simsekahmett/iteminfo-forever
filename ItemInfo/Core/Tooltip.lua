@@ -186,6 +186,56 @@ local function AddRecipeSource(tooltip, spellId)
   end
 end
 
+-- The colors of where a character stands with a recipe
+local STATUS_COLORS = {
+  known = GRAY,
+  learnable = '|cff40c040',
+  later = '|cffff8040',
+  none = GRAY,
+}
+
+-- Adds whether the player and their other characters on the realm know a
+-- recipe or can learn it. 'Not one of your professions' is left out unless
+-- 'withNone'.
+local function AddStatus(tooltip, spellId, indent, withNone)
+  local Professions = ns.Professions
+  local status, skill, required = Professions:GetStatus(spellId)
+  if status == nil then
+    return
+  end
+
+  local profession = DB:GetProfessionName((DB:GetSpell(spellId)))
+  local text
+
+  if status == 'known' then
+    text = L['You already know this recipe']
+  elseif status == 'learnable' then
+    text = L['You can learn this recipe']
+  elseif status == 'later' then
+    text = L['You can learn this recipe at %s %d (you have %d)']:format(profession, required, skill)
+  elseif withNone then
+    text = L['Not one of your professions (%s %d)']:format(profession, required)
+  end
+
+  if text ~= nil then
+    tooltip:AddLine(indent .. STATUS_COLORS[status] .. text .. '|r')
+  end
+
+  for _, alt in ipairs(Professions:GetAlts(spellId)) do
+    local line
+
+    if alt.status == 'known' then
+      line = L['%s knows it']:format(ClassColored(alt.name, alt.class))
+    elseif alt.status == 'learnable' then
+      line = L['%s can learn it']:format(ClassColored(alt.name, alt.class))
+    else
+      line = L['%s can learn it at %d (has %d)']:format(ClassColored(alt.name, alt.class), required, alt.skill)
+    end
+
+    tooltip:AddLine(indent .. '  ' .. STATUS_COLORS[alt.status] .. line .. '|r')
+  end
+end
+
 -- Returns whether some guild members were hidden
 local function AddCreatedBy(tooltip, itemId)
   local createdBy = DB:GetCreatedBy(itemId)
@@ -211,6 +261,7 @@ local function AddCreatedBy(tooltip, itemId)
     end
 
     AddRecipeSource(tooltip, spellId)
+    AddStatus(tooltip, spellId, '  ', false)
     isFolded = AddGuildCrafters(tooltip, spellId, L['Made in your guild by']) or isFolded
   end
 
@@ -430,58 +481,18 @@ local function AddDeciphered(tooltip, itemId)
   return AddScrollList(tooltip, L['May be deciphered from'], DB:GetDecipheredFrom(itemId)) or isFolded
 end
 
--- The colors of where a character stands with a recipe
-local STATUS_COLORS = {
-  known = GRAY,
-  learnable = '|cff40c040',
-  later = '|cffff8040',
-  none = GRAY,
-}
 
 -- Adds whether the player and their other characters know the recipe an
 -- item teaches, or can learn it, and who knows it in the guild. Returns
 -- whether some guild members were hidden.
 local function AddRecipeStatus(tooltip, itemId)
   local spellId = DB:GetTaughtSpell(itemId)
-  local Professions = ns.Professions
-  if spellId == nil then
+  if spellId == nil or ns.Professions:GetStatus(spellId) == nil then
     return false
-  end
-
-  local status, skill, required = Professions:GetStatus(spellId)
-  if status == nil then
-    return false
-  end
-
-  local profession = DB:GetProfessionName((DB:GetSpell(spellId)))
-  local text
-
-  if status == 'known' then
-    text = L['You already know this recipe']
-  elseif status == 'learnable' then
-    text = L['You can learn this recipe']
-  elseif status == 'later' then
-    text = L['You can learn this recipe at %s %d (you have %d)']:format(profession, required, skill)
-  else
-    text = L['Not one of your professions (%s %d)']:format(profession, required)
   end
 
   tooltip:AddLine(' ')
-  tooltip:AddLine(STATUS_COLORS[status] .. text .. '|r')
-
-  for _, alt in ipairs(Professions:GetAlts(spellId)) do
-    local line
-
-    if alt.status == 'known' then
-      line = L['%s knows it']:format(ClassColored(alt.name, alt.class))
-    elseif alt.status == 'learnable' then
-      line = L['%s can learn it']:format(ClassColored(alt.name, alt.class))
-    else
-      line = L['%s can learn it at %d (has %d)']:format(ClassColored(alt.name, alt.class), required, alt.skill)
-    end
-
-    tooltip:AddLine('  ' .. STATUS_COLORS[alt.status] .. line .. '|r')
-  end
+  AddStatus(tooltip, spellId, '', true)
 
   return AddGuildCrafters(tooltip, spellId, L['Known in your guild by'])
 end
