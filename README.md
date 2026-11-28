@@ -18,6 +18,9 @@ in every item tooltip. No dependencies: the database ships with the addon.
   with "green" in it. Works in your client's language.
 - **Browse by category.** A tree of the game's own item classes and
   subclasses, plus every profession with its recipes ordered by skill.
+- **Filter the results.** The *Filter* button narrows any search or category
+  to item qualities and a range of required levels. With a filter on, no name
+  is needed: tick *Epic*, enter 50 to 60, and every such item is listed.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it

@@ -19,6 +19,18 @@ local WIDTH, HEIGHT, PADDING = 460, 400, 16
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.9.0',
+    sections = {
+      {
+        title = 'Search filters',
+        lines = {
+          'The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.',
+          'With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.',
+        },
+      },
+    },
+  },
+  {
     version = '1.8.0',
     sections = {
       {

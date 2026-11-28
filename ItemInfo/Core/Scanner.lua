@@ -34,6 +34,10 @@ local const = {
   -- recheck them. They are revealed as they drop on the server.
   recheckTime = 86400,
   version = 1,
+  -- Item levels missing from an older database are asked for at this pace,
+  -- in this many passes since some queries are dropped
+  backfillPerSecond = 40,
+  backfillPasses = 3,
 }
 
 -- Names of items left in the client by the developers
@@ -71,6 +75,7 @@ function Scanner:Init(saved)
 
   db.names = db.names or {}
   db.quality = db.quality or {}
+  db.level = db.level or {}
   db.price = db.price or {}
   db.unavailable = db.unavailable or {}
 
@@ -104,6 +109,13 @@ function Scanner:Init(saved)
   ns.On('GET_ITEM_INFO_RECEIVED', function(itemId, success)
     self:_OnItemInfoReceived(itemId, success)
   end)
+
+  self.backfillFrame = CreateFrame('Frame')
+  self.backfillFrame:Hide()
+  self.backfillFrame:SetScript('OnUpdate', function(_, elapsed)
+    self:_OnBackfillUpdate(elapsed)
+  end)
+  self:StartBackfill()
 end
 
 -- Registers a function called with the ID of every item added
@@ -121,6 +133,11 @@ end
 
 function Scanner:GetQuality(itemId)
   return self.db.quality[itemId]
+end
+
+-- Returns the level required to use an item, 0 if none, or nil if unknown
+function Scanner:GetLevel(itemId)
+  return self.db.level[itemId]
 end
 
 -- Returns the price a vendor pays for an item, or nil if it cannot be sold
@@ -171,7 +188,7 @@ end
 
 -- Adds an item whose info the client has, returns whether it was added
 function Scanner:Add(itemId)
-  local name, _, quality, _, _, _, _, _, _, _, sellPrice = GetItemInfo(itemId)
+  local name, _, quality, _, minLevel, _, _, _, _, _, sellPrice = GetItemInfo(itemId)
 
   if name == nil or name == '' then
     return false
@@ -188,6 +205,7 @@ function Scanner:Add(itemId)
 
   db.names[itemId] = name
   db.quality[itemId] = quality
+  db.level[itemId] = minLevel or 0
   db.price[itemId] = (sellPrice or 0) > 0 and sellPrice or nil
   db.unavailable[itemId] = nil
 
@@ -222,7 +240,7 @@ function Scanner:Start(rebuild, onFinish, recheck)
 
   if rebuild then
     -- Fresh tables are used since a search may be traversing the current ones
-    db.names, db.quality, db.price, db.unavailable = {}, {}, {}, {}
+    db.names, db.quality, db.level, db.price, db.unavailable = {}, {}, {}, {}, {}
     db.scan = nil
     self.itemIds = {}
   end
@@ -481,4 +499,94 @@ function Scanner:_Run()
   db.checkedAt = GetServerTime()
   db.highestId = scan.highestId
   db.build = self.build
+end
+
+------------------------------------------
+-- Item levels of an older database
+------------------------------------------
+
+-- A database built before item levels were kept has its items asked for once
+-- more, slowly and outside of combat. The answers are added as any other.
+function Scanner:StartBackfill()
+  local queue = {}
+
+  for index = 1, #self.itemIds do
+    local itemId = self.itemIds[index]
+
+    if self.db.level[itemId] == nil then
+      queue[#queue + 1] = itemId
+    end
+  end
+
+  if #queue == 0 then
+    self.backfill = nil
+    self.backfillFrame:Hide()
+    return
+  end
+
+  self.backfill = self.backfill or { pass = 0, total = #queue }
+  self.backfill.pass = self.backfill.pass + 1
+  self.backfill.queue = queue
+  self.backfill.index = 1
+  self.backfill.budget = 0
+  self.backfillFrame:Show()
+end
+
+function Scanner:IsBackfilling()
+  return self.backfill ~= nil
+end
+
+-- Returns how far the item levels have come, between 0 and 1
+function Scanner:GetBackfillProgress()
+  local backfill = self.backfill
+
+  if backfill == nil then
+    return 1
+  end
+
+  local missing = 0
+  for index = 1, #backfill.queue do
+    if self.db.level[backfill.queue[index]] == nil then
+      missing = missing + 1
+    end
+  end
+
+  return 1 - missing / backfill.total
+end
+
+function Scanner:_OnBackfillUpdate(elapsed)
+  local backfill = self.backfill
+
+  -- A scan has the server to itself
+  if backfill == nil or self:IsScanning() or InCombatLockdown() then
+    return
+  end
+
+  backfill.budget = math.min(backfill.budget + elapsed * const.backfillPerSecond, const.backfillPerSecond)
+
+  while backfill.budget >= 1 and backfill.index <= #backfill.queue do
+    local itemId = backfill.queue[backfill.index]
+    backfill.index = backfill.index + 1
+
+    if self.db.level[itemId] == nil then
+      backfill.budget = backfill.budget - 1
+      self:Add(itemId)
+    end
+  end
+
+  -- The answers to the last queries are waited for before the next pass
+  if backfill.index > #backfill.queue then
+    backfill.waited = (backfill.waited or 0) + elapsed
+
+    if backfill.waited >= const.timeout then
+      backfill.waited = nil
+
+      if backfill.pass >= const.backfillPasses then
+        self.backfill = nil
+        self.backfillFrame:Hide()
+      else
+        self:StartBackfill()
+      end
+    end
+  end
 end

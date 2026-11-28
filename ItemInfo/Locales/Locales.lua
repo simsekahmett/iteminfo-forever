@@ -137,6 +137,15 @@ translations.deDE = {
   ['Wishlist by zone'] = 'Wunschliste nach Zonen',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'Die Wunschliste ist nach den Zonen gruppiert, in denen ihre Gegenstände verkauft werden, fallen oder als Belohnung winken, deine aktuelle Zone zuerst.',
   ['Crafted items and world drops have a group of their own.'] = 'Hergestellte Gegenstände und Weltdrops haben eine eigene Gruppe.',
+  ['Filter'] = 'Filter',
+  ['Quality'] = 'Qualität',
+  ['Required level'] = 'Benötigte Stufe',
+  ['Reset'] = 'Zurücksetzen',
+  ['No results with these filters.'] = 'Keine Ergebnisse mit diesen Filtern.',
+  ['Loading item levels... %d%%'] = 'Gegenstandsstufen werden geladen... %d%%',
+  ['Search filters'] = 'Suchfilter',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'Die Schaltfläche Filter neben der Suche beschränkt die Ergebnisse auf Qualitäten und einen Bereich der benötigten Stufe, in jeder Kategorie.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'Mit einem Filter lassen sich alle Gegenstände ohne Namen auflisten, z. B. alle epischen Gegenstände für Stufe 50 bis 60.',
 }
 
 translations.frFR = {
@@ -268,6 +277,15 @@ translations.frFR = {
   ['Wishlist by zone'] = 'Liste de souhaits par zone',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'La liste de souhaits est groupée par les zones où ses objets sont vendus, lâchés ou donnés en récompense, votre zone actuelle en premier.',
   ['Crafted items and world drops have a group of their own.'] = 'Les objets fabriqués et les butins mondiaux ont leur propre groupe.',
+  ['Filter'] = 'Filtre',
+  ['Quality'] = 'Qualité',
+  ['Required level'] = 'Niveau requis',
+  ['Reset'] = 'Réinitialiser',
+  ['No results with these filters.'] = 'Aucun résultat avec ces filtres.',
+  ['Loading item levels... %d%%'] = 'Chargement des niveaux des objets... %d%%',
+  ['Search filters'] = 'Filtres de recherche',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'Le bouton Filtre à côté de la recherche limite les résultats à des qualités et à une plage de niveaux requis, dans toutes les catégories.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'Avec un filtre, tous les objets peuvent être listés sans saisir de nom, par exemple tous les objets épiques des niveaux 50 à 60.',
 }
 
 translations.esES = {
@@ -399,6 +417,15 @@ translations.esES = {
   ['Wishlist by zone'] = 'Lista de deseos por zona',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'La lista de deseos se agrupa por las zonas donde sus objetos se venden, se sueltan o se dan como recompensa, primero tu zona actual.',
   ['Crafted items and world drops have a group of their own.'] = 'Los objetos fabricados y los botines de mundo tienen su propio grupo.',
+  ['Filter'] = 'Filtro',
+  ['Quality'] = 'Calidad',
+  ['Required level'] = 'Nivel requerido',
+  ['Reset'] = 'Restablecer',
+  ['No results with these filters.'] = 'No hay resultados con estos filtros.',
+  ['Loading item levels... %d%%'] = 'Cargando niveles de objetos... %d%%',
+  ['Search filters'] = 'Filtros de búsqueda',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'El botón Filtro junto a la búsqueda limita los resultados a calidades y a un rango de nivel requerido, en cualquier categoría.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'Con un filtro activo se pueden listar todos los objetos sin escribir un nombre, p. ej. todos los objetos épicos de nivel 50 a 60.',
 }
 translations.esMX = translations.esES
 
@@ -531,6 +558,15 @@ translations.ptBR = {
   ['Wishlist by zone'] = 'Lista de desejos por zona',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'A lista de desejos é agrupada pelas zonas onde seus itens são vendidos, saqueados ou dados como recompensa, a sua zona atual primeiro.',
   ['Crafted items and world drops have a group of their own.'] = 'Itens fabricados e saques mundiais têm um grupo próprio.',
+  ['Filter'] = 'Filtro',
+  ['Quality'] = 'Qualidade',
+  ['Required level'] = 'Nível necessário',
+  ['Reset'] = 'Redefinir',
+  ['No results with these filters.'] = 'Nenhum resultado com estes filtros.',
+  ['Loading item levels... %d%%'] = 'Carregando níveis dos itens... %d%%',
+  ['Search filters'] = 'Filtros de busca',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'O botão Filtro ao lado da busca limita os resultados a qualidades e a uma faixa de nível necessário, em qualquer categoria.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'Com um filtro ativo, todos os itens podem ser listados sem digitar um nome, por exemplo todos os itens épicos dos níveis 50 a 60.',
 }
 
 translations.itIT = {
@@ -662,6 +698,15 @@ translations.itIT = {
   ['Wishlist by zone'] = 'Lista dei desideri per zona',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'La lista dei desideri è raggruppata per le zone in cui i suoi oggetti sono venduti, rilasciati o dati come ricompensa, prima la zona in cui sei.',
   ['Crafted items and world drops have a group of their own.'] = 'Gli oggetti creati e i bottini mondiali hanno un gruppo a sé.',
+  ['Filter'] = 'Filtro',
+  ['Quality'] = 'Qualità',
+  ['Required level'] = 'Livello richiesto',
+  ['Reset'] = 'Azzera',
+  ['No results with these filters.'] = 'Nessun risultato con questi filtri.',
+  ['Loading item levels... %d%%'] = 'Caricamento dei livelli degli oggetti... %d%%',
+  ['Search filters'] = 'Filtri di ricerca',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'Il pulsante Filtro accanto alla ricerca limita i risultati a qualità e a un intervallo di livello richiesto, in ogni categoria.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'Con un filtro attivo si possono elencare tutti gli oggetti senza scrivere un nome, ad es. tutti gli oggetti epici dal livello 50 al 60.',
 }
 
 translations.ruRU = {
@@ -793,6 +838,15 @@ translations.ruRU = {
   ['Wishlist by zone'] = 'Список желаний по зонам',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = 'Список желаний сгруппирован по зонам, где его предметы продаются, выпадают или выдаются в награду, сначала ваша текущая зона.',
   ['Crafted items and world drops have a group of their own.'] = 'Изготавливаемые предметы и случайная добыча вынесены в отдельные группы.',
+  ['Filter'] = 'Фильтр',
+  ['Quality'] = 'Качество',
+  ['Required level'] = 'Требуемый уровень',
+  ['Reset'] = 'Сбросить',
+  ['No results with these filters.'] = 'Нет результатов с этими фильтрами.',
+  ['Loading item levels... %d%%'] = 'Загрузка уровней предметов... %d%%',
+  ['Search filters'] = 'Фильтры поиска',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = 'Кнопка «Фильтр» рядом с поиском оставляет в результатах только выбранное качество и диапазон требуемого уровня, в любой категории.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = 'С фильтром можно вывести все предметы, не вводя названия, например все эпические предметы для уровней 50–60.',
 }
 
 translations.koKR = {
@@ -924,6 +978,15 @@ translations.koKR = {
   ['Wishlist by zone'] = '지역별 위시리스트',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = '위시리스트가 아이템을 판매하거나 떨어뜨리거나 보상으로 주는 지역별로 묶이며, 현재 있는 지역이 먼저 표시됩니다.',
   ['Crafted items and world drops have a group of their own.'] = '제작 아이템과 월드 드랍은 별도의 그룹으로 표시됩니다.',
+  ['Filter'] = '필터',
+  ['Quality'] = '품질',
+  ['Required level'] = '요구 레벨',
+  ['Reset'] = '초기화',
+  ['No results with these filters.'] = '이 필터에 맞는 결과가 없습니다.',
+  ['Loading item levels... %d%%'] = '아이템 레벨을 불러오는 중... %d%%',
+  ['Search filters'] = '검색 필터',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = '검색 옆의 필터 버튼으로 모든 분류에서 결과를 품질과 요구 레벨 범위로 좁힐 수 있습니다.',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = '필터를 켜면 이름을 입력하지 않아도 모든 아이템을 볼 수 있습니다. 예: 레벨 50~60의 모든 영웅 아이템.',
 }
 
 translations.zhCN = {
@@ -1055,6 +1118,15 @@ translations.zhCN = {
   ['Wishlist by zone'] = '按区域分组的心愿单',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = '心愿单按物品出售、掉落或作为奖励的区域分组，你所在的区域优先。',
   ['Crafted items and world drops have a group of their own.'] = '可制造的物品和世界掉落各有单独的分组。',
+  ['Filter'] = '过滤',
+  ['Quality'] = '品质',
+  ['Required level'] = '需要等级',
+  ['Reset'] = '重置',
+  ['No results with these filters.'] = '没有符合这些过滤条件的结果。',
+  ['Loading item levels... %d%%'] = '正在加载物品等级... %d%%',
+  ['Search filters'] = '搜索过滤',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = '搜索旁的过滤按钮可在任何分类中按品质和需要等级范围筛选结果。',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = '开启过滤后，无需输入名称即可列出所有物品，例如 50 到 60 级的所有史诗物品。',
 }
 
 translations.zhTW = {
@@ -1186,6 +1258,15 @@ translations.zhTW = {
   ['Wishlist by zone'] = '依區域分組的願望清單',
   ['The wishlist is grouped by the zones its items are sold, dropped or rewarded in, the zone you are in first.'] = '願望清單依物品販售、掉落或作為獎勵的區域分組，你所在的區域優先。',
   ['Crafted items and world drops have a group of their own.'] = '可製造的物品和世界掉落各有單獨的分組。',
+  ['Filter'] = '過濾',
+  ['Quality'] = '品質',
+  ['Required level'] = '需要等級',
+  ['Reset'] = '重置',
+  ['No results with these filters.'] = '沒有符合這些過濾條件的結果。',
+  ['Loading item levels... %d%%'] = '正在載入物品等級... %d%%',
+  ['Search filters'] = '搜尋過濾',
+  ['The Filter button beside the search narrows the results to item qualities and a range of required levels, in any category.'] = '搜尋旁的過濾按鈕可在任何分類中依品質和需要等級範圍篩選結果。',
+  ['With a filter on, every item can be listed without typing a name, e.g. all epic items for levels 50 to 60.'] = '開啟過濾後，無需輸入名稱即可列出所有物品，例如 50 到 60 級的所有史詩物品。',
 }
 
 local active = translations[GetLocale()]

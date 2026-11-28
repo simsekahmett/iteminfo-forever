@@ -343,6 +343,166 @@ local function BuildSpellDetails(lines, spellId)
 end
 
 ------------------------------------------
+-- Filters
+------------------------------------------
+
+local QUALITIES = { 0, 1, 2, 3, 4, 5 }
+local QUALITY_NAMES = { [0] = 'Poor', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary' }
+local FILTER_WIDTH = 220
+
+local function QualityName(quality)
+  return _G['ITEM_QUALITY' .. quality .. '_DESC'] or QUALITY_NAMES[quality]
+end
+
+-- A box for a level, which takes digits only
+local function CreateLevelBox(parent, onChange)
+  local box = CreateFrame('EditBox', nil, parent, 'InputBoxTemplate')
+  box:SetSize(32, 20)
+  box:SetAutoFocus(false)
+  box:SetNumeric(true)
+  box:SetMaxLetters(2)
+  box:SetJustifyH('CENTER')
+  box:SetScript('OnEnterPressed', box.ClearFocus)
+  box:SetScript('OnEscapePressed', box.ClearFocus)
+  box:SetScript('OnTextChanged', function(_, isUserInput)
+    if isUserInput then
+      onChange()
+    end
+  end)
+  return box
+end
+
+-- The panel below the filter button: the item qualities to keep, and the
+-- range of the level required to use an item. The filters hold for every
+-- category, until reset or the game is closed.
+function UI:_CreateFilterPanel(anchor)
+  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
+  panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
+  panel:EnableMouse(true)
+  panel:Hide()
+
+  if panel.SetBackdrop then
+    panel:SetBackdrop({
+      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 16,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+  end
+
+  local y = -PADDING
+  local qualityTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  qualityTitle:SetPoint('TOPLEFT', PADDING, y)
+  qualityTitle:SetText(L['Quality'])
+  y = y - 18
+
+  self.qualityChecks = {}
+
+  for index, quality in ipairs(QUALITIES) do
+    local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
+    local check = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+    check:SetSize(22, 22)
+    check:SetPoint('TOPLEFT', PADDING - 4 + column * 100, y - row * 22)
+
+    local label = check:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+    label:SetPoint('LEFT', check, 'RIGHT', 1, 0)
+    label:SetText(ns.QualityColor(quality) .. QualityName(quality) .. '|r')
+
+    check:SetScript('OnClick', function()
+      local qualities = self.refine.qualities
+      qualities[quality] = not qualities[quality] or nil
+      self:_OnFilterChanged(true)
+    end)
+
+    self.qualityChecks[quality] = check
+  end
+  y = y - math.ceil(#QUALITIES / 2) * 22 - 8
+
+  local levelTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  levelTitle:SetPoint('TOPLEFT', PADDING, y)
+  levelTitle:SetText(L['Required level'])
+  y = y - 20
+
+  local function OnLevelChanged()
+    self.refine.minLevel = tonumber(self.minLevelBox:GetText())
+    self.refine.maxLevel = tonumber(self.maxLevelBox:GetText())
+    self:_OnFilterChanged()
+  end
+
+  self.minLevelBox = CreateLevelBox(panel, OnLevelChanged)
+  self.minLevelBox:SetPoint('TOPLEFT', PADDING + 6, y)
+
+  local dash = panel:CreateFontString(nil, 'ARTWORK', 'GameFontHighlight')
+  dash:SetPoint('LEFT', self.minLevelBox, 'RIGHT', 4, 0)
+  dash:SetText('-')
+
+  self.maxLevelBox = CreateLevelBox(panel, OnLevelChanged)
+  self.maxLevelBox:SetPoint('LEFT', dash, 'RIGHT', 10, 0)
+  y = y - 28
+
+  local reset = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+  reset:SetSize(90, 22)
+  reset:SetPoint('TOPLEFT', PADDING, y)
+  reset:SetText(_G.RESET or L['Reset'])
+  reset:SetScript('OnClick', function()
+    self:ResetFilters()
+  end)
+  y = y - 22 - PADDING
+
+  panel:SetSize(FILTER_WIDTH, -y)
+  self.filterPanel = panel
+end
+
+-- Searches again for a changed filter, at once or once the typing pauses
+function UI:_OnFilterChanged(isNow)
+  self:_RefreshFilterButton()
+
+  if isNow then
+    self:Search()
+  else
+    self.searchAt = GetTime() + 0.3
+  end
+end
+
+function UI:_RefreshFilterButton()
+  local count = DB:CountRefinement(self.refine)
+  local text = _G.FILTER or L['Filter']
+
+  if count > 0 then
+    text = text .. ' (' .. count .. ')'
+  end
+
+  self.filterButton:SetText(text)
+
+  for quality, check in pairs(self.qualityChecks) do
+    check:SetChecked(self.refine.qualities[quality] == true)
+  end
+end
+
+-- Returns whether the results are narrowed to a range of levels
+function UI:_HasLevelFilter()
+  return self.refine.minLevel ~= nil or self.refine.maxLevel ~= nil
+end
+
+-- Clears the item qualities and levels the results are narrowed to
+function UI:ResetFilters()
+  self.refine = { qualities = {} }
+
+  if self.frame == nil then
+    return
+  end
+
+  self.minLevelBox:SetText('')
+  self.maxLevelBox:SetText('')
+  self:_RefreshFilterButton()
+  self:Search()
+end
+
+------------------------------------------
 -- Window
 ------------------------------------------
 
@@ -414,10 +574,18 @@ function UI:_Create()
     self:Search()
   end)
 
+  local filterButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  filterButton:SetSize(90, 22)
+  filterButton:SetPoint('RIGHT', search, 'LEFT', -6, 0)
+  filterButton:SetScript('OnClick', function()
+    self.filterPanel:SetShown(not self.filterPanel:IsShown())
+  end)
+  self.filterButton = filterButton
+
   local editBox = CreateFrame('EditBox', nil, frame, 'InputBoxTemplate')
   editBox:SetHeight(22)
   editBox:SetPoint('LEFT', back, 'RIGHT', 12, 0)
-  editBox:SetPoint('RIGHT', search, 'LEFT', -6, 0)
+  editBox:SetPoint('RIGHT', filterButton, 'LEFT', -6, 0)
   editBox:SetAutoFocus(false)
   editBox:SetMaxLetters(60)
   editBox:SetScript('OnEnterPressed', function()
@@ -490,6 +658,9 @@ function UI:_Create()
   self.status = status
 
   -- State
+  self.refine = self.refine or { qualities = {} }
+  self:_CreateFilterPanel(filterButton)
+  self:_RefreshFilterButton()
   self.expanded = { professions = true }
   self.selectedNode = 'all'
   self.filter = nil
@@ -544,6 +715,19 @@ function UI:_OnUpdate(elapsed)
     self.wasScanning = Scanner:IsScanning()
     self:_RefreshTree()
     self:_RefreshStatus()
+  end
+
+  -- Items join a level filter as their levels arrive, every few seconds
+  local isBackfilling = Scanner:IsBackfilling() and self:_HasLevelFilter()
+  if isBackfilling or self.wasBackfilling then
+    self.wasBackfilling = isBackfilling
+    self.backfillTicks = (self.backfillTicks or 0) + 1
+
+    if not isBackfilling or self.backfillTicks % 10 == 0 then
+      self:Search(true)
+    else
+      self:_RefreshStatus()
+    end
   end
 end
 
@@ -674,7 +858,7 @@ end
 -- header for each.
 function UI:Search(keepOffset)
   self.searchAt = nil
-  self.resultRefs, self.resultSkills = DB:Search(self.editBox:GetText(), self.filter)
+  self.resultRefs, self.resultSkills = DB:Search(self.editBox:GetText(), self.filter, self.refine)
   self.resultRows = nil
 
   if self.filter ~= nil and self.filter.wishlist and #self.resultRefs > 0 then
@@ -731,7 +915,9 @@ end
 function UI:_RefreshStatus()
   local text
 
-  if #self.resultRefs == 0 and self.filter == nil and ns.Trim(self.editBox:GetText()) == '' then
+  if #self.resultRefs == 0 and DB:CountRefinement(self.refine) > 0 then
+    text = L['No results with these filters.']
+  elseif #self.resultRefs == 0 and self.filter == nil and ns.Trim(self.editBox:GetText()) == '' then
     text = L['Type a name to search, or pick a category.']
   elseif self.filter ~= nil and self.filter.wishlist and ns.Wishlist:GetCount() == 0 then
     text = L['Click the star of an item to add it to your wishlist.']
@@ -743,6 +929,8 @@ function UI:_RefreshStatus()
 
   if Scanner:IsScanning() then
     text = text .. '   ' .. L['Scanning items... %d%%']:format(math.floor(Scanner:GetProgress() * 100))
+  elseif Scanner:IsBackfilling() and self:_HasLevelFilter() then
+    text = text .. '   ' .. L['Loading item levels... %d%%']:format(math.floor(Scanner:GetBackfillProgress() * 100))
   end
 
   self.status:SetText(text)

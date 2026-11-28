@@ -968,3 +968,58 @@ do
   assert(UI.resultRows == nil and #UI.resultRefs == 0, 'empty')
   ZONE = nil
 end
+
+-- Search filters: item qualities and the range of required levels
+do
+  local L = ns.L
+  local db = ns.Scanner.db
+  local function typeLevel(box, text) box:SetText(text); box.scripts.OnTextChanged(box, true); Tick(0.5) end
+
+  -- A database from before levels were kept has them asked for again
+  ITEMS[7065].minLevel, ITEMS[5764].minLevel = 25, 10
+  db.level[7065], db.level[5764] = nil, nil
+  ns.Scanner:StartBackfill()
+  assert(ns.Scanner:IsBackfilling() and ns.Scanner:GetBackfillProgress() < 1, 'backfill started')
+
+  UI:Show(); UI:ResetFilters()
+  UI.selectedNode, UI.filter = 'all', nil
+  UI.editBox:SetText('green')
+  typeLevel(UI.minLevelBox, '20')
+  assert(UI.filterButton:GetText():find('(1)', 1, true), 'one filter: ' .. UI.filterButton:GetText())
+  local sawProgress = false
+  local n = 0
+  while ns.Scanner:IsBackfilling() do
+    Tick(0.1); n = n + 1; assert(n < 500, 'backfill never finished')
+    sawProgress = sawProgress or UI.status:GetText():find(L['Loading item levels... %d%%']:match('^[^%%]+'), 1, true) ~= nil
+  end
+  Tick(0.6)
+  assert(sawProgress, 'level loading shown')
+  assert(ns.Scanner:GetLevel(7065) == 25 and ns.Scanner:GetLevel(5764) == 10, 'levels filled')
+  assert(has(UI.resultRefs, 7065) and not has(UI.resultRefs, 5764), 'minimum level')
+
+  -- Qualities, and every item listed without a text
+  UI.qualityChecks[2].scripts.OnClick(UI.qualityChecks[2])
+  assert(UI.filterButton:GetText():find('(2)', 1, true), 'two filters')
+  UI.editBox:SetText(''); UI:Search()
+  assert(has(UI.resultRefs, 7065) and not has(UI.resultRefs, 4305) and not has(UI.resultRefs, 5764), 'listed without a text')
+
+  typeLevel(UI.minLevelBox, ''); typeLevel(UI.maxLevelBox, '15')
+  assert(has(UI.resultRefs, 5764) and has(UI.resultRefs, 5774) and not has(UI.resultRefs, 7065), 'maximum level')
+  for _, ref in ipairs(UI.resultRefs) do assert(ref > 0 and db.quality[ref] == 2, 'uncommon only') end
+
+  -- Recipes that make no item have no quality
+  UI.editBox:SetText('Spell 1328948'); UI:Search()
+  assert(#UI.resultRefs == 0 and UI.status:GetText() == L['No results with these filters.'], 'enchants excluded')
+
+  -- Filters hold within a category
+  UI.editBox:SetText(''); UI.filter = { class = 4 }; UI:Search()
+  assert(#UI.resultRefs == 0, 'armor above the maximum level')
+  typeLevel(UI.maxLevelBox, '')
+  assert(has(UI.resultRefs, 7065) and #UI.resultRefs == 1, 'uncommon armor: ' .. #UI.resultRefs)
+
+  UI:ResetFilters()
+  assert(not UI.filterButton:GetText():find('(', 1, true) and DB:CountRefinement(UI.refine) == 0, 'reset')
+  UI.filter = nil; UI:Search()
+  assert(#UI.resultRefs == 0 and UI.status:GetText() == L['Type a name to search, or pick a category.'], 'no filters, no text')
+  print('filters> ok')
+end

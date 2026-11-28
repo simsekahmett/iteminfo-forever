@@ -593,6 +593,65 @@ end
 
 local sortLimit = 5000
 
+-- Returns the number of conditions a refinement holds, see DB:Search
+function DB:CountRefinement(refine)
+  if refine == nil then
+    return 0
+  end
+
+  local count = 0
+
+  if refine.qualities ~= nil and next(refine.qualities) ~= nil then
+    count = count + 1
+  end
+
+  if refine.minLevel ~= nil or refine.maxLevel ~= nil then
+    count = count + 1
+  end
+
+  return count
+end
+
+-- Returns whether an entry meets a refinement. Recipes that make no item have
+-- neither a quality nor a level, so they never do.
+function DB:MeetsRefinement(ref, refine)
+  local qualities = refine.qualities
+
+  if qualities ~= nil and next(qualities) ~= nil then
+    if ref < 0 then
+      return false
+    end
+
+    local quality = Scanner:GetQuality(ref)
+    if quality == nil then
+      quality = select(3, GetItemInfo(ref))
+    end
+
+    if quality == nil or not qualities[quality] then
+      return false
+    end
+  end
+
+  if refine.minLevel ~= nil or refine.maxLevel ~= nil then
+    if ref < 0 then
+      return false
+    end
+
+    -- A scanned item awaiting its level is not asked for here, a search over
+    -- thousands of them would flood the server
+    local level = Scanner:GetLevel(ref)
+    if level == nil and Scanner:GetName(ref) == nil then
+      level = select(5, GetItemInfo(ref))
+    end
+
+    if level == nil or level < (refine.minLevel or 0) or level > (refine.maxLevel or math.huge) then
+      return false
+    end
+  end
+
+  return true
+end
+
 -- Returns the entries whose name contains a text, as a list of references.
 --
 -- The filter narrows the search to an item class ('class' and optionally
@@ -600,16 +659,30 @@ local sortLimit = 5000
 -- ('wishlist') or to what a creature drops ('npc'). For a profession, the
 -- second return value holds the skill required for each entry. The wishlist
 -- and a creature's drops keep their own order.
-function DB:Search(text, filter)
+--
+-- The refinement applies to any of those: the item qualities to keep
+-- ('qualities', a set) and the range of the level required to use an item
+-- ('minLevel', 'maxLevel'). With a refinement, every item may be listed
+-- without a text.
+function DB:Search(text, filter, refine)
   local query = ns.Lower(ns.Trim(text or ''))
   local hasQuery = query ~= ''
   local results = {}
+
+  if self:CountRefinement(refine) == 0 then
+    refine = nil
+  end
+
+  local function Matches(ref)
+    return (not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil) and
+             (refine == nil or self:MeetsRefinement(ref, refine))
+  end
 
   if filter ~= nil and (filter.wishlist or filter.npc ~= nil) then
     local refs = filter.wishlist and ns.Wishlist:GetItems() or ns.Creature:GetRanked(filter.npc)
 
     for _, ref in ipairs(refs) do
-      if not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil then
+      if Matches(ref) then
         results[#results + 1] = ref
       end
     end
@@ -623,8 +696,7 @@ function DB:Search(text, filter)
     for _, spellId in ipairs(self.profSpells[filter.prof] or {}) do
       local ref = self:GetSpellRef(spellId)
 
-      if skills[ref] == nil and
-        (not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil) then
+      if skills[ref] == nil and Matches(ref) then
         results[#results + 1] = ref
         skills[ref] = Data.spells[spellId][SKILL]
       end
@@ -646,23 +718,22 @@ function DB:Search(text, filter)
       local itemId = itemIds[index]
       local class = itemClass[itemId]
 
-      if class ~= nil and class >= low and class <= high and
-        (not hasQuery or self:GetLowerName(itemId):find(query, 1, true) ~= nil) then
+      if class ~= nil and class >= low and class <= high and Matches(itemId) then
         results[#results + 1] = itemId
       end
     end
-  elseif hasQuery then
+  elseif hasQuery or refine ~= nil then
     for index = 1, #itemIds do
       local itemId = itemIds[index]
 
-      if self:GetLowerName(itemId):find(query, 1, true) ~= nil then
+      if Matches(itemId) then
         results[#results + 1] = itemId
       end
     end
 
     -- Recipes that make no item, e.g. enchants
     for spellId, spell in pairs(Data.spells) do
-      if spell[ITEM] == 0 and self:GetLowerName(-spellId):find(query, 1, true) ~= nil then
+      if refine == nil and spell[ITEM] == 0 and self:GetLowerName(-spellId):find(query, 1, true) ~= nil then
         results[#results + 1] = -spellId
       end
     end
