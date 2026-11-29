@@ -13,6 +13,12 @@ reagents, and the recipe item that teaches it.
 The drop rates of dungeon and raid bosses in `Data/Sources.lua` come from
 AtlasLoot Continued's `AtlasLootContinued_DungeonsAndRaids/droprate.lua`.
 
+`Data/Sets.lua` is generated from AtlasLoot Continued's item sets
+(`Data/ItemSet.lua`), the tier sets of its collections
+(`AtlasLootContinued_Collections/data.lua`) and the PvP class sets of
+Forever (`AtlasLootContinued_PvP/data-forever.lua`): the pieces of each set,
+and the tier, class and faction it belongs to.
+
 ## QuestieDB / Questie
 
 `Data/Sources.lua`, `Data/NpcNames.lua` and `Data/Quests.lua` are generated

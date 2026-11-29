@@ -47,6 +47,66 @@ local devPatterns = {
   '^Unused ', '^zz',
 }
 
+-- Bags and quivers, whose tooltips tell their number of slots
+local SLOT_CLASSES = { [1] = true, [11] = true }
+
+-- Turns a format of the client, e.g. '%d Slot %s', into a pattern capturing
+-- its number
+local function FormatToPattern(format)
+  local pattern = format:gsub('([%^%$%(%)%.%[%]%*%+%-%?])', '%%%1')
+  -- '%d', '%s' and their numbered forms such as '%1$d'
+  pattern = pattern:gsub('%%%d?%%?%$?([ds])', function(kind)
+    return kind == 'd' and '\001' or '\002'
+  end)
+  pattern = pattern:gsub('\001', '(%%d+)'):gsub('\002', '.+')
+  return '^' .. pattern .. '$'
+end
+
+local slotPattern
+
+-- Returns the number of slots of a bag, 0 if its tooltip tells none, or nil
+-- if the tooltip cannot be read yet
+local function ReadSlots(itemId)
+  slotPattern = slotPattern or FormatToPattern(_G.CONTAINER_SLOTS or '%d Slot %s')
+  local texts = {}
+
+  if _G.C_TooltipInfo and C_TooltipInfo.GetItemByID then
+    local data = C_TooltipInfo.GetItemByID(itemId)
+
+    for _, line in ipairs(data and data.lines or {}) do
+      texts[#texts + 1] = line.leftText
+    end
+  else
+    local scanner = Scanner.tooltip
+    if scanner == nil then
+      scanner = CreateFrame('GameTooltip', 'ItemInfoScanTooltip', nil, 'GameTooltipTemplate')
+      Scanner.tooltip = scanner
+    end
+
+    scanner:SetOwner(_G.WorldFrame or UIParent, 'ANCHOR_NONE')
+    scanner:SetItemByID(itemId)
+
+    for index = 1, scanner:NumLines() or 0 do
+      local line = _G['ItemInfoScanTooltipTextLeft' .. index]
+      texts[#texts + 1] = line and line:GetText()
+    end
+  end
+
+  if #texts == 0 then
+    return nil
+  end
+
+  for index = 1, #texts do
+    local slots = texts[index] and texts[index]:match(slotPattern)
+
+    if slots ~= nil then
+      return tonumber(slots)
+    end
+  end
+
+  return 0
+end
+
 local function IsDevItem(name)
   for index = 1, #devPatterns do
     if name:find(devPatterns[index]) then
@@ -76,6 +136,8 @@ function Scanner:Init(saved)
   db.names = db.names or {}
   db.quality = db.quality or {}
   db.level = db.level or {}
+  db.itemLevel = db.itemLevel or {}
+  db.slots = db.slots or {}
   db.price = db.price or {}
   db.unavailable = db.unavailable or {}
 
@@ -140,6 +202,18 @@ function Scanner:GetLevel(itemId)
   return self.db.level[itemId]
 end
 
+-- Returns the item level of an item, or nil if unknown
+function Scanner:GetItemLevel(itemId)
+  return self.db.itemLevel[itemId]
+end
+
+-- Returns the number of slots of a bag or quiver, nil for other items and
+-- those not known yet
+function Scanner:GetSlots(itemId)
+  local slots = self.db.slots[itemId]
+  return slots ~= 0 and slots or nil
+end
+
 -- Returns the price a vendor pays for an item, or nil if it cannot be sold
 function Scanner:GetSellPrice(itemId)
   return self.db.price[itemId]
@@ -188,7 +262,7 @@ end
 
 -- Adds an item whose info the client has, returns whether it was added
 function Scanner:Add(itemId)
-  local name, _, quality, _, minLevel, _, _, _, _, _, sellPrice = GetItemInfo(itemId)
+  local name, _, quality, itemLevel, minLevel, _, _, _, _, _, sellPrice, classId = GetItemInfo(itemId)
 
   if name == nil or name == '' then
     return false
@@ -206,6 +280,11 @@ function Scanner:Add(itemId)
   db.names[itemId] = name
   db.quality[itemId] = quality
   db.level[itemId] = minLevel or 0
+  db.itemLevel[itemId] = itemLevel or 0
+
+  if SLOT_CLASSES[classId] then
+    db.slots[itemId] = ReadSlots(itemId)
+  end
   db.price[itemId] = (sellPrice or 0) > 0 and sellPrice or nil
   db.unavailable[itemId] = nil
 
@@ -240,7 +319,7 @@ function Scanner:Start(rebuild, onFinish, recheck)
 
   if rebuild then
     -- Fresh tables are used since a search may be traversing the current ones
-    db.names, db.quality, db.level, db.price, db.unavailable = {}, {}, {}, {}, {}
+    db.names, db.quality, db.level, db.itemLevel, db.slots, db.price, db.unavailable = {}, {}, {}, {}, {}, {}, {}
     db.scan = nil
     self.itemIds = {}
   end
@@ -502,18 +581,30 @@ function Scanner:_Run()
 end
 
 ------------------------------------------
--- Item levels of an older database
+-- Details missing from an older database
 ------------------------------------------
 
--- A database built before item levels were kept has its items asked for once
--- more, slowly and outside of combat. The answers are added as any other.
+-- Returns whether an item lacks a detail kept since a later version: the
+-- levels, or the slots of a bag
+function Scanner:_IsMissing(itemId)
+  local db = self.db
+
+  if db.level[itemId] == nil or db.itemLevel[itemId] == nil then
+    return true
+  end
+
+  return db.slots[itemId] == nil and SLOT_CLASSES[select(6, GetItemInfoInstant(itemId))] == true
+end
+
+-- A database built before those details were kept has its items asked for
+-- once more, slowly and outside of combat. The answers are added as any other.
 function Scanner:StartBackfill()
   local queue = {}
 
   for index = 1, #self.itemIds do
     local itemId = self.itemIds[index]
 
-    if self.db.level[itemId] == nil then
+    if self:_IsMissing(itemId) then
       queue[#queue + 1] = itemId
     end
   end
@@ -536,7 +627,7 @@ function Scanner:IsBackfilling()
   return self.backfill ~= nil
 end
 
--- Returns how far the item levels have come, between 0 and 1
+-- Returns how far the missing details have come, between 0 and 1
 function Scanner:GetBackfillProgress()
   local backfill = self.backfill
 
@@ -546,7 +637,7 @@ function Scanner:GetBackfillProgress()
 
   local missing = 0
   for index = 1, #backfill.queue do
-    if self.db.level[backfill.queue[index]] == nil then
+    if self:_IsMissing(backfill.queue[index]) then
       missing = missing + 1
     end
   end
@@ -568,7 +659,7 @@ function Scanner:_OnBackfillUpdate(elapsed)
     local itemId = backfill.queue[backfill.index]
     backfill.index = backfill.index + 1
 
-    if self.db.level[itemId] == nil then
+    if self:_IsMissing(itemId) then
       backfill.budget = backfill.budget - 1
       self:Add(itemId)
     end

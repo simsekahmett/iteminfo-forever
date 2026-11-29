@@ -123,6 +123,18 @@ C_Item = {
   end,
 }
 
+-- Item tooltips as data: the name, and the slots of a bag
+CONTAINER_SLOTS = '%d Slot %s'
+C_TooltipInfo = {
+  GetItemByID = function(id)
+    local i = ITEMS[id]
+    if not i then return nil end
+    local lines = { { leftText = i.name } }
+    if i.slots then lines[#lines + 1] = { leftText = CONTAINER_SLOTS:format(i.slots, i.subName or 'Bag') } end
+    return { lines = lines }
+  end,
+}
+
 function FireEvent(e, ...)
   for f in pairs(events[e] or {}) do if f.scripts.OnEvent then f.scripts.OnEvent(f, e, ...) end end
 end

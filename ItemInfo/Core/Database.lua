@@ -588,6 +588,116 @@ function DB:GetCategories()
 end
 
 ------------------------------------------
+-- Tier sets
+------------------------------------------
+
+-- The order of the pieces within a set, by where they are worn
+local SLOT_ORDER = {
+  INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_CLOAK = 4, INVTYPE_CHEST = 5,
+  INVTYPE_ROBE = 5, INVTYPE_WRIST = 6, INVTYPE_HAND = 7, INVTYPE_WAIST = 8, INVTYPE_LEGS = 9,
+  INVTYPE_FEET = 10, INVTYPE_FINGER = 11, INVTYPE_TRINKET = 12,
+}
+
+-- Returns the names of the tiers, e.g. 'T0.5', in order
+function DB:GetTiers()
+  local names = {}
+
+  for index, tier in ipairs(Data.tiers) do
+    names[index] = tier[1]
+  end
+
+  return names
+end
+
+-- Returns the sets of a tier as { setId, class, faction }, those of a class
+-- (e.g. 'MAGE') or, without one, of every class. A faction ('A' or 'H')
+-- leaves out the PvP sets of the other; the faction of a set worn by both is
+-- ''.
+function DB:GetTierSets(tier, class, faction)
+  local sets = {}
+  local list = Data.tiers[tier] and Data.tiers[tier][2] or {}
+
+  for index = 1, #list, 3 do
+    local setClass, setFaction = list[index + 1], list[index + 2]
+
+    if (class == nil or setClass == class) and
+      (faction == nil or setFaction == '' or setFaction == faction) then
+      sets[#sets + 1] = { setId = list[index], class = setClass, faction = setFaction }
+    end
+  end
+
+  return sets
+end
+
+-- Returns whether a tier holds PvP sets, which differ by faction
+function DB:IsPvpTier(tier)
+  local list = Data.tiers[tier] and Data.tiers[tier][2] or {}
+
+  for index = 3, #list, 3 do
+    if list[index] ~= '' then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Returns the latest tier that is not PvP
+function DB:GetLatestTier()
+  for tier = #Data.tiers, 1, -1 do
+    if not self:IsPvpTier(tier) then
+      return tier
+    end
+  end
+
+  return 1
+end
+
+-- Returns the pieces of a set, by where they are worn
+function DB:GetSetItems(setId)
+  local set = Data.sets[setId]
+
+  if set == nil then
+    return {}
+  end
+
+  local items = {}
+  for index, itemId in ipairs(set[2]) do
+    items[index] = itemId
+  end
+
+  local slots = {}
+  for _, itemId in ipairs(items) do
+    slots[itemId] = SLOT_ORDER[select(4, GetItemInfoInstant(itemId)) or ''] or 99
+  end
+
+  table.sort(items, function(a, b)
+    if slots[a] ~= slots[b] then
+      return slots[a] < slots[b]
+    end
+
+    return a < b
+  end)
+
+  return items
+end
+
+-- Returns a set's name in the client's language, if it tells it
+function DB:GetSetName(setId)
+  local GetItemSetInfo = (_G.C_Item and C_Item.GetItemSetInfo) or _G.GetItemSetInfo
+
+  if GetItemSetInfo ~= nil then
+    local ok, name = pcall(GetItemSetInfo, setId)
+
+    if ok and type(name) == 'string' and name ~= '' then
+      return name
+    end
+  end
+
+  return Data.sets[setId] and Data.sets[setId][1] or ('Set #' .. setId)
+end
+
+------------------------------------------
 -- Search
 ------------------------------------------
 
@@ -656,9 +766,12 @@ end
 --
 -- The filter narrows the search to an item class ('class' and optionally
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
--- ('wishlist') or to what a creature drops ('npc'). For a profession, the
--- second return value holds the skill required for each entry. The wishlist
--- and a creature's drops keep their own order.
+-- ('wishlist'), to what a creature drops ('npc') or to the sets of a tier
+-- ('tier', an index of DB:GetTiers, and optionally 'class', e.g. 'MAGE',
+-- and 'faction', 'A' or 'H').
+-- For a profession, the second return value holds the skill required for
+-- each entry. The wishlist, a creature's drops and the sets keep their own
+-- order, the sets piece by piece.
 --
 -- The refinement applies to any of those: the item qualities to keep
 -- ('qualities', a set) and the range of the level required to use an item
@@ -676,6 +789,18 @@ function DB:Search(text, filter, refine)
   local function Matches(ref)
     return (not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil) and
              (refine == nil or self:MeetsRefinement(ref, refine))
+  end
+
+  if filter ~= nil and filter.tier ~= nil then
+    for _, set in ipairs(self:GetTierSets(filter.tier, filter.class, filter.faction)) do
+      for _, itemId in ipairs(self:GetSetItems(set.setId)) do
+        if Matches(itemId) then
+          results[#results + 1] = itemId
+        end
+      end
+    end
+
+    return results
   end
 
   if filter ~= nil and (filter.wishlist or filter.npc ~= nil) then
@@ -752,6 +877,79 @@ function DB:Search(text, filter, refine)
   end
 
   return results
+end
+
+------------------------------------------
+-- Orders
+------------------------------------------
+
+-- What results can be ordered by, beside a category's own order. Each value
+-- is a number, nil when unknown or meaningless (e.g. the slots of a sword).
+local orderValues = {
+  name = function(self, ref)
+    return self:GetLowerName(ref)
+  end,
+  quality = function(_, ref)
+    if ref < 0 then
+      return nil
+    end
+
+    return Scanner:GetQuality(ref) or select(3, GetItemInfo(ref))
+  end,
+  level = function(_, ref)
+    return ref > 0 and Scanner:GetLevel(ref) or nil
+  end,
+  itemLevel = function(_, ref)
+    return ref > 0 and Scanner:GetItemLevel(ref) or nil
+  end,
+  price = function(_, ref)
+    return ref > 0 and Scanner:GetSellPrice(ref) or nil
+  end,
+  slots = function(_, ref)
+    return ref > 0 and Scanner:GetSlots(ref) or nil
+  end,
+}
+
+-- Returns whether results can be ordered by a key
+function DB:IsOrder(order)
+  return orderValues[order] ~= nil
+end
+
+-- Sorts a list of references in place by a key, ascending or descending.
+-- Entries without a value come last either way, ties are ordered by name.
+function DB:SortRefs(refs, order, descending)
+  local Value = orderValues[order]
+  local values, names = {}, {}
+
+  for index = 1, #refs do
+    local ref = refs[index]
+    values[ref] = Value(self, ref)
+    names[ref] = self:GetLowerName(ref)
+  end
+
+  table.sort(refs, function(a, b)
+    local valueA, valueB = values[a], values[b]
+
+    if (valueA == nil) ~= (valueB == nil) then
+      return valueA ~= nil
+    end
+
+    if valueA ~= valueB then
+      if descending then
+        return valueA > valueB
+      end
+
+      return valueA < valueB
+    end
+
+    if names[a] ~= names[b] then
+      return names[a] < names[b]
+    end
+
+    return a < b
+  end)
+
+  return refs
 end
 
 -- Returns the item whose name is exactly a text, if there's only one

@@ -19,6 +19,26 @@ local WIDTH, HEIGHT, PADDING = 460, 400, 16
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.10.0',
+    sections = {
+      {
+        title = 'Sorting results',
+        lines = {
+          'The Sort button orders the results by name, quality, required level, item level or sell price, and bags and quivers by their slots.',
+          'Pick the chosen order again to reverse it. Professions, creatures and the wishlist keep their own order until you pick another.',
+        },
+      },
+      {
+        title = 'Tier sets',
+        lines = {
+          'The Tier sets button at the top lists the pieces of the T0, T0.5, T1, T2, T2.5 and T3 sets, set by set.',
+          'Pick a tier and your class or every class. Filters and sorting apply to them as well.',
+          "The PvP class sets of Forever are there too, rare and epic, of your faction or the other.",
+        },
+      },
+    },
+  },
+  {
     version = '1.9.0',
     sections = {
       {

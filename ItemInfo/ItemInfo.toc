@@ -17,6 +17,7 @@ Data\Sources.lua
 Data\NpcNames.lua
 Data\Quests.lua
 Data\Scrolls.lua
+Data\Sets.lua
 
 Core\Scanner.lua
 Core\Database.lua

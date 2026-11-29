@@ -21,6 +21,12 @@ in every item tooltip. No dependencies: the database ships with the addon.
 - **Filter the results.** The *Filter* button narrows any search or category
   to item qualities and a range of required levels. With a filter on, no name
   is needed: tick *Epic*, enter 50 to 60, and every such item is listed.
+- **Sort the results.** The *Sort* button orders them by name, quality,
+  required level, item level or sell price, and bags and quivers by their
+  number of slots. Pick the same order again to reverse it.
+- **Tier sets.** The *Tier sets* button lists the pieces of the T0, T0.5,
+  T1, T2, T2.5 and T3 sets, set by set, for your class or every class. The
+  rare and epic PvP class sets of Forever are there too, for either faction.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it

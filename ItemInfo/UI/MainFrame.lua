@@ -63,6 +63,12 @@ local function ClassColored(name, class)
   return name
 end
 
+-- Returns the name of a class, e.g. 'MAGE', in the client's language
+local function ClassName(class)
+  local names = _G.LOCALIZED_CLASS_NAMES_MALE
+  return names and names[class] or (class:sub(1, 1) .. class:sub(2):lower())
+end
+
 -- Adds the members of the guild who know a spell, those online first. A
 -- click whispers them, or the character that shared an alt.
 local function AddGuildCrafters(lines, spellId)
@@ -483,9 +489,12 @@ function UI:_RefreshFilterButton()
   end
 end
 
--- Returns whether the results are narrowed to a range of levels
-function UI:_HasLevelFilter()
-  return self.refine.minLevel ~= nil or self.refine.maxLevel ~= nil
+-- Returns whether the results depend on details an older database may still
+-- be loading: a range of levels, or an order by levels or bag slots
+function UI:_NeedsDetails()
+  local order = self:_GetOrder()
+  return self.refine.minLevel ~= nil or self.refine.maxLevel ~= nil or
+           order == 'level' or order == 'itemLevel' or order == 'slots'
 end
 
 -- Clears the item qualities and levels the results are narrowed to
@@ -500,6 +509,377 @@ function UI:ResetFilters()
   self.maxLevelBox:SetText('')
   self:_RefreshFilterButton()
   self:Search()
+end
+
+------------------------------------------
+-- Order
+------------------------------------------
+
+local SORT_WIDTH, SORT_ROWS = 170, 8
+local ARROW_UP = 'Interface\\Buttons\\Arrow-Up-Up'
+local ARROW_DOWN = 'Interface\\Buttons\\Arrow-Down-Up'
+
+-- The name of a category's own order: names, or the order a list keeps
+local function DefaultOrderText(filter)
+  if filter ~= nil and filter.prof ~= nil then
+    return L['Skill']
+  elseif filter ~= nil and filter.npc ~= nil then
+    return L['Most notable']
+  elseif filter ~= nil and filter.wishlist then
+    return L['Recently added']
+  elseif filter ~= nil and filter.tier ~= nil then
+    return L['Slot']
+  end
+
+  return L['Name']
+end
+
+-- Returns the orders the selected category offers, its own first (key nil)
+function UI:_GetOrders()
+  local filter = self.filter
+  local orders = { { text = DefaultOrderText(filter) } }
+
+  if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil) then
+    orders[#orders + 1] = { key = 'name', text = L['Name'] }
+  end
+
+  orders[#orders + 1] = { key = 'quality', text = L['Quality'] }
+  orders[#orders + 1] = { key = 'level', text = L['Required level'] }
+  orders[#orders + 1] = { key = 'itemLevel', text = L['Item level'] }
+  orders[#orders + 1] = { key = 'price', text = L['Sell price'] }
+
+  -- Bags and quivers
+  if filter ~= nil and (filter.class == 1 or filter.class == 11) then
+    orders[#orders + 1] = { key = 'slots', text = L['Bag slots'] }
+  end
+
+  return orders
+end
+
+-- Returns the order chosen, or nil for the category's own, and its name
+function UI:_GetOrder()
+  for _, order in ipairs(self:_GetOrders()) do
+    if order.key == self.order then
+      return order.key, order.text
+    end
+  end
+
+  -- The category does not offer it, e.g. bag slots for weapons
+  return nil, DefaultOrderText(self.filter)
+end
+
+-- The panel below the order button lists the orders, picking the chosen one
+-- again reverses it
+function UI:_CreateSortPanel(anchor)
+  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
+  panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
+  panel:EnableMouse(true)
+  panel:Hide()
+
+  if panel.SetBackdrop then
+    panel:SetBackdrop({
+      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 16,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+  end
+
+  self.sortRows = {}
+
+  for index = 1, SORT_ROWS do
+    local row = CreateFrame('Button', nil, panel)
+    row:SetSize(SORT_WIDTH - PADDING * 2, ROW_HEIGHT)
+    row:SetPoint('TOPLEFT', PADDING, -PADDING - (index - 1) * ROW_HEIGHT)
+    row:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+
+    row.label = row:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+    row.label:SetPoint('LEFT', 4, 0)
+    row.arrow = row:CreateTexture(nil, 'OVERLAY')
+    row.arrow:SetSize(12, 12)
+    row.arrow:SetPoint('RIGHT', -4, 0)
+
+    row:SetScript('OnClick', function()
+      self:SetOrder(row.key)
+      panel:Hide()
+    end)
+
+    self.sortRows[index] = row
+  end
+
+  self.sortHint = panel:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
+  self.sortHint:SetWidth(SORT_WIDTH - PADDING * 2)
+  self.sortHint:SetJustifyH('LEFT')
+  self.sortHint:SetText(L['Pick it again to reverse the order.'])
+
+  self.sortPanel = panel
+end
+
+function UI:_RefreshSortPanel()
+  local orders = self:_GetOrders()
+  local current = self:_GetOrder()
+
+  for index, row in ipairs(self.sortRows) do
+    local order = orders[index]
+
+    if order == nil then
+      row:Hide()
+    else
+      local isCurrent = order.key == current
+      row.key = order.key
+      row.label:SetText((isCurrent and GOLD or '') .. order.text .. (isCurrent and '|r' or ''))
+      row.arrow:SetTexture(self.descending and ARROW_DOWN or ARROW_UP)
+      row.arrow:SetShown(isCurrent and order.key ~= nil)
+      row:Show()
+    end
+  end
+
+  self.sortHint:SetPoint('TOPLEFT', PADDING + 4, -PADDING - #orders * ROW_HEIGHT - 4)
+  self.sortPanel:SetSize(SORT_WIDTH, PADDING * 2 + #orders * ROW_HEIGHT + 30)
+end
+
+function UI:_RefreshSortButton()
+  local key, text = self:_GetOrder()
+
+  self.sortButton:SetText((_G.SORT or L['Sort']) .. ': ' .. text)
+  self.sortButton.arrow:SetTexture(self.descending and ARROW_DOWN or ARROW_UP)
+  self.sortButton.arrow:SetShown(key ~= nil)
+end
+
+------------------------------------------
+-- Tier sets
+------------------------------------------
+
+local SET_WIDTH = 236
+local TIER_WIDTH = 66
+local CLASS_WIDTH = 104
+
+-- A line of text to click, gold or highlighted while chosen
+local function CreateChoice(parent, width, onClick)
+  local choice = CreateFrame('Button', nil, parent)
+  choice:SetSize(width, ROW_HEIGHT)
+  choice:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+  choice.label = choice:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  choice.label:SetPoint('LEFT', 4, 0)
+  choice:SetScript('OnClick', function()
+    onClick(choice)
+  end)
+  return choice
+end
+
+local FACTIONS = { 'A', 'H' }
+
+local function FactionName(faction)
+  if faction == 'A' then
+    return _G.FACTION_ALLIANCE or L['Alliance']
+  end
+
+  return _G.FACTION_HORDE or L['Horde']
+end
+
+-- The faction of the player, 'A' or 'H'
+local function PlayerFaction()
+  return UnitFactionGroup('player') == 'Alliance' and 'A' or 'H'
+end
+
+-- The panel below the tier sets button: a tier, the faction of the PvP sets,
+-- and the class whose sets are listed or every class
+function UI:_CreateSetPanel(anchor)
+  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
+  panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
+  panel:EnableMouse(true)
+  panel:Hide()
+
+  if panel.SetBackdrop then
+    panel:SetBackdrop({
+      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 16,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+  end
+
+  local y = -PADDING
+  local tierTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  tierTitle:SetPoint('TOPLEFT', PADDING, y)
+  tierTitle:SetText(L['Tier'])
+  y = y - 18
+
+  self.tierChoices = {}
+  local tiers = DB:GetTiers()
+
+  -- Three raid and dungeon tiers a row, then the PvP ones two a row
+  local column, columns = 0, 3
+
+  for index, name in ipairs(tiers) do
+    local isPvp = DB:IsPvpTier(index)
+
+    if isPvp and columns == 3 then
+      columns = 2
+      if column > 0 then
+        column, y = 0, y - ROW_HEIGHT
+      end
+    end
+
+    local width = isPvp and CLASS_WIDTH or TIER_WIDTH
+    local choice = CreateChoice(panel, width, function()
+      self:ShowTier(index)
+    end)
+    choice:SetPoint('TOPLEFT', PADDING + column * (width + (isPvp and 4 or 2)), y)
+    choice.name = L[name]
+    self.tierChoices[index] = choice
+
+    column = column + 1
+    if column == columns then
+      column, y = 0, y - ROW_HEIGHT
+    end
+  end
+  if column > 0 then
+    y = y - ROW_HEIGHT
+  end
+  y = y - 8
+
+  local factionTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  factionTitle:SetPoint('TOPLEFT', PADDING, y)
+  factionTitle:SetText(L['Faction (PvP sets)'])
+  y = y - 18
+
+  self.factionChoices = {}
+
+  for index, faction in ipairs(FACTIONS) do
+    local choice = CreateChoice(panel, CLASS_WIDTH, function()
+      self:ShowTier(nil, nil, faction)
+    end)
+    choice:SetPoint('TOPLEFT', PADDING + (index - 1) * (CLASS_WIDTH + 4), y)
+    choice.faction = faction
+    self.factionChoices[index] = choice
+  end
+  y = y - ROW_HEIGHT - 8
+
+  local classTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  classTitle:SetPoint('TOPLEFT', PADDING, y)
+  classTitle:SetText(_G.CLASS or L['Class'])
+  y = y - 18
+
+  -- Every class first, then each in the order of the tiers
+  local classes = { false }
+  for _, set in ipairs(DB:GetTierSets(1)) do
+    classes[#classes + 1] = set.class
+  end
+  table.sort(classes, function(a, b)
+    if a == false or b == false then
+      return a == false and b ~= false
+    end
+
+    return ClassName(a) < ClassName(b)
+  end)
+
+  self.classChoices = {}
+
+  for index, class in ipairs(classes) do
+    local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
+    local choice = CreateChoice(panel, CLASS_WIDTH, function()
+      self:ShowTier(nil, class)
+    end)
+    choice:SetPoint('TOPLEFT', PADDING + column * (CLASS_WIDTH + 4), y - row * ROW_HEIGHT)
+    choice.class = class
+    choice.label:SetText(class and ClassColored(ClassName(class), class) or L['All classes'])
+    self.classChoices[index] = choice
+  end
+  y = y - math.ceil(#classes / 2) * ROW_HEIGHT - PADDING
+
+  panel:SetSize(SET_WIDTH, -y)
+  self.setPanel = panel
+end
+
+function UI:_RefreshSetPanel()
+  local filter = self.filter or {}
+
+  for index, choice in ipairs(self.tierChoices) do
+    local isChosen = filter.tier == index
+    choice.label:SetText((isChosen and GOLD or '') .. choice.name .. (isChosen and '|r' or ''))
+
+    if isChosen then
+      choice:LockHighlight()
+    else
+      choice:UnlockHighlight()
+    end
+  end
+
+  for _, choice in ipairs(self.classChoices) do
+    if (choice.class or nil) == filter.class then
+      choice:LockHighlight()
+    else
+      choice:UnlockHighlight()
+    end
+  end
+
+  -- The faction only matters to PvP sets
+  local isPvp = filter.tier ~= nil and DB:IsPvpTier(filter.tier)
+
+  for _, choice in ipairs(self.factionChoices) do
+    local isChosen = isPvp and choice.faction == filter.faction
+    choice.label:SetText((isPvp and '' or GRAY) .. FactionName(choice.faction) .. (isPvp and '' or '|r'))
+
+    if isChosen then
+      choice:LockHighlight()
+    else
+      choice:UnlockHighlight()
+    end
+  end
+end
+
+-- Opens the window on the sets of a tier, of a class or, with false, of
+-- every class, and of a faction ('A' or 'H') for PvP sets. Without them, the
+-- tier, class and faction last shown, at first the latest raid tier and the
+-- player's class and faction.
+function UI:ShowTier(tier, class, faction)
+  self:Show()
+
+  local last = self.lastTier or
+                 { tier = DB:GetLatestTier(), class = select(2, UnitClass('player')), faction = PlayerFaction() }
+  tier = tier or last.tier
+  faction = faction or last.faction
+  if class == nil then
+    class = last.class
+  end
+  class = class or nil
+
+  self.lastTier = { tier = tier, class = class or false, faction = faction }
+  self.selectedNode = 'tier'
+  self.filter = { tier = tier, class = class, faction = faction }
+  self.selected = nil
+  self.history = {}
+  self.editBox:SetText('')
+  self:Search()
+  self:_RefreshTree()
+  self:_RefreshDetails()
+  self:_RefreshSetPanel()
+end
+
+-- Orders the results by a key, or by the category's own order with nil. The
+-- order chosen holds as well, reversed. Names go A to Z and numbers from the
+-- highest at first.
+function UI:SetOrder(key)
+  if key ~= nil and key == self.order then
+    self.descending = not self.descending
+  else
+    self.order = key
+    self.descending = key ~= nil and key ~= 'name'
+  end
+
+  if self.frame ~= nil then
+    self:_RefreshSortButton()
+    self:Search()
+  end
 end
 
 ------------------------------------------
@@ -554,6 +934,28 @@ function UI:_Create()
   local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
   close:SetPoint('TOPRIGHT', -2, -2)
 
+  -- Lists the pieces of the tier sets, rather than searching them one by one
+  local setsButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  setsButton:SetSize(110, 22)
+  setsButton:SetPoint('TOPRIGHT', -34, -7)
+  setsButton:SetText(L['Tier sets'])
+  setsButton:SetScript('OnClick', function()
+    self.filterPanel:Hide()
+    self.sortPanel:Hide()
+
+    if self.setPanel:IsShown() then
+      self.setPanel:Hide()
+    else
+      if self.selectedNode ~= 'tier' then
+        self:ShowTier()
+      end
+
+      self:_RefreshSetPanel()
+      self.setPanel:Show()
+    end
+  end)
+  self.setsButton = setsButton
+
   -- Search bar
   local left = PADDING + TREE_WIDTH + PADDING
 
@@ -578,14 +980,35 @@ function UI:_Create()
   filterButton:SetSize(90, 22)
   filterButton:SetPoint('RIGHT', search, 'LEFT', -6, 0)
   filterButton:SetScript('OnClick', function()
+    self.sortPanel:Hide()
+    self.setPanel:Hide()
     self.filterPanel:SetShown(not self.filterPanel:IsShown())
   end)
   self.filterButton = filterButton
 
+  local sortButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  sortButton:SetSize(160, 22)
+  sortButton:SetPoint('RIGHT', filterButton, 'LEFT', -6, 0)
+  sortButton:SetScript('OnClick', function()
+    self.filterPanel:Hide()
+    self.setPanel:Hide()
+
+    if self.sortPanel:IsShown() then
+      self.sortPanel:Hide()
+    else
+      self:_RefreshSortPanel()
+      self.sortPanel:Show()
+    end
+  end)
+  sortButton.arrow = sortButton:CreateTexture(nil, 'OVERLAY')
+  sortButton.arrow:SetSize(12, 12)
+  sortButton.arrow:SetPoint('RIGHT', -8, 0)
+  self.sortButton = sortButton
+
   local editBox = CreateFrame('EditBox', nil, frame, 'InputBoxTemplate')
   editBox:SetHeight(22)
   editBox:SetPoint('LEFT', back, 'RIGHT', 12, 0)
-  editBox:SetPoint('RIGHT', filterButton, 'LEFT', -6, 0)
+  editBox:SetPoint('RIGHT', sortButton, 'LEFT', -6, 0)
   editBox:SetAutoFocus(false)
   editBox:SetMaxLetters(60)
   editBox:SetScript('OnEnterPressed', function()
@@ -661,6 +1084,9 @@ function UI:_Create()
   self.refine = self.refine or { qualities = {} }
   self:_CreateFilterPanel(filterButton)
   self:_RefreshFilterButton()
+  self:_CreateSortPanel(sortButton)
+  self:_CreateSetPanel(setsButton)
+  self:_RefreshSortButton()
   self.expanded = { professions = true }
   self.selectedNode = 'all'
   self.filter = nil
@@ -718,7 +1144,7 @@ function UI:_OnUpdate(elapsed)
   end
 
   -- Items join a level filter as their levels arrive, every few seconds
-  local isBackfilling = Scanner:IsBackfilling() and self:_HasLevelFilter()
+  local isBackfilling = Scanner:IsBackfilling() and self:_NeedsDetails()
   if isBackfilling or self.wasBackfilling then
     self.wasBackfilling = isBackfilling
     self.backfillTicks = (self.backfillTicks or 0) + 1
@@ -760,6 +1186,19 @@ function UI:_RefreshTree()
   -- The creature whose drops are listed, until another category is picked
   if self.selectedNode == 'npc' and self.filter ~= nil and self.filter.npc ~= nil then
     nodes[#nodes + 1] = { key = 'npc', text = self.creatureName, filter = self.filter, indent = 1 }
+  end
+
+  -- The tier sets listed, likewise
+  if self.selectedNode == 'tier' and self.filter ~= nil and self.filter.tier ~= nil then
+    local text = L['Tier sets'] .. ': ' .. L[DB:GetTiers()[self.filter.tier]]
+    if DB:IsPvpTier(self.filter.tier) then
+      text = text .. ', ' .. FactionName(self.filter.faction)
+    end
+    if self.filter.class ~= nil then
+      text = text .. ', ' .. ClassColored(ClassName(self.filter.class), self.filter.class)
+    end
+
+    nodes[#nodes + 1] = { key = 'tier', text = text, filter = self.filter, indent = 1 }
   end
 
   for _, class in ipairs(classes) do
@@ -861,6 +1300,14 @@ function UI:Search(keepOffset)
   self.resultRefs, self.resultSkills = DB:Search(self.editBox:GetText(), self.filter, self.refine)
   self.resultRows = nil
 
+  -- An order the category does not offer gives way to its own, and returns
+  -- with a category that does
+  local order = self:_GetOrder()
+  if order ~= nil then
+    DB:SortRefs(self.resultRefs, order, self.descending)
+  end
+  self:_RefreshSortButton()
+
   if self.filter ~= nil and self.filter.wishlist and #self.resultRefs > 0 then
     local rows = {}
 
@@ -879,10 +1326,50 @@ function UI:Search(keepOffset)
     end
 
     self.resultRows = rows
+  elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
+    self.resultRows = self:_GroupBySet(self.resultRefs)
   end
 
   self:_RefreshResults(keepOffset)
   self:_RefreshStatus()
+end
+
+-- Lists the results under a header for each set they belong to, in the order
+-- of the results
+function UI:_GroupBySet(refs)
+  local found = {}
+  for _, ref in ipairs(refs) do
+    found[ref] = true
+  end
+
+  local rows = {}
+
+  for _, set in ipairs(DB:GetTierSets(self.filter.tier, self.filter.class, self.filter.faction)) do
+    local pieces = {}
+    for _, itemId in ipairs(DB:GetSetItems(set.setId)) do
+      pieces[itemId] = found[itemId]
+    end
+
+    local items = {}
+    for _, ref in ipairs(refs) do
+      if pieces[ref] then
+        items[#items + 1] = ref
+      end
+    end
+
+    if #items > 0 then
+      rows[#rows + 1] = {
+        header = DB:GetSetName(set.setId) .. '|r  ' .. ClassColored(ClassName(set.class), set.class) ..
+                   GRAY .. ' (' .. #items .. ')',
+      }
+
+      for _, itemId in ipairs(items) do
+        rows[#rows + 1] = itemId
+      end
+    end
+  end
+
+  return rows
 end
 
 function UI:_RefreshResults(keepOffset)
@@ -929,8 +1416,8 @@ function UI:_RefreshStatus()
 
   if Scanner:IsScanning() then
     text = text .. '   ' .. L['Scanning items... %d%%']:format(math.floor(Scanner:GetProgress() * 100))
-  elseif Scanner:IsBackfilling() and self:_HasLevelFilter() then
-    text = text .. '   ' .. L['Loading item levels... %d%%']:format(math.floor(Scanner:GetBackfillProgress() * 100))
+  elseif Scanner:IsBackfilling() and self:_NeedsDetails() then
+    text = text .. '   ' .. L['Loading item details... %d%%']:format(math.floor(Scanner:GetBackfillProgress() * 100))
   end
 
   self.status:SetText(text)

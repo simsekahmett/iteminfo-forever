@@ -5,6 +5,9 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
   * AtlasLootContinued/Data/Profession.lua, Recipe.lua  -> recipes (GPL-2.0)
   * QuestieDB/QuestieDB_Forever.toc (or _Camelot)        -> vendors, drops, NPCs, quests
   * AtlasLootContinued_DungeonsAndRaids/droprate.lua     -> drop rates of bosses (GPL-2.0)
+  * AtlasLootContinued/Data/ItemSet.lua,
+    AtlasLootContinued_Collections/data.lua,
+    AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
 
 Usage: gen_data.py <AddOns dir> <output Data dir>
 Requires: pip install cbor2
@@ -314,6 +317,68 @@ if rate_file.exists():
             if item in drops and npc in drops[item][0]:
                 drop_rates.setdefault(item, []).append((npc, rate))
 
+# --------------------------------------------------------------- Tier sets
+
+# The tiers listed, in order: the heading of their block in AtlasLoot's
+# collections, and the name shown
+TIERS = [
+    ("-- T0 / D1", "T0"),
+    ("-- T0.5 / D2", "T0.5"),
+    ("-- T1", "T1"),
+    ("-- T2", "T2"),
+    ("-- T2.5", "T2.5"),
+    ("-- T3", "T3"),
+]
+CLASSES = {
+    "Warrior": "WARRIOR", "Paladin": "PALADIN", "Hunter": "HUNTER", "Rogue": "ROGUE",
+    "Priest": "PRIEST", "Shaman": "SHAMAN", "Mage": "MAGE", "Warlock": "WARLOCK", "Druid": "DRUID",
+}
+
+set_text = (addons / "AtlasLootContinued/Data/ItemSet.lua").read_text(encoding="utf-8")
+collections_text = (addons / "AtlasLootContinued_Collections/data.lua").read_text(encoding="utf-8")
+SET_RE = re.compile(r"^\s*\[(\d+)\]\s*=\s*\{\s*\{([^}]*)\}[^\n]*?--\s*(.+?)\s*$", re.M)
+
+# Forever replaces some sets of Classic with its own
+item_sets = {}
+for marker in ("ITEM_SET_DATA_RAW.CLASSIC = {", "ITEM_SET_DATA_RAW.FOREVER = {"):
+    for m in SET_RE.finditer(block(set_text, marker)):
+        item_sets[int(m.group(1))] = {"items": ints(m.group(2)), "name": m.group(3)}
+
+tiers = []
+for heading, name in TIERS:
+    start = collections_text.index("{ " + heading + "\n")
+    body = block(collections_text, collections_text[start:start + len(heading) + 3])
+    sets = []
+    for set_id, cls in re.findall(r"\{\s*\d+,\s*(\d+)\s*\},\s*--\s*(\w+)", body):
+        set_id = int(set_id)
+        if set_id not in item_sets:
+            raise SystemExit(f"tier {name}: unknown set {set_id}")
+        sets.append((set_id, CLASSES[cls], ""))
+    if len(sets) != len(CLASSES):
+        raise SystemExit(f"tier {name}: {len(sets)} sets")
+    tiers.append((name, sets))
+
+# The PvP class sets of Forever, by quality, each class having one or more
+# per faction
+PVP_TIERS = [("-- Rare", "PvP Rare"), ("-- Epic", "PvP Epic")]
+pvp_text = (addons / "AtlasLootContinued_PvP/data-forever.lua").read_text(encoding="utf-8")
+pvp_body = block(pvp_text, 'data["ClassSetsForever"] = {')
+
+for heading, name in PVP_TIERS:
+    start = pvp_body.index("{ " + heading + "\n")
+    body = block(pvp_body, pvp_body[start:start + len(heading) + 3])
+    sets = []
+    for faction, marker in (("A", "[ALLIANCE_DIFF] = {"), ("H", "[HORDE_DIFF] = {")):
+        found = re.findall(r"\{\s*\d+,\s*(\d+)\s*\},\s*--\s*(\w+)", block(body, marker))
+        for set_id, cls in found:
+            set_id = int(set_id)
+            if set_id not in item_sets:
+                raise SystemExit(f"{name}: unknown set {set_id}")
+            sets.append((set_id, CLASSES[cls], faction))
+        if {CLASSES[c] for _, c in found} != set(CLASSES.values()):
+            raise SystemExit(f"{name} ({faction}): a class is missing")
+    tiers.append((name, sets))
+
 # ------------------------------------------------------------------ Output
 
 
@@ -405,6 +470,20 @@ with open(out / "Quests.lua", "w", encoding="utf-8", newline="\n") as f:
             f.write(f"[{quest}]={lua_str(names[quest])},\n")
         f.write("}\nend\n")
 
+with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Tier set data derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- { name, { setId, classToken, faction ('A', 'H' or '': both), ... } } in order\n"
+            "ns.Data.tiers = {\n")
+    for name, sets in tiers:
+        f.write(f"{{{lua_str(name)},{{{','.join(f'{i},{lua_str(c)},{lua_str(a)}' for i, c, a in sets)}}}}},\n")
+    f.write("}\n\n-- [setId] = { name (enUS), { itemId, ... } }\nns.Data.sets = {\n")
+    for set_id in sorted({i for _, sets in tiers for i, _, _ in sets}):
+        item_set = item_sets[set_id]
+        f.write(f"[{set_id}]={{{lua_str(item_set['name'])},{{{','.join(map(str, item_set['items']))}}}}},\n")
+    f.write("}\n")
+
+print(f"tiers: {len(tiers)}, sets: {sum(len(sets) for _, sets in tiers)}")
 print(f"items rewarded by quests: {len(quest_rewards)}, quests: {len(quests)}; localized: "
       + ", ".join(f"{k}={len(v)}" for k, v in quest_names.items()))
 print(f"items quests ask for: {len(quest_objectives)}; creatures with more spawns: {len(spawns_of)}; "

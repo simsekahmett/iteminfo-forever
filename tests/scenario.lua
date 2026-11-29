@@ -1,6 +1,8 @@
 local ns = NS
 local function add(id, name, t) t = t or {}; t.name = name; ITEMS[id] = t end
-add(5764, 'Green Silk Pack', { quality = 2, class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 2000 })
+add(5764, 'Green Silk Pack', { quality = 2, class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 2000, slots = 10 })
+add(4238, 'Linen Bag', { class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 100, slots = 6 })
+add(4245, 'Large Sack', { class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 500, slots = 14 })
 add(5774, 'Pattern: Green Silk Pack', { quality = 2, class = 9, sub = 2, typeName = 'Recipe', subName = 'Tailoring', price = 200 })
 add(5772, 'Pattern: Red Woolen Bag', { class = 9, sub = 2, typeName = 'Recipe', subName = 'Tailoring', price = 125 })
 add(4305, 'Bolt of Silk Cloth', { class = 7, typeName = 'Trade Goods', subName = 'Cloth', price = 150 })
@@ -990,7 +992,7 @@ do
   local n = 0
   while ns.Scanner:IsBackfilling() do
     Tick(0.1); n = n + 1; assert(n < 500, 'backfill never finished')
-    sawProgress = sawProgress or UI.status:GetText():find(L['Loading item levels... %d%%']:match('^[^%%]+'), 1, true) ~= nil
+    sawProgress = sawProgress or UI.status:GetText():find(L['Loading item details... %d%%']:match('^[^%%]+'), 1, true) ~= nil
   end
   Tick(0.6)
   assert(sawProgress, 'level loading shown')
@@ -1022,4 +1024,168 @@ do
   UI.filter = nil; UI:Search()
   assert(#UI.resultRefs == 0 and UI.status:GetText() == L['Type a name to search, or pick a category.'], 'no filters, no text')
   print('filters> ok')
+end
+
+-- Orders: by a detail of the items, reversed when picked again
+do
+  local L = ns.L
+  local function names() local t = {} for i, ref in ipairs(UI.resultRefs) do t[i] = DB:GetName(ref) end return table.concat(t, ', ') end
+  local function pick(key)
+    UI.sortButton.scripts.OnClick(UI.sortButton)
+    assert(UI.sortPanel:IsShown(), 'sort panel shown')
+    for _, row in ipairs(UI.sortRows) do
+      if row:IsShown() and row.key == key then row.scripts.OnClick(row); return end
+    end
+    error('no order ' .. tostring(key))
+  end
+  local function offers(key) for _, order in ipairs(UI:_GetOrders()) do if order.key == key then return true end end end
+
+  -- Bags tell their slots, a database from before learns them
+  assert(ns.Scanner:GetSlots(4245) == 14 and ns.Scanner:GetSlots(4305) == nil, 'slots kept')
+  ns.Scanner.db.slots[4238] = nil
+  ns.Scanner:StartBackfill(); n = 0
+  while ns.Scanner:IsBackfilling() do Tick(0.1); n = n + 1; assert(n < 500) end
+  assert(ns.Scanner:GetSlots(4238) == 6, 'slots filled')
+
+  UI:Show(); UI:ResetFilters(); UI.editBox:SetText('')
+  UI.selectedNode, UI.filter = 'class1', { class = 1 }; UI:Search()
+  assert(names() == 'Green Silk Pack, Large Sack, Linen Bag', 'by name: ' .. names())
+  assert(UI.sortButton:GetText():find(L['Name'], 1, true), UI.sortButton:GetText())
+  assert(offers('slots') and not offers('name'), 'bag orders')
+
+  pick('slots')
+  assert(names() == 'Large Sack, Green Silk Pack, Linen Bag', 'most slots first: ' .. names())
+  assert(UI.sortButton:GetText():find(L['Bag slots'], 1, true) and UI.sortButton.arrow:IsShown(), 'order shown')
+  pick('slots')
+  assert(names() == 'Linen Bag, Green Silk Pack, Large Sack', 'reversed: ' .. names())
+
+  -- Trade goods have no slots, their own order stands in
+  UI.selectedNode, UI.filter = 'class7', { class = 7 }; UI:Search()
+  assert(not offers('slots') and UI.sortButton:GetText():find(L['Name'], 1, true), 'no slots for trade goods')
+  assert(DB:GetName(UI.resultRefs[1]) == 'Bolt of Silk Cloth', names())
+  pick('price')
+  local first = { UI.resultRefs[1], UI.resultRefs[2], UI.resultRefs[3] }
+  assert(first[1] == 4305 and first[2] == 12037 and first[3] == 2605, 'highest price first: ' .. names())
+  assert(UI.resultRefs[#UI.resultRefs] == 4234 or ns.Scanner:GetSellPrice(UI.resultRefs[#UI.resultRefs]) == nil, 'unpriced last')
+
+  -- Back with bags, by price now
+  UI.selectedNode, UI.filter = 'class1', { class = 1 }; UI:Search()
+  assert(names() == 'Green Silk Pack, Large Sack, Linen Bag', 'bags by price: ' .. names())
+
+  -- Quality within a search, and the orders of a profession
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText('green'); pick('quality')
+  assert(ns.Scanner:GetQuality(UI.resultRefs[1]) == 2, 'best quality first: ' .. names())
+  UI.selectedNode, UI.filter = 'prof8', { prof = 8 }; UI.editBox:SetText(''); pick(nil)
+  assert(UI.sortButton:GetText():find(L['Skill'], 1, true) and offers('name'), 'profession orders')
+  assert(UI.resultSkills[UI.resultRefs[1]] <= UI.resultSkills[UI.resultRefs[#UI.resultRefs]], 'by skill')
+  pick('name')
+  assert(DB:GetLowerName(UI.resultRefs[1]) <= DB:GetLowerName(UI.resultRefs[#UI.resultRefs]), 'profession by name')
+
+  UI:SetOrder(nil); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
+  print('orders> ok')
+end
+
+-- Tier sets: the pieces of each set, of a class or every class
+do
+  local L = ns.L
+  local tiers = DB:GetTiers()
+  assert(#tiers == 8 and tiers[2] == 'T0.5' and tiers[4] == 'T2' and tiers[8] == 'PvP Epic', 'tiers: ' .. table.concat(tiers, ' '))
+  assert(DB:GetLatestTier() == 6 and not DB:IsPvpTier(6) and DB:IsPvpTier(7), 'raid tiers, then PvP')
+  for index = 1, #tiers do
+    local sets = DB:GetTierSets(index, nil, 'H')
+    assert(#sets >= 9, tiers[index] .. ' has ' .. #sets .. ' sets')
+    for _, set in ipairs(sets) do assert(#DB:GetSetItems(set.setId) >= 4, 'pieces of ' .. set.setId) end
+  end
+  assert(DB:GetSetName(201) == 'Arcanist Regalia' and DB:GetTierSets(3, 'MAGE')[1].setId == 201, 'T1 mage')
+
+  -- Pieces go by where they are worn, those of unknown slots after
+  ITEMS[16795] = { name = 'Arcanist Crown', class = 4, sub = 1, slot = 'INVTYPE_HEAD', quality = 4 }
+  ITEMS[16796] = { name = 'Arcanist Leggings', class = 4, sub = 1, slot = 'INVTYPE_LEGS', quality = 4 }
+  ITEMS[16800] = { name = 'Arcanist Boots', class = 4, sub = 1, slot = 'INVTYPE_FEET', quality = 4 }
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.setsButton.scripts.OnClick(UI.setsButton)
+  assert(UI.setPanel:IsShown() and UI.selectedNode == 'tier', 'tier view opened')
+  assert(UI.filter.tier == 6 and UI.filter.class == 'MAGE' and UI.filter.faction == 'H', 'latest raid tier, own class and faction')
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'tier' then node = nd end end
+  assert(node and node.selected and node.text:find('T3', 1, true), 'tree node')
+
+  UI.tierChoices[3].scripts.OnClick(UI.tierChoices[3])
+  assert(UI.filter.tier == 3 and UI.filter.class == 'MAGE', 'T1, class kept')
+  assert(#UI.resultRefs == 8 and UI.resultRefs[1] == 16795 and UI.resultRefs[2] == 16796 and UI.resultRefs[3] == 16800, 'by slot')
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Arcanist Regalia', 1, true) == 1, 'set header')
+  assert(UI.sortButton:GetText():find(L['Slot'], 1, true), UI.sortButton:GetText())
+
+  -- Every class: a group for each
+  for _, choice in ipairs(UI.classChoices) do
+    if choice.class == false then choice.scripts.OnClick(choice) end
+  end
+  assert(UI.filter.tier == 3 and UI.filter.class == nil, 'every class')
+  local headers = 0
+  for _, row in ipairs(UI.resultRows) do if type(row) == 'table' then headers = headers + 1 end end
+  assert(headers == 9 and #UI.resultRefs >= 72, 'groups: ' .. headers .. ', ' .. #UI.resultRefs)
+
+  -- Searching within the sets, once the names arrived
+  Tick(1)
+  UI.editBox:SetText('arcanist'); UI:Search()
+  assert(#UI.resultRefs == 3 and #UI.resultRows == 4, 'searched: ' .. #UI.resultRefs)
+  -- Orders and filters apply as anywhere
+  UI:SetOrder('name')
+  assert(UI.resultRefs[1] == 16800 and UI.resultRefs[2] == 16795 and UI.resultRefs[3] == 16796, 'by name')
+  UI:SetOrder(nil)
+
+  -- The tier and class are remembered
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search(); UI.setPanel:Hide()
+  UI.setsButton.scripts.OnClick(UI.setsButton)
+  assert(UI.filter.tier == 3 and UI.filter.class == nil, 'remembered')
+  UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
+  print('sets> ok')
+end
+
+-- PvP sets: of the faction chosen, several for some classes
+do
+  local L = ns.L
+  local function headers()
+    local found = {}
+    for _, row in ipairs(UI.resultRows or {}) do if type(row) == 'table' then found[#found + 1] = row.header end end
+    return found
+  end
+
+  -- Each class has a set of each faction, none of the other's
+  for _, faction in ipairs({ 'A', 'H' }) do
+    for tier = 7, 8 do
+      local classes = {}
+      for _, set in ipairs(DB:GetTierSets(tier, nil, faction)) do
+        assert(set.faction == faction, 'set of the other faction')
+        classes[set.class] = true
+      end
+      local count = 0; for _ in pairs(classes) do count = count + 1 end
+      assert(count == 9, 'classes with PvP sets: ' .. count)
+    end
+  end
+  assert(DB:GetSetName(391) == "Warlord's Threads" and DB:GetSetName(392) == "Field Marshal's Threads", 'epic warlock sets')
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.setsButton.scripts.OnClick(UI.setsButton)
+  UI.tierChoices[8].scripts.OnClick(UI.tierChoices[8])
+  for _, choice in ipairs(UI.classChoices) do if choice.class == 'WARLOCK' then choice.scripts.OnClick(choice) end end
+  assert(UI.filter.tier == 8 and UI.filter.class == 'WARLOCK' and UI.filter.faction == 'H', 'Horde warlock, epic')
+  local found = headers()
+  assert(#found == 1 and found[1]:find("Warlord's Threads", 1, true) == 1, 'horde set: ' .. tostring(found[1]))
+
+  UI.factionChoices[1].scripts.OnClick(UI.factionChoices[1])
+  found = headers()
+  assert(UI.filter.faction == 'A' and #found == 1 and found[1]:find("Field Marshal's Threads", 1, true) == 1, 'alliance set')
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'tier' then node = nd end end
+  assert(node.text:find(L['PvP Epic'], 1, true) and node.text:find(L['Alliance'], 1, true), 'tree node: ' .. node.text)
+
+  -- Some classes have more than one, e.g. priests in Forever
+  for _, choice in ipairs(UI.classChoices) do if choice.class == 'PRIEST' then choice.scripts.OnClick(choice) end end
+  assert(#headers() == 2, 'two priest sets: ' .. #headers())
+
+  -- Raid tiers list the same whichever the faction
+  UI.tierChoices[3].scripts.OnClick(UI.tierChoices[3])
+  assert(#headers() == 1 and headers()[1]:find('Vestments of Prophecy', 1, true) == 1, 'T1 priest for the alliance')
+  UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
+  print('pvp sets> ok')
 end
