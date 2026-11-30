@@ -105,6 +105,7 @@ local function info(id)
     i.typeName or 'Miscellaneous', i.subName or 'Junk', 20, i.slot or '', 134400, i.price or 0, i.class or 15, i.sub or 0
 end
 C_Item = {
+  IsItemDataCachedByID = function(id) return cached[id] == true end,
   GetItemInfoInstant = function(id)
     local i = ITEMS[id]
     if not i then return nil end
@@ -123,7 +124,7 @@ C_Item = {
   end,
 }
 
--- Item tooltips as data: the name, and the slots of a bag
+-- Item tooltips as data: the name, the slots of a bag and the lines given
 CONTAINER_SLOTS = '%d Slot %s'
 C_TooltipInfo = {
   GetItemByID = function(id)
@@ -131,6 +132,7 @@ C_TooltipInfo = {
     if not i then return nil end
     local lines = { { leftText = i.name } }
     if i.slots then lines[#lines + 1] = { leftText = CONTAINER_SLOTS:format(i.slots, i.subName or 'Bag') } end
+    for _, text in ipairs(i.lines or {}) do lines[#lines + 1] = { leftText = text } end
     return { lines = lines }
   end,
 }

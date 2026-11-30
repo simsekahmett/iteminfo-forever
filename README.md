@@ -16,6 +16,10 @@ in every item tooltip. No dependencies: the database ships with the addon.
 
 - **Search every item.** Type any part of a name: `green` lists everything
   with "green" in it. Works in your client's language.
+- **Search by what an item does.** Weapons, armor and bags are found by
+  their tooltips too: `18 slot` lists the 18 slot bags, `hit 1%` the items
+  that improve your chance to hit by 1%. The words must be on one line of
+  the tooltip, in any order, and numbers match whole.
 - **Browse by category.** A tree of the game's own item classes and
   subclasses, plus every profession with its recipes ordered by skill.
 - **Filter the results.** The *Filter* button narrows any search or category

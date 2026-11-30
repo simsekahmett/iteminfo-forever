@@ -19,6 +19,19 @@ local WIDTH, HEIGHT, PADDING = 460, 400, 16
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.11.0',
+    sections = {
+      {
+        title = 'Search by item text',
+        lines = {
+          'The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.',
+          'The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.',
+          'ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.',
+        },
+      },
+    },
+  },
+  {
     version = '1.10.0',
     sections = {
       {

@@ -34,10 +34,15 @@ local const = {
   -- recheck them. They are revealed as they drop on the server.
   recheckTime = 86400,
   version = 1,
-  -- Item levels missing from an older database are asked for at this pace,
-  -- in this many passes since some queries are dropped
-  backfillPerSecond = 40,
+  -- Details missing from an older database are asked of the server at this
+  -- pace, in this many passes since some queries are dropped. Items the
+  -- client has are read at once, for at most this many milliseconds a frame
+  -- (or this many items, without a clock).
+  backfillPerSecond = 60,
   backfillPasses = 3,
+  backfillFrameTime = 5,
+  backfillFrameItems = 100,
+  progressInterval = 2,
 }
 
 -- Names of items left in the client by the developers
@@ -49,6 +54,8 @@ local devPatterns = {
 
 -- Bags and quivers, whose tooltips tell their number of slots
 local SLOT_CLASSES = { [1] = true, [11] = true }
+-- Those, weapons and armor, whose tooltips can be searched
+local TEXT_CLASSES = { [1] = true, [2] = true, [4] = true, [11] = true }
 
 -- Turns a format of the client, e.g. '%d Slot %s', into a pattern capturing
 -- its number
@@ -64,17 +71,16 @@ end
 
 local slotPattern
 
--- Returns the number of slots of a bag, 0 if its tooltip tells none, or nil
--- if the tooltip cannot be read yet
-local function ReadSlots(itemId)
-  slotPattern = slotPattern or FormatToPattern(_G.CONTAINER_SLOTS or '%d Slot %s')
-  local texts = {}
+-- Returns the lines of an item's tooltip as { left, right } texts, or nil if
+-- the tooltip cannot be read yet
+local function ReadTooltip(itemId)
+  local lines = {}
 
   if _G.C_TooltipInfo and C_TooltipInfo.GetItemByID then
     local data = C_TooltipInfo.GetItemByID(itemId)
 
     for _, line in ipairs(data and data.lines or {}) do
-      texts[#texts + 1] = line.leftText
+      lines[#lines + 1] = { line.leftText or '', line.rightText or '' }
     end
   else
     local scanner = Scanner.tooltip
@@ -87,17 +93,27 @@ local function ReadSlots(itemId)
     scanner:SetItemByID(itemId)
 
     for index = 1, scanner:NumLines() or 0 do
-      local line = _G['ItemInfoScanTooltipTextLeft' .. index]
-      texts[#texts + 1] = line and line:GetText()
+      local left = _G['ItemInfoScanTooltipTextLeft' .. index]
+      local right = _G['ItemInfoScanTooltipTextRight' .. index]
+      lines[#lines + 1] = { left and left:GetText() or '', right and right:GetText() or '' }
     end
   end
 
-  if #texts == 0 then
+  -- An item the client has not received yet shows a placeholder
+  local first = lines[1] and lines[1][1]
+  if first == nil or first == '' or first == _G.RETRIEVING_ITEM_INFO then
     return nil
   end
 
-  for index = 1, #texts do
-    local slots = texts[index] and texts[index]:match(slotPattern)
+  return lines
+end
+
+-- Returns the number of slots a tooltip tells, or 0
+local function SlotsOf(lines)
+  slotPattern = slotPattern or FormatToPattern(_G.CONTAINER_SLOTS or '%d Slot %s')
+
+  for index = 1, #lines do
+    local slots = lines[index][1]:match(slotPattern)
 
     if slots ~= nil then
       return tonumber(slots)
@@ -105,6 +121,23 @@ local function ReadSlots(itemId)
   end
 
   return 0
+end
+
+-- Returns the text of a tooltip below the name to search in: in lower case,
+-- without colors, a line of it on each line
+local function TextOf(lines)
+  local texts = {}
+
+  for index = 2, #lines do
+    local text = ns.Trim(lines[index][1] .. ' ' .. lines[index][2])
+    text = text:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+
+    if text ~= '' then
+      texts[#texts + 1] = ns.Lower(text)
+    end
+  end
+
+  return table.concat(texts, '\n')
 end
 
 local function IsDevItem(name)
@@ -138,6 +171,7 @@ function Scanner:Init(saved)
   db.level = db.level or {}
   db.itemLevel = db.itemLevel or {}
   db.slots = db.slots or {}
+  db.text = db.text or {}
   db.price = db.price or {}
   db.unavailable = db.unavailable or {}
 
@@ -153,6 +187,9 @@ function Scanner:Init(saved)
 
   -- A patch may make items available, only dev items (0) stay excluded
   if db.build ~= nil and db.build ~= self.build then
+    -- Tooltips may tell otherwise, they're read again
+    db.text = {}
+
     for itemId, since in pairs(db.unavailable) do
       if since ~= 0 then
         db.unavailable[itemId] = nil
@@ -205,6 +242,12 @@ end
 -- Returns the item level of an item, or nil if unknown
 function Scanner:GetItemLevel(itemId)
   return self.db.itemLevel[itemId]
+end
+
+-- Returns the text of an item's tooltip below its name, in lower case and a
+-- line of it on each line, or nil if not known or not kept for such items
+function Scanner:GetText(itemId)
+  return self.db.text[itemId]
 end
 
 -- Returns the number of slots of a bag or quiver, nil for other items and
@@ -282,8 +325,13 @@ function Scanner:Add(itemId)
   db.level[itemId] = minLevel or 0
   db.itemLevel[itemId] = itemLevel or 0
 
-  if SLOT_CLASSES[classId] then
-    db.slots[itemId] = ReadSlots(itemId)
+  if TEXT_CLASSES[classId] then
+    local lines = ReadTooltip(itemId)
+    db.text[itemId] = lines and TextOf(lines) or nil
+
+    if SLOT_CLASSES[classId] then
+      db.slots[itemId] = lines and SlotsOf(lines) or nil
+    end
   end
   db.price[itemId] = (sellPrice or 0) > 0 and sellPrice or nil
   db.unavailable[itemId] = nil
@@ -319,7 +367,8 @@ function Scanner:Start(rebuild, onFinish, recheck)
 
   if rebuild then
     -- Fresh tables are used since a search may be traversing the current ones
-    db.names, db.quality, db.level, db.itemLevel, db.slots, db.price, db.unavailable = {}, {}, {}, {}, {}, {}, {}
+    db.names, db.quality, db.level, db.itemLevel, db.slots, db.text, db.price, db.unavailable =
+      {}, {}, {}, {}, {}, {}, {}, {}
     db.scan = nil
     self.itemIds = {}
   end
@@ -585,7 +634,7 @@ end
 ------------------------------------------
 
 -- Returns whether an item lacks a detail kept since a later version: the
--- levels, or the slots of a bag
+-- levels, the slots of a bag, or the text of a tooltip
 function Scanner:_IsMissing(itemId)
   local db = self.db
 
@@ -593,7 +642,9 @@ function Scanner:_IsMissing(itemId)
     return true
   end
 
-  return db.slots[itemId] == nil and SLOT_CLASSES[select(6, GetItemInfoInstant(itemId))] == true
+  local classId = select(6, GetItemInfoInstant(itemId))
+  return (db.slots[itemId] == nil and SLOT_CLASSES[classId] == true) or
+           (db.text[itemId] == nil and TEXT_CLASSES[classId] == true)
 end
 
 -- A database built before those details were kept has its items asked for
@@ -635,14 +686,28 @@ function Scanner:GetBackfillProgress()
     return 1
   end
 
-  local missing = 0
-  for index = 1, #backfill.queue do
-    if self:_IsMissing(backfill.queue[index]) then
-      missing = missing + 1
+  -- Counting what is missing takes a while, it's done every few seconds
+  local now = GetTime()
+  if backfill.progress == nil or now - backfill.progressAt >= const.progressInterval then
+    local missing = 0
+    for index = 1, #backfill.queue do
+      if self:_IsMissing(backfill.queue[index]) then
+        missing = missing + 1
+      end
     end
+
+    backfill.progress = 1 - missing / backfill.total
+    backfill.progressAt = now
   end
 
-  return 1 - missing / backfill.total
+  return backfill.progress
+end
+
+-- Returns whether the client has an item's info, so that it's read without
+-- asking the server
+local function IsCached(itemId)
+  local IsItemDataCachedByID = _G.C_Item and C_Item.IsItemDataCachedByID
+  return IsItemDataCachedByID ~= nil and IsItemDataCachedByID(itemId) == true
 end
 
 function Scanner:_OnBackfillUpdate(elapsed)
@@ -655,14 +720,33 @@ function Scanner:_OnBackfillUpdate(elapsed)
 
   backfill.budget = math.min(backfill.budget + elapsed * const.backfillPerSecond, const.backfillPerSecond)
 
-  while backfill.budget >= 1 and backfill.index <= #backfill.queue do
+  local clock = _G.debugprofilestop
+  local startedAt = clock and clock()
+  local count = 0
+
+  while backfill.index <= #backfill.queue do
+    if clock and clock() - startedAt >= const.backfillFrameTime or
+      not clock and count >= const.backfillFrameItems then
+      break
+    end
+
     local itemId = backfill.queue[backfill.index]
-    backfill.index = backfill.index + 1
 
     if self:_IsMissing(itemId) then
-      backfill.budget = backfill.budget - 1
+      -- Only queries to the server wait for their turn
+      if not IsCached(itemId) then
+        if backfill.budget < 1 then
+          break
+        end
+
+        backfill.budget = backfill.budget - 1
+      end
+
       self:Add(itemId)
+      count = count + 1
     end
+
+    backfill.index = backfill.index + 1
   end
 
   -- The answers to the last queries are waited for before the next pass

@@ -3,6 +3,11 @@ local function add(id, name, t) t = t or {}; t.name = name; ITEMS[id] = t end
 add(5764, 'Green Silk Pack', { quality = 2, class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 2000, slots = 10 })
 add(4238, 'Linen Bag', { class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 100, slots = 6 })
 add(4245, 'Large Sack', { class = 1, sub = 0, typeName = 'Container', subName = 'Bag', price = 500, slots = 14 })
+local ring = { class = 4, sub = 0, typeName = 'Armor', subName = 'Miscellaneous', slot = 'INVTYPE_FINGER' }
+local function withLines(lines) local t = {} for k, v in pairs(ring) do t[k] = v end t.lines = lines return t end
+add(19384, "Master Dragonslayer's Ring", withLines({ 'Unique', 'Finger', '+14 Stamina', 'Equip: Improves your chance to hit by 1%.' }))
+add(19382, 'Pure Elementium Band', withLines({ 'Finger', 'Equip: Improves your chance to hit by 11%.' }))
+add(19383, 'Band of Accuria', withLines({ 'Equip: Improves your chance to get a critical strike by 1%.', 'Equip: Restores 5 hit points every 5 sec.' }))
 add(5774, 'Pattern: Green Silk Pack', { quality = 2, class = 9, sub = 2, typeName = 'Recipe', subName = 'Tailoring', price = 200 })
 add(5772, 'Pattern: Red Woolen Bag', { class = 9, sub = 2, typeName = 'Recipe', subName = 'Tailoring', price = 125 })
 add(4305, 'Bolt of Silk Cloth', { class = 7, typeName = 'Trade Goods', subName = 'Cloth', price = 150 })
@@ -1188,4 +1193,61 @@ do
   assert(#headers() == 1 and headers()[1]:find('Vestments of Prophecy', 1, true) == 1, 'T1 priest for the alliance')
   UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
   print('pvp sets> ok')
+end
+
+-- Searching the text of tooltips: words on one line, numbers whole
+do
+  local L = ns.L
+  local db = ns.Scanner.db
+  assert(ns.Scanner:GetText(19384):find('improves your chance to hit by 1%.', 1, true), 'text kept')
+  assert(ns.Scanner:GetText(4305) == nil, 'no text for trade goods')
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.selectedNode, UI.filter = 'all', nil
+  local function search(text) UI.editBox:SetText(text); UI:Search(); return UI.resultRefs end
+
+  for _, text in ipairs({ 'hit 1%', '1% hit', 'HIT 1%', 'hit by 1%.' }) do
+    local refs = search(text)
+    assert(has(refs, 19384) and not has(refs, 19382) and not has(refs, 19383), text .. ': ' .. #refs)
+  end
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find(L['Found by their text'], 1, true) == 1, 'text header')
+  assert(has(search('11%'), 19382) and not has(UI.resultRefs, 19384), 'numbers whole')
+  assert(has(search('+14 stamina'), 19384), 'stats')
+  assert(has(search('14 slot'), 4245) and #UI.resultRefs == 1, '14 slot bags')
+  assert(#search('4 slot') == 0, 'no 4 slot bags')
+
+  -- Names first, then the text, each in the chosen order
+  local refs = search('band')
+  assert(refs[1] == 19383 and refs[2] == 19382, 'names: ' .. tostring(refs[1]))
+  search('finger')
+  assert(#UI.resultRefs == 2 and type(UI.resultRows[1]) == 'table', 'all by text')
+  UI.selectedNode, UI.filter = 'class1', { class = 1 }; search('slot'); UI:SetOrder('slots')
+  assert(UI.resultRefs[1] == 4245 and UI.resultRefs[#UI.resultRefs] == 4238, 'bags by slots: ' .. #UI.resultRefs)
+  UI:SetOrder(nil); UI.selectedNode, UI.filter = 'all', nil
+
+  -- Turned off in the filter panel
+  UI.textCheck.scripts.OnClick(UI.textCheck)
+  assert(UI.inText == false and #search('hit 1%') == 0, 'names only')
+  UI.textCheck.scripts.OnClick(UI.textCheck)
+  assert(UI.inText and has(search('hit 1%'), 19384), 'on again')
+
+  -- A database from before reads the tooltips in the background
+  db.text[19384] = nil
+  assert(not has(search('hit 1%'), 19384), 'not read yet')
+  ns.Scanner:StartBackfill(); n = 0
+  while ns.Scanner:IsBackfilling() do Tick(0.1); n = n + 1; assert(n < 500) end
+  Tick(0.6)
+  assert(has(UI.resultRefs, 19384), 'found once read')
+
+  -- Items the client has are read at once, only queries to the server wait
+  for id = 100001, 100400 do if db.names[id] then db.level[id] = nil end end
+  ns.Scanner:StartBackfill()
+  Tick(0.05)
+  local read = 0
+  for id = 100001, 100400 do if db.names[id] and db.level[id] ~= nil then read = read + 1 end end
+  assert(read >= 100, 'read in one frame: ' .. read)
+  n = 0; while ns.Scanner:IsBackfilling() do Tick(0.1); n = n + 1; assert(n < 500) end
+
+  UI.editBox:SetText(''); UI:Search()
+  print('item text> ok')
 end

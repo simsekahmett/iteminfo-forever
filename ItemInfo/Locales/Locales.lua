@@ -170,6 +170,13 @@ translations.deDE = {
   ['Alliance'] = 'Allianz',
   ['Horde'] = 'Horde',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Auch die PvP-Klassensets von Forever sind dabei, selten und episch, deiner Fraktion oder der anderen.',
+  ['Search item text'] = 'Gegenstandstext durchsuchen',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'Findet Waffen, Rüstung und Taschen auch über ihre Tooltips, z. B. 18 Platz oder Treffer 1%.',
+  ['Found by their text'] = 'Über ihren Text gefunden',
+  ['Search by item text'] = 'Suche im Gegenstandstext',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'Die Suche findet Waffen, Rüstung und Taschen auch über ihre Tooltips: 18 Platz listet die Taschen mit 18 Plätzen, Treffer 1% die Gegenstände, die die Trefferchance um 1% erhöhen.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'Die Wörter müssen in einer Zeile des Tooltips stehen, in beliebiger Reihenfolge, Zahlen gelten ganz. So gefundene Gegenstände folgen denen, deren Name passt.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo liest die Tooltips einmal, langsam im Hintergrund. Im Filter lässt sich das abschalten.',
 }
 
 translations.frFR = {
@@ -334,6 +341,13 @@ translations.frFR = {
   ['Alliance'] = 'Alliance',
   ['Horde'] = 'Horde',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Les sets de classe JcJ de Forever y sont aussi, rares et épiques, de votre faction ou de l\'autre.',
+  ['Search item text'] = 'Chercher dans le texte',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'Trouve aussi les armes, armures et sacs par leur infobulle, p. ex. 18 emplacements ou toucher 1%.',
+  ['Found by their text'] = 'Trouvés par leur texte',
+  ['Search by item text'] = 'Recherche dans le texte des objets',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'La recherche trouve aussi les armes, armures et sacs par leur infobulle : 18 emplacements liste les sacs de 18 emplacements, toucher 1% les objets qui augmentent vos chances de toucher de 1%.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'Les mots doivent être sur une même ligne de l\'infobulle, dans n\'importe quel ordre, et les nombres comptent entiers. Les objets ainsi trouvés viennent après ceux dont le nom correspond.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo lit les infobulles une fois, lentement en arrière-plan. Le panneau Filtre permet de le désactiver.',
 }
 
 translations.esES = {
@@ -498,6 +512,13 @@ translations.esES = {
   ['Alliance'] = 'Alianza',
   ['Horde'] = 'Horda',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'También están los conjuntos de clase JcJ de Forever, raros y épicos, de tu facción o de la otra.',
+  ['Search item text'] = 'Buscar en el texto',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'También encuentra armas, armaduras y bolsas por su descripción, p. ej. 18 casillas o golpe 1%.',
+  ['Found by their text'] = 'Encontrados por su texto',
+  ['Search by item text'] = 'Búsqueda en el texto de los objetos',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'La búsqueda también encuentra armas, armaduras y bolsas por su descripción: 18 casillas lista las bolsas de 18 casillas, golpe 1% los objetos que mejoran tu probabilidad de golpear un 1%.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'Las palabras deben estar en una misma línea de la descripción, en cualquier orden, y los números cuentan enteros. Los objetos encontrados así van después de los que coinciden por nombre.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo lee las descripciones una vez, despacio y en segundo plano. El panel Filtro lo desactiva.',
 }
 translations.esMX = translations.esES
 
@@ -663,6 +684,13 @@ translations.ptBR = {
   ['Alliance'] = 'Aliança',
   ['Horde'] = 'Horda',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Os conjuntos de classe JxJ do Forever também estão lá, raros e épicos, da sua facção ou da outra.',
+  ['Search item text'] = 'Buscar no texto',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'Também encontra armas, armaduras e bolsas pela descrição, p. ex. 18 espaços ou acertar 1%.',
+  ['Found by their text'] = 'Encontrados pelo texto',
+  ['Search by item text'] = 'Busca no texto dos itens',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'A busca também encontra armas, armaduras e bolsas pela descrição: 18 espaços lista as bolsas de 18 espaços, acertar 1% os itens que aumentam a chance de acerto em 1%.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'As palavras precisam estar numa mesma linha da descrição, em qualquer ordem, e os números contam inteiros. Itens encontrados assim vêm depois dos que batem pelo nome.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'O ItemInfo lê as descrições uma vez, devagar em segundo plano. O painel Filtro desliga isso.',
 }
 
 translations.itIT = {
@@ -827,6 +855,13 @@ translations.itIT = {
   ['Alliance'] = 'Alleanza',
   ['Horde'] = 'Orda',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Ci sono anche i set di classe PvP di Forever, rari ed epici, della tua fazione o dell\'altra.',
+  ['Search item text'] = 'Cerca nel testo',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'Trova armi, armature e borse anche dalla descrizione, ad es. 18 spazi o colpire 1%.',
+  ['Found by their text'] = 'Trovati dal testo',
+  ['Search by item text'] = 'Ricerca nel testo degli oggetti',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'La ricerca trova armi, armature e borse anche dalla descrizione: 18 spazi elenca le borse da 18 spazi, colpire 1% gli oggetti che aumentano la probabilità di colpire dell\'1%.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'Le parole devono stare su una stessa riga della descrizione, in qualsiasi ordine, e i numeri contano interi. Gli oggetti trovati così vengono dopo quelli il cui nome corrisponde.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo legge le descrizioni una volta, lentamente in background. Il pannello Filtro lo disattiva.',
 }
 
 translations.ruRU = {
@@ -991,6 +1026,13 @@ translations.ruRU = {
   ['Alliance'] = 'Альянс',
   ['Horde'] = 'Орда',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Есть и классовые PvP-комплекты Forever, редкие и эпические, вашей фракции или другой.',
+  ['Search item text'] = 'Искать в тексте',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = 'Находит оружие, броню и сумки и по подсказке, например 18 ячеек или попадания 1%.',
+  ['Found by their text'] = 'Найдено по тексту',
+  ['Search by item text'] = 'Поиск по тексту предметов',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = 'Поиск находит оружие, броню и сумки и по их подсказкам: 18 ячеек покажет сумки на 18 ячеек, попадания 1% — предметы, повышающие вероятность попадания на 1%.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = 'Слова должны быть в одной строке подсказки, в любом порядке, числа совпадают целиком. Найденные так предметы идут после тех, что совпали по названию.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo читает подсказки один раз, медленно в фоне. Это отключается в панели «Фильтр».',
 }
 
 translations.koKR = {
@@ -1155,6 +1197,13 @@ translations.koKR = {
   ['Alliance'] = '얼라이언스',
   ['Horde'] = '호드',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Forever의 PvP 직업 세트도 희귀와 영웅 등급으로, 내 진영이나 다른 진영 것을 볼 수 있습니다.',
+  ['Search item text'] = '아이템 설명 검색',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = '무기, 방어구, 가방을 툴팁으로도 찾습니다. 예: 18칸, 적중 1%.',
+  ['Found by their text'] = '설명으로 찾은 아이템',
+  ['Search by item text'] = '아이템 설명으로 검색',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = '검색이 무기, 방어구, 가방을 툴팁으로도 찾습니다. 18칸은 18칸 가방을, 적중 1%는 적중률을 1% 높여 주는 아이템을 보여 줍니다.',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = '단어는 툴팁의 한 줄에 순서와 상관없이 있어야 하며, 숫자는 정확히 일치해야 합니다. 이렇게 찾은 아이템은 이름이 일치하는 아이템 뒤에 표시됩니다.',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo는 툴팁을 한 번, 백그라운드에서 천천히 읽습니다. 필터 패널에서 끌 수 있습니다.',
 }
 
 translations.zhCN = {
@@ -1319,6 +1368,13 @@ translations.zhCN = {
   ['Alliance'] = '联盟',
   ['Horde'] = '部落',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Forever 的 PvP 职业套装也在其中，有精良和史诗，可选你的阵营或另一阵营。',
+  ['Search item text'] = '搜索物品说明',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = '也按鼠标提示查找武器、护甲和背包，例如 18格 或 击中 1%。',
+  ['Found by their text'] = '按说明找到',
+  ['Search by item text'] = '按物品说明搜索',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = '搜索也会按鼠标提示查找武器、护甲和背包：18格 列出 18 格背包，击中 1% 列出使击中几率提高 1% 的物品。',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = '这些词须在鼠标提示的同一行，顺序不限，数字须完全一致。这样找到的物品排在名称匹配的物品之后。',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo 会在后台慢慢读取一次鼠标提示。可在过滤面板中关闭。',
 }
 
 translations.zhTW = {
@@ -1483,6 +1539,13 @@ translations.zhTW = {
   ['Alliance'] = '聯盟',
   ['Horde'] = '部落',
   ['The PvP class sets of Forever are there too, rare and epic, of your faction or the other.'] = 'Forever 的 PvP 職業套裝也在其中，有精良和史詩，可選你的陣營或另一陣營。',
+  ['Search item text'] = '搜尋物品說明',
+  ['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'] = '也依滑鼠提示尋找武器、護甲和背包，例如 18格 或 擊中 1%。',
+  ['Found by their text'] = '依說明找到',
+  ['Search by item text'] = '依物品說明搜尋',
+  ['The search finds weapons, armor and bags by their tooltips as well: 18 slot lists the 18 slot bags, hit 1% the items that improve your chance to hit by 1%.'] = '搜尋也會依滑鼠提示尋找武器、護甲和背包：18格 列出 18 格背包，擊中 1% 列出使擊中機率提高 1% 的物品。',
+  ['The words must be on one line of the tooltip, in any order, and numbers match whole. Items found this way come after those whose names match.'] = '這些詞須在滑鼠提示的同一行，順序不限，數字須完全一致。這樣找到的物品排在名稱相符的物品之後。',
+  ['ItemInfo reads the tooltips once, slowly in the background. The Filter panel turns this off.'] = 'ItemInfo 會在背景慢慢讀取一次滑鼠提示。可在過濾面板中關閉。',
 }
 
 local active = translations[GetLocale()]

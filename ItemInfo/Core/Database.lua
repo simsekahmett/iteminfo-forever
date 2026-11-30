@@ -777,18 +777,37 @@ end
 -- ('qualities', a set) and the range of the level required to use an item
 -- ('minLevel', 'maxLevel'). With a refinement, every item may be listed
 -- without a text.
-function DB:Search(text, filter, refine)
+--
+-- With 'inText', an item whose name lacks the text is found by its tooltip
+-- as well, see DB:MatchesText. The last return value is the set of entries
+-- found that way.
+function DB:Search(text, filter, refine, inText)
   local query = ns.Lower(ns.Trim(text or ''))
   local hasQuery = query ~= ''
   local results = {}
+  local byText = {}
+  local matchers = hasQuery and inText and self:GetTextMatchers(query) or nil
 
   if self:CountRefinement(refine) == 0 then
     refine = nil
   end
 
   local function Matches(ref)
-    return (not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil) and
-             (refine == nil or self:MeetsRefinement(ref, refine))
+    if refine ~= nil and not self:MeetsRefinement(ref, refine) then
+      return false
+    end
+
+    if not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil then
+      return true
+    end
+
+    local itemText = matchers ~= nil and ref > 0 and Scanner:GetText(ref)
+    if itemText and self:MatchesText(itemText, matchers) then
+      byText[ref] = true
+      return true
+    end
+
+    return false
   end
 
   if filter ~= nil and filter.tier ~= nil then
@@ -800,7 +819,7 @@ function DB:Search(text, filter, refine)
       end
     end
 
-    return results
+    return results, nil, byText
   end
 
   if filter ~= nil and (filter.wishlist or filter.npc ~= nil) then
@@ -812,7 +831,7 @@ function DB:Search(text, filter, refine)
       end
     end
 
-    return results
+    return results, nil, byText
   end
 
   if filter ~= nil and filter.prof ~= nil then
@@ -827,7 +846,7 @@ function DB:Search(text, filter, refine)
       end
     end
 
-    return results, skills
+    return results, skills, byText
   end
 
   local itemIds, names = Scanner:GetItems()
@@ -865,8 +884,14 @@ function DB:Search(text, filter, refine)
   end
 
   if #results <= sortLimit then
+    -- The names are looked up once, not at each comparison
+    local names = {}
+    for index = 1, #results do
+      names[results[index]] = self:GetLowerName(results[index])
+    end
+
     table.sort(results, function(a, b)
-      local nameA, nameB = self:GetLowerName(a), self:GetLowerName(b)
+      local nameA, nameB = names[a], names[b]
 
       if nameA ~= nameB then
         return nameA < nameB
@@ -876,7 +901,97 @@ function DB:Search(text, filter, refine)
     end)
   end
 
-  return results
+  return results, nil, byText
+end
+
+------------------------------------------
+-- Item text
+------------------------------------------
+
+-- Returns what DB:MatchesText looks for: each word of a text. A number at the
+-- start or end of a word stands for that number only, e.g. '1%' matches '1%'
+-- but not '11%', and '18' not '180'.
+function DB:GetTextMatchers(text)
+  local matchers = {}
+
+  for word in text:gmatch('%S+') do
+    matchers[#matchers + 1] = {
+      word = word,
+      digitFirst = word:find('^%d') ~= nil,
+      digitLast = word:find('%d$') ~= nil,
+    }
+  end
+
+  return matchers
+end
+
+local BYTE_0, BYTE_9 = string.byte('0'), string.byte('9')
+
+local function IsDigitAt(text, index)
+  local byte = text:byte(index)
+  return byte ~= nil and byte >= BYTE_0 and byte <= BYTE_9
+end
+
+-- Returns where a word first appears in a text from a position on, or nil
+local function FindWord(text, matcher, init)
+  local word = matcher.word
+
+  while true do
+    local first, last = text:find(word, init, true)
+
+    if first == nil then
+      return nil
+    end
+
+    if not (matcher.digitFirst and IsDigitAt(text, first - 1)) and
+      not (matcher.digitLast and IsDigitAt(text, last + 1)) then
+      return first
+    end
+
+    init = first + 1
+  end
+end
+
+-- Returns whether a line of an item's text holds every word, in any order
+function DB:MatchesText(itemText, matchers)
+  -- Most texts lack a word anywhere, they're left out before looking at lines
+  for index = 1, #matchers do
+    if FindWord(itemText, matchers[index], 1) == nil then
+      return false
+    end
+  end
+
+  -- A single word, or a text of one line, needs no more
+  if #matchers == 1 or not itemText:find('\n', 1, true) then
+    return true
+  end
+
+  -- Each line in turn, without cutting it out: a word is on the line if it
+  -- first appears after the line's start before its end
+  local length = #itemText
+  local lineStart = 1
+
+  while lineStart <= length do
+    local lineEnd = itemText:find('\n', lineStart, true) or length + 1
+    local isMatch = true
+
+    for index = 1, #matchers do
+      local found = FindWord(itemText, matchers[index], lineStart)
+
+      if found == nil or found >= lineEnd then
+        isMatch = false
+        break
+      end
+    end
+
+    if isMatch then
+      return true
+    end
+
+    lineStart = lineEnd + 1
+  end
+
+  return false
 end
 
 ------------------------------------------

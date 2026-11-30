@@ -450,6 +450,31 @@ function UI:_CreateFilterPanel(anchor)
   self.maxLevelBox:SetPoint('LEFT', dash, 'RIGHT', 10, 0)
   y = y - 28
 
+  -- Whether a search looks into the tooltips of items as well as their names
+  local textCheck = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+  textCheck:SetSize(22, 22)
+  textCheck:SetPoint('TOPLEFT', PADDING - 4, y)
+  textCheck.label = textCheck:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  textCheck.label:SetPoint('LEFT', textCheck, 'RIGHT', 1, 0)
+  textCheck.label:SetText(L['Search item text'])
+  textCheck:SetScript('OnClick', function()
+    self.inText = not self.inText
+    textCheck:SetChecked(self.inText)
+    self:Search()
+  end)
+  textCheck:SetScript('OnEnter', function()
+    GameTooltip:SetOwner(textCheck, 'ANCHOR_RIGHT')
+    GameTooltip:SetText(L['Search item text'])
+    GameTooltip:AddLine(L['Finds weapons, armor and bags by their tooltips too, e.g. 18 slot or hit 1%.'], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  textCheck:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+  textCheck:SetChecked(self.inText)
+  self.textCheck = textCheck
+  y = y - 28
+
   local reset = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
   reset:SetSize(90, 22)
   reset:SetPoint('TOPLEFT', PADDING, y)
@@ -494,7 +519,8 @@ end
 function UI:_NeedsDetails()
   local order = self:_GetOrder()
   return self.refine.minLevel ~= nil or self.refine.maxLevel ~= nil or
-           order == 'level' or order == 'itemLevel' or order == 'slots'
+           order == 'level' or order == 'itemLevel' or order == 'slots' or
+           (self.inText and ns.Trim(self.editBox:GetText()) ~= '')
 end
 
 -- Clears the item qualities and levels the results are narrowed to
@@ -1082,6 +1108,9 @@ function UI:_Create()
 
   -- State
   self.refine = self.refine or { qualities = {} }
+  if self.inText == nil then
+    self.inText = true
+  end
   self:_CreateFilterPanel(filterButton)
   self:_RefreshFilterButton()
   self:_CreateSortPanel(sortButton)
@@ -1297,16 +1326,34 @@ end
 -- header for each.
 function UI:Search(keepOffset)
   self.searchAt = nil
-  self.resultRefs, self.resultSkills = DB:Search(self.editBox:GetText(), self.filter, self.refine)
+  local byText
+  self.resultRefs, self.resultSkills, byText = DB:Search(self.editBox:GetText(), self.filter, self.refine, self.inText)
   self.resultRows = nil
+
+  -- The entries whose names match come first, then those found by their text
+  local byName, inText = {}, {}
+  for _, ref in ipairs(self.resultRefs) do
+    local list = byText[ref] and inText or byName
+    list[#list + 1] = ref
+  end
 
   -- An order the category does not offer gives way to its own, and returns
   -- with a category that does
   local order = self:_GetOrder()
   if order ~= nil then
-    DB:SortRefs(self.resultRefs, order, self.descending)
+    DB:SortRefs(byName, order, self.descending)
+    DB:SortRefs(inText, order, self.descending)
   end
   self:_RefreshSortButton()
+
+  local refs = {}
+  for _, ref in ipairs(byName) do
+    refs[#refs + 1] = ref
+  end
+  for _, ref in ipairs(inText) do
+    refs[#refs + 1] = ref
+  end
+  self.resultRefs = refs
 
   if self.filter ~= nil and self.filter.wishlist and #self.resultRefs > 0 then
     local rows = {}
@@ -1328,6 +1375,18 @@ function UI:Search(keepOffset)
     self.resultRows = rows
   elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
     self.resultRows = self:_GroupBySet(self.resultRefs)
+  elseif #inText > 0 then
+    local rows = {}
+    for _, ref in ipairs(byName) do
+      rows[#rows + 1] = ref
+    end
+
+    rows[#rows + 1] = { header = L['Found by their text'] .. GRAY .. ' (' .. #inText .. ')' }
+    for _, ref in ipairs(inText) do
+      rows[#rows + 1] = ref
+    end
+
+    self.resultRows = rows
   end
 
   self:_RefreshResults(keepOffset)
