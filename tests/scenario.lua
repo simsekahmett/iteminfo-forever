@@ -985,22 +985,26 @@ do
   -- A database from before levels were kept has them asked for again
   ITEMS[7065].minLevel, ITEMS[5764].minLevel = 25, 10
   db.level[7065], db.level[5764] = nil, nil
-  ns.Scanner:StartBackfill()
-  assert(ns.Scanner:IsBackfilling() and ns.Scanner:GetBackfillProgress() < 1, 'backfill started')
 
   UI:Show(); UI:ResetFilters()
   UI.selectedNode, UI.filter = 'all', nil
   UI.editBox:SetText('green')
   typeLevel(UI.minLevelBox, '20')
   assert(UI.filterButton:GetText():find('(1)', 1, true), 'one filter: ' .. UI.filterButton:GetText())
-  local sawProgress = false
+
+  ns.Scanner:StartBackfill()
+  assert(ns.Scanner:IsBackfilling() and ns.Scanner:GetBackfillProgress() < 1, 'backfill started')
+  UI:_RefreshStatus()
+  assert(UI.status:GetText():find(L['Loading item details... %d%%']:match('^[^%%]+'), 1, true), 'level loading shown')
+
+  -- Items the client has need no answer from the server, nor a wait for one
   local n = 0
   while ns.Scanner:IsBackfilling() do
     Tick(0.1); n = n + 1; assert(n < 500, 'backfill never finished')
-    sawProgress = sawProgress or UI.status:GetText():find(L['Loading item details... %d%%']:match('^[^%%]+'), 1, true) ~= nil
   end
+  assert(n <= 2, 'finished without waiting: ' .. n)
+  assert(db.backfilled ~= nil, 'remembered as finished')
   Tick(0.6)
-  assert(sawProgress, 'level loading shown')
   assert(ns.Scanner:GetLevel(7065) == 25 and ns.Scanner:GetLevel(5764) == 10, 'levels filled')
   assert(has(UI.resultRefs, 7065) and not has(UI.resultRefs, 5764), 'minimum level')
 
@@ -1247,6 +1251,24 @@ do
   for id = 100001, 100400 do if db.names[id] and db.level[id] ~= nil then read = read + 1 end end
   assert(read >= 100, 'read in one frame: ' .. read)
   n = 0; while ns.Scanner:IsBackfilling() do Tick(0.1); n = n + 1; assert(n < 500) end
+
+  -- A finished backfill is not looked for again at login, nor are tooltips
+  -- read again after a patch
+  local reads, GetItemByID = 0, C_TooltipInfo.GetItemByID
+  C_TooltipInfo.GetItemByID = function(id) reads = reads + 1; return GetItemByID(id) end
+  ns.Scanner.db.build = ns.Scanner.build - 1
+  FireEvent('PLAYER_LOGIN')
+  db = ns.Scanner.db
+  assert(not ns.Scanner:IsBackfilling(), 'no backfill after one finished')
+  assert(db.text[19384] ~= nil, 'texts kept across a patch')
+
+  -- The client receiving a known item reads no tooltip, a missing detail does
+  FireEvent('GET_ITEM_INFO_RECEIVED', 19384, true)
+  assert(reads == 0, 'known item read again: ' .. reads)
+  db.text[19384] = nil
+  FireEvent('GET_ITEM_INFO_RECEIVED', 19384, true)
+  assert(reads == 1 and db.text[19384] ~= nil, 'missing text read on receipt')
+  C_TooltipInfo.GetItemByID = GetItemByID
 
   UI.editBox:SetText(''); UI:Search()
   print('item text> ok')

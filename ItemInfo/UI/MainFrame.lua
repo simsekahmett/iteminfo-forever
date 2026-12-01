@@ -1173,8 +1173,13 @@ function UI:_OnUpdate(elapsed)
   end
 
   -- Items join a level filter as their levels arrive, every few seconds
+  -- A backfill of items the client has may finish between two of these
   local isBackfilling = Scanner:IsBackfilling() and self:_NeedsDetails()
-  if isBackfilling or self.wasBackfilling then
+  local finished = Scanner:CountFinishedBackfills()
+  local hasFinished = finished ~= self.backfillsSeen and self:_NeedsDetails()
+  self.backfillsSeen = finished
+
+  if isBackfilling or self.wasBackfilling or hasFinished then
     self.wasBackfilling = isBackfilling
     self.backfillTicks = (self.backfillTicks or 0) + 1
 

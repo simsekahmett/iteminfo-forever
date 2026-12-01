@@ -40,9 +40,11 @@ local const = {
   -- (or this many items, without a clock).
   backfillPerSecond = 60,
   backfillPasses = 3,
-  backfillFrameTime = 5,
+  backfillFrameTime = 2,
   backfillFrameItems = 100,
-  progressInterval = 2,
+  -- The details a finished backfill has looked for. Raised when a detail is
+  -- added, so that a login looks for it once.
+  backfillVersion = 1,
 }
 
 -- Names of items left in the client by the developers
@@ -187,9 +189,6 @@ function Scanner:Init(saved)
 
   -- A patch may make items available, only dev items (0) stay excluded
   if db.build ~= nil and db.build ~= self.build then
-    -- Tooltips may tell otherwise, they're read again
-    db.text = {}
-
     for itemId, since in pairs(db.unavailable) do
       if since ~= 0 then
         db.unavailable[itemId] = nil
@@ -214,7 +213,12 @@ function Scanner:Init(saved)
   self.backfillFrame:SetScript('OnUpdate', function(_, elapsed)
     self:_OnBackfillUpdate(elapsed)
   end)
-  self:StartBackfill()
+
+  -- Once finished, a backfill is not looked for again at each login: what it
+  -- could not learn is learned when the client receives the item
+  if db.backfilled ~= const.backfillVersion then
+    self:StartBackfill()
+  end
 end
 
 -- Registers a function called with the ID of every item added
@@ -478,8 +482,9 @@ end
 
 function Scanner:_OnItemInfoReceived(itemId, success)
   if self.pending[itemId] == nil then
-    -- The client also receives the info of items encountered in the world
-    if success then
+    -- The client also receives the info of items encountered in the world.
+    -- Those already known are left alone, reading a tooltip takes a while.
+    if success and (self.db.names[itemId] == nil or self:_IsMissing(itemId)) then
       self:Add(itemId)
     end
     return
@@ -649,28 +654,16 @@ end
 
 -- A database built before those details were kept has its items asked for
 -- once more, slowly and outside of combat. The answers are added as any other.
+-- Which items lack a detail is found out a few at a time, since a login must
+-- not wait for every item to be looked at.
 function Scanner:StartBackfill()
   local queue = {}
 
   for index = 1, #self.itemIds do
-    local itemId = self.itemIds[index]
-
-    if self:_IsMissing(itemId) then
-      queue[#queue + 1] = itemId
-    end
+    queue[index] = self.itemIds[index]
   end
 
-  if #queue == 0 then
-    self.backfill = nil
-    self.backfillFrame:Hide()
-    return
-  end
-
-  self.backfill = self.backfill or { pass = 0, total = #queue }
-  self.backfill.pass = self.backfill.pass + 1
-  self.backfill.queue = queue
-  self.backfill.index = 1
-  self.backfill.budget = 0
+  self.backfill = { pass = 1, queue = queue, index = 1, budget = 0, retry = {} }
   self.backfillFrame:Show()
 end
 
@@ -678,7 +671,8 @@ function Scanner:IsBackfilling()
   return self.backfill ~= nil
 end
 
--- Returns how far the missing details have come, between 0 and 1
+-- Returns how far the missing details have come, between 0 and 1. The first
+-- pass, over every item, counts for most of it.
 function Scanner:GetBackfillProgress()
   local backfill = self.backfill
 
@@ -686,21 +680,13 @@ function Scanner:GetBackfillProgress()
     return 1
   end
 
-  -- Counting what is missing takes a while, it's done every few seconds
-  local now = GetTime()
-  if backfill.progress == nil or now - backfill.progressAt >= const.progressInterval then
-    local missing = 0
-    for index = 1, #backfill.queue do
-      if self:_IsMissing(backfill.queue[index]) then
-        missing = missing + 1
-      end
-    end
+  local done = (backfill.index - 1) / math.max(#backfill.queue, 1)
 
-    backfill.progress = 1 - missing / backfill.total
-    backfill.progressAt = now
+  if backfill.pass == 1 then
+    return 0.9 * done
   end
 
-  return backfill.progress
+  return 0.9 + 0.1 * (backfill.pass - 2 + done) / math.max(const.backfillPasses - 1, 1)
 end
 
 -- Returns whether the client has an item's info, so that it's read without
@@ -708,6 +694,18 @@ end
 local function IsCached(itemId)
   local IsItemDataCachedByID = _G.C_Item and C_Item.IsItemDataCachedByID
   return IsItemDataCachedByID ~= nil and IsItemDataCachedByID(itemId) == true
+end
+
+function Scanner:_FinishBackfill()
+  self.backfill = nil
+  self.backfillFrame:Hide()
+  self.db.backfilled = const.backfillVersion
+  self.backfillsFinished = (self.backfillsFinished or 0) + 1
+end
+
+-- Returns how many backfills have finished since login
+function Scanner:CountFinishedBackfills()
+  return self.backfillsFinished or 0
 end
 
 function Scanner:_OnBackfillUpdate(elapsed)
@@ -744,24 +742,35 @@ function Scanner:_OnBackfillUpdate(elapsed)
 
       self:Add(itemId)
       count = count + 1
+
+      -- The server's answer may still fill it, the next pass looks again
+      if self:_IsMissing(itemId) then
+        backfill.retry[#backfill.retry + 1] = itemId
+      end
     end
 
     backfill.index = backfill.index + 1
   end
 
+  if backfill.index <= #backfill.queue then
+    return
+  end
+
+  if #backfill.retry == 0 then
+    self:_FinishBackfill()
+    return
+  end
+
   -- The answers to the last queries are waited for before the next pass
-  if backfill.index > #backfill.queue then
-    backfill.waited = (backfill.waited or 0) + elapsed
+  backfill.waited = (backfill.waited or 0) + elapsed
 
-    if backfill.waited >= const.timeout then
-      backfill.waited = nil
-
-      if backfill.pass >= const.backfillPasses then
-        self.backfill = nil
-        self.backfillFrame:Hide()
-      else
-        self:StartBackfill()
-      end
+  if backfill.waited >= const.timeout then
+    if backfill.pass >= const.backfillPasses then
+      self:_FinishBackfill()
+    else
+      backfill.pass = backfill.pass + 1
+      backfill.queue, backfill.retry = backfill.retry, {}
+      backfill.index, backfill.waited = 1, nil
     end
   end
 end
