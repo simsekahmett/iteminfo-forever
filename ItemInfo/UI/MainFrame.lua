@@ -20,6 +20,8 @@ local ROW_HEIGHT = 18
 local GOLD = '|cffffd100'
 local GRAY = '|cff909090'
 local STAR_TEXTURE = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_1'
+local COMPARE_TEXTURE = 'Interface\\Buttons\\UI-PlusButton-Up'
+local COMPARING_TEXTURE = 'Interface\\Buttons\\UI-CheckBox-Check'
 
 ------------------------------------------
 -- Details
@@ -1065,6 +1067,11 @@ function UI:_Create()
   self.results.frame:SetPoint('TOPLEFT', left, -TOP)
 
   local detailsWidth = WIDTH - left - RESULTS_WIDTH - PADDING * 2
+  self.detailsWidth = detailsWidth
+
+  -- Measures the name of the item shown, in the font of its row
+  self.measure = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  self.measure:Hide()
   self.details = List.New(frame, detailsWidth, listHeight, ROW_HEIGHT, function(entry)
     self:Select(entry.ref)
   end)
@@ -1099,6 +1106,41 @@ function UI:_Create()
   end)
   star:Hide()
   self.starButton = star
+
+  -- Puts the item shown in the details beside others, or takes it out
+  local compare = CreateFrame('Button', nil, self.details.frame)
+  compare:SetSize(ROW_HEIGHT, ROW_HEIGHT)
+  compare:SetPoint('RIGHT', star, 'LEFT', -8, 0)
+  compare:SetFrameLevel(self.details.frame:GetFrameLevel() + 5)
+  compare.icon = compare:CreateTexture(nil, 'OVERLAY')
+  compare.icon:SetSize(ROW_HEIGHT - 4, ROW_HEIGHT - 4)
+  compare.icon:SetPoint('RIGHT')
+  compare.label = compare:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+  compare.label:SetPoint('RIGHT', compare.icon, 'LEFT', -3, 0)
+  compare:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
+  compare:SetScript('OnClick', function()
+    if self.selected ~= nil and self.selected > 0 then
+      ns.Compare:Toggle(self.selected)
+    end
+  end)
+  compare:SetScript('OnEnter', function()
+    local isIn = ns.Compare:Has(self.selected or 0)
+    GameTooltip:SetOwner(compare, 'ANCHOR_RIGHT')
+    GameTooltip:SetText(isIn and L['Remove from compare'] or L['Add to compare'])
+    if ns.Compare:GetCount() > 0 then
+      GameTooltip:AddLine(L['%d items to compare']:format(ns.Compare:GetCount()), 1, 1, 1)
+    end
+    local hint = ns.Lookup:GetCompareHint()
+    if hint ~= nil then
+      GameTooltip:AddLine(GRAY .. hint .. '|r')
+    end
+    GameTooltip:Show()
+  end)
+  compare:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+  compare:Hide()
+  self.compareButton = compare
 
   local status = frame:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
   status:SetPoint('BOTTOMLEFT', left, PADDING)
@@ -1543,6 +1585,7 @@ function UI:_RefreshStar()
 
   if itemId == nil or itemId <= 0 then
     self.starButton:Hide()
+    self.compareButton:Hide()
     return
   end
 
@@ -1552,8 +1595,61 @@ function UI:_RefreshStar()
   star.icon:SetDesaturated(not isWanted)
   star.icon:SetAlpha(isWanted and 1 or 0.6)
   star.label:SetText(isWanted and L['On your wishlist'] or GRAY .. L['Add to wishlist'] .. '|r')
-  star:SetWidth((star.label:GetStringWidth() or 100) + ROW_HEIGHT + 4)
   star:Show()
+
+  self:_RefreshCompareButton()
+end
+
+function UI:_RefreshCompareButton()
+  local compare = self.compareButton
+  local isIn = ns.Compare:Has(self.selected)
+
+  compare.icon:SetTexture(isIn and COMPARING_TEXTURE or COMPARE_TEXTURE)
+  compare.label:SetText(isIn and L['Comparing (%d)']:format(ns.Compare:GetCount())
+                          or GRAY .. L['Compare'] .. '|r')
+  compare:Show()
+
+  self:_LayoutDetailButtons()
+end
+
+-- The star and compare buttons sit over the name of the item. A name too long
+-- to leave room for their labels leaves their icons alone, which tell what
+-- they do when hovered, and stops short of them.
+function UI:_LayoutDetailButtons()
+  local star, compare = self.starButton, self.compareButton
+
+  local function Fit(button, isLabeled)
+    button.label:SetShown(isLabeled)
+    local width = ROW_HEIGHT + (isLabeled and (button.label:GetStringWidth() or 0) + 4 or 0)
+    button:SetWidth(width)
+    return width
+  end
+
+  self.measure:SetText(DB:GetColoredName(self.selected))
+  local nameWidth = self.measure:GetStringWidth() or 0
+
+  -- The row of the name, less its icon and margins
+  local room = self.detailsWidth - 12 - (ROW_HEIGHT + 4) - 8
+  local labeled = (star.label:GetStringWidth() or 0) + (compare.label:GetStringWidth() or 0)
+                    + (ROW_HEIGHT + 4) * 2 + 8 + 12
+  local isLabeled = nameWidth + labeled <= room
+
+  local inset = Fit(star, isLabeled) + 8 + Fit(compare, isLabeled) + 6
+  local header = self.detailLines[1]
+
+  if header ~= nil and header.header and header.ref == self.selected and header.rightInset ~= inset then
+    header.rightInset = inset
+    self.details:Refresh()
+  end
+end
+
+-- Called when an item is put into the comparison or taken out of it
+function UI:OnCompareChanged()
+  if self.frame == nil or self.selected == nil or self.selected <= 0 then
+    return
+  end
+
+  self:_RefreshCompareButton()
 end
 
 -- Called when an item is added to the wishlist or taken off it

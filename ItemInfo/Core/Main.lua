@@ -62,11 +62,35 @@ local function OnSlashCommand(message)
     end
   elseif command == 'click' or command:match('^click%s') then
     local modifier = ns.Trim(command:sub(6))
+    local isSet, reason = true, nil
 
-    if modifier ~= '' and not ns.Lookup:SetModifier(modifier) then
-      ns.Print('/iteminfo click ' .. table.concat(ns.Lookup.MODIFIERS, '|'))
+    if modifier ~= '' then
+      isSet, reason = ns.Lookup:SetModifier(modifier)
+    end
+
+    if not isSet then
+      ns.Print(reason or '/iteminfo click ' .. table.concat(ns.Lookup.MODIFIERS, '|'))
     else
       ns.Print(L['Look-up click: %s']:format(ns.Lookup:GetModifierText()))
+    end
+  elseif command == 'compareclick' or command:match('^compareclick%s') then
+    local modifier = ns.Trim(command:sub(13))
+    local isSet, reason = true, nil
+
+    if modifier ~= '' then
+      isSet, reason = ns.Lookup:SetCompareModifier(modifier)
+    end
+
+    if not isSet then
+      ns.Print(reason or '/iteminfo compareclick ' .. table.concat(ns.Lookup.MODIFIERS, '|'))
+    else
+      ns.Print(L['Compare click: %s']:format(ns.Lookup:GetCompareModifierText()))
+    end
+  elseif command == 'compare' then
+    if ns.Compare:GetCount() > 0 then
+      ns.CompareFrame:Toggle()
+    else
+      ns.Print(L['Nothing to compare yet. Add items with the Compare button beside the wishlist star.'])
     end
   elseif command == 'help' or command == '?' then
     ns.Print('/iteminfo - ' .. L['open or close the window'])
@@ -81,6 +105,9 @@ local function OnSlashCommand(message)
                L['what creature tooltips show of their drops'])
     ns.Print('/iteminfo target - ' .. L['list what your target drops'])
     ns.Print('/iteminfo wishlist - ' .. L['open your wishlist'])
+    ns.Print('/iteminfo compare - ' .. L['open or close the comparison'])
+    ns.Print('/iteminfo compareclick ' .. table.concat(ns.Lookup.MODIFIERS, '|') .. ' - ' ..
+               L['the click that adds an item to compare'])
     ns.Print('/iteminfo alerts - ' .. L['turn the wishlist alerts on or off'])
     ns.Print('/iteminfo map - ' .. L['show or hide wishlist pins on the world map'])
     ns.Print('/iteminfo guild - ' .. L['share your recipes with your guild, or stop'])
@@ -159,6 +186,13 @@ _G.ItemInfo = {
     local isWanted = ns.Wishlist:Toggle(itemId)
     ns.UI:OnWishlistChanged()
     return isWanted
+  end,
+  -- Adds an item to the comparison or takes it out, returns whether it's in
+  ToggleCompare = function(itemId)
+    return ns.Compare:Toggle(itemId)
+  end,
+  ShowCompare = function()
+    ns.CompareFrame:Show()
   end,
   -- Used by the key binding
   LookUpHovered = function()

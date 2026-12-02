@@ -155,12 +155,30 @@ stars.
 
 ![Coyote Jawbone on the wishlist: stars on the Badlands map where the coyotes that drop it are](docs/screenshots/wishlist-map.png)
 
+### Compare items side by side
+
+![Three pieces of plate armor side by side: their armor, stats and Equip effects lined up row by row, with how much each differs from the gauntlets, the reference](docs/screenshots/compare.png)
+
+- **As many as you like.** The *Compare* button beside the wishlist star
+  puts the item into the comparison; the second one opens a window with an
+  item in each column. More than fit on screen page sideways, with the
+  arrows or Shift and the mouse wheel.
+- **Stats line up.** Every line of the tooltips with a number (`+14
+  Stamina`, `Equip: Improves your chance to hit by 1%.`) gets a row of its
+  own, so the same stat of every item is side by side, along with the type,
+  item and required level, and prices.
+- **Against a reference.** The first item is the reference, the others tell
+  how much more or less they have, in green when it's better. Right-click an
+  item's name to make it the reference.
+- **Ctrl-Alt-click** an item anywhere, bags or chat links included, to add
+  it. Pick another modifier, or turn it off, with `/iteminfo compareclick`.
+
 ### Look up any item in one click
 
 - **Alt-click** an item anywhere: bags, bank, loot, vendors, the auction
   house, chat links. The window opens with its name searched and its details
   shown, how to get its recipe included. Pick another modifier, or turn it
-  off, with `/iteminfo click`.
+  off, with `/iteminfo click` (any but the compare click's).
 - **A key of your own.** Bind *Look up the item under the mouse* in the
   game's key bindings (AddOns, ItemInfo) and press it while hovering an item.
   A gamepad button works too. Over a creature, it lists every item the
@@ -209,6 +227,8 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo tooltip` | Show or hide the crafting info in item tooltips |
 | `/iteminfo minimap` | Show or hide the minimap button |
 | `/iteminfo click <modifier>` | The modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off` |
+| `/iteminfo compare` | Open or close the comparison |
+| `/iteminfo compareclick <modifier>` | The modifier of a click that adds an item to the comparison: `ctrl-alt` (default), `alt`, `shift-alt` or `off` |
 | `/iteminfo creature <mode>` | What creature tooltips show: `all` (default), `wishlist` or `off` |
 | `/iteminfo target` | List every item your target drops |
 | `/iteminfo wishlist` | Open your wishlist |

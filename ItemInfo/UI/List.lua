@@ -12,6 +12,7 @@ local _, ns = ...
 --   selected     Whether the entry is highlighted
 --   static       Whether the entry ignores clicks
 --   whisper      A character a click opens a whisper to
+--   rightInset   Room kept free at the right, for buttons over the row
 
 local List = {}
 List.__index = List
@@ -142,6 +143,12 @@ function List:_CreateRow(index, width)
       return
     end
 
+    -- The compare click adds the item, as it does elsewhere in the game
+    if entry.ref ~= nil and entry.ref > 0 and ns.Lookup:IsCompareHeld() then
+      ns.Compare:Add(entry.ref)
+      return
+    end
+
     -- A shift-click links the item in the chat, as elsewhere in the game
     if IsModifiedClick('CHATLINK') and entry.ref ~= nil and entry.ref > 0 then
       local _, link = ns.GetItemInfo(entry.ref)
@@ -223,7 +230,7 @@ function List:Refresh()
       row.right:SetText(entry.right or '')
       row.text:ClearAllPoints()
       row.text:SetPoint('LEFT', left, 0)
-      row.text:SetPoint('RIGHT', row.right, 'LEFT', -4, 0)
+      row.text:SetPoint('RIGHT', row.right, 'LEFT', -4 - (entry.rightInset or 0), 0)
       row.text:SetFontObject(entry.header and GameFontNormal or GameFontHighlightSmall)
       row.text:SetText(entry.text or '')
       row.selection:SetShown(entry.selected == true)

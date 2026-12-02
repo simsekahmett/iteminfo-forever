@@ -19,6 +19,19 @@ local WIDTH, HEIGHT, PADDING = 460, 400, 16
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.12.0',
+    sections = {
+      {
+        title = 'Comparing items',
+        lines = {
+          'The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.',
+          "Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item's name to compare the others against it.",
+          'Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.',
+        },
+      },
+    },
+  },
+  {
     version = '1.11.0',
     sections = {
       {

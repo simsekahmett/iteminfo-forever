@@ -262,6 +262,14 @@ function Scanner:GetSlots(itemId)
 end
 
 -- Returns the price a vendor pays for an item, or nil if it cannot be sold
+-- Returns the lines of an item's tooltip as { left, right } texts, or nil if
+-- the client has not received the item yet
+function Scanner:GetTooltipLines(itemId)
+  return ReadTooltip(itemId)
+end
+
+Scanner.FormatToPattern = FormatToPattern
+
 function Scanner:GetSellPrice(itemId)
   return self.db.price[itemId]
 end

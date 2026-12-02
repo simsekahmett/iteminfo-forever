@@ -81,6 +81,12 @@ The item's tooltip tells it is on your wishlist:
 
 ![An item on the wishlist](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-wishlist.png)
 
+### Compare items side by side
+
+![Items compared side by side](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/compare.png)
+
+Click **Compare** beside the wishlist star, on as many items as you like: they open side by side in a window of their own. Their stats line up row by row, and each item tells how much it differs from the first one, in green when it's better. Right-click an item's name to compare the others against it. **Ctrl-Alt-click** an item in your bags or a chat link to add it (`/iteminfo compareclick` changes the click).
+
 ### Look up any item in one click
 
 Found an ingredient and want to know what it makes, or how to get its recipe? No need to type its name:
@@ -107,6 +113,8 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo tooltip` - show or hide the crafting info in tooltips
 - `/iteminfo minimap` - show or hide the minimap button
 - `/iteminfo click <modifier>` - the modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off`
+- `/iteminfo compare` - open or close the comparison
+- `/iteminfo compareclick <modifier>` - the modifier of a click that adds an item to the comparison: `ctrl-alt` (default), `alt`, `shift-alt` or `off`
 - `/iteminfo creature <mode>` - what creature tooltips show: `all` (default), `wishlist` or `off`
 - `/iteminfo target` - list every item your target drops
 - `/iteminfo wishlist` - open your wishlist

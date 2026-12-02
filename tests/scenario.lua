@@ -276,7 +276,10 @@ assert(UI.selected == 4305, 'ctrl-alt is not alt')
 ALT, MOUSE_BUTTON = true, 'RightButton'; HandleModifiedItemClick(link(2605)); ALT, MOUSE_BUTTON = false, 'LeftButton'
 assert(UI.selected == 4305, 'a right-click is left alone')
 HandleModifiedItemClick(link(2605)); assert(UI.selected == 4305, 'a plain click is left alone')
--- The modifier is configurable and saved
+-- The modifier is configurable and saved, but not to the compare click's
+SlashCmdList.ITEMINFO('click ctrl-alt'); assert(ItemInfoDB.lookup.modifier == 'alt', 'taken by compare')
+assert(CHATLOG[#CHATLOG]:find(ns.L['That click already adds items to compare.'], 1, true), 'told why')
+SlashCmdList.ITEMINFO('compareclick shift-alt'); assert(ItemInfoDB.lookup.compare == 'shift-alt')
 SlashCmdList.ITEMINFO('click ctrl-alt'); assert(ItemInfoDB.lookup.modifier == 'ctrl-alt')
 ALT = true; HandleModifiedItemClick(link(2605)); ALT = false
 assert(UI.selected == 4305, 'alt no longer looks up')
@@ -288,10 +291,13 @@ print('click> ' .. CHATLOG[#CHATLOG])
 local function hint() for _, line in ipairs(ShowItemTooltip(4305)) do if line:find('ItemInfo', 1, true) then return line end end end
 assert(hint() and hint():find('Ctrl-Alt', 1, true), 'hint names the modifier'); print('hint> ' .. hint())
 assert(#ShowItemTooltip(100001) == 0, 'no hint where there is nothing else')
-SlashCmdList.ITEMINFO('click off'); assert(hint() == nil, 'no hint when off')
+SlashCmdList.ITEMINFO('click off'); assert(hint() and hint():find('Shift-Alt', 1, true) and not hint():find('Ctrl-Alt', 1, true), 'compare hint alone')
+SlashCmdList.ITEMINFO('compareclick off'); assert(hint() == nil, 'no hint when off')
 ALT, CTRL = true, true; HandleModifiedItemClick(link(5764)); ALT = true; CTRL = false; HandleModifiedItemClick(link(5764)); ALT = false
 assert(UI.selected == 2605, 'off looks nothing up')
 SlashCmdList.ITEMINFO('click'); SlashCmdList.ITEMINFO('click alt'); assert(ItemInfoDB.lookup.modifier == 'alt')
+SlashCmdList.ITEMINFO('compareclick alt'); assert(ItemInfoDB.lookup.compare == 'off', 'alt is taken')
+SlashCmdList.ITEMINFO('compareclick ctrl-alt'); assert(ItemInfoDB.lookup.compare == 'ctrl-alt')
 
 -- A shift-click fills the search box only while it has focus
 SHIFT = true; HandleModifiedItemClick(link(5764)); SHIFT = false
@@ -303,6 +309,108 @@ local history = #UI.history
 Tick(1); SHIFT = true; HandleModifiedItemClick(link(5764)); SHIFT = false
 assert(#UI.history == history, 'the same link twice changes nothing')
 FOCUS = nil
+
+-- Comparing items: the button adds and removes, a second item opens the window
+INVTYPE_FINGER, ITEM_UNIQUE = 'Finger', 'Unique'
+local Compare, CompareFrame = ns.Compare, ns.CompareFrame
+Compare:Clear()
+SlashCmdList.ITEMINFO('compare'); assert(not CompareFrame:IsShown(), 'nothing to compare')
+UI:Select(19384)
+assert(UI.compareButton:IsShown() and UI.compareButton.label:GetText():find(ns.L['Compare'], 1, true), 'compare button')
+local chats = #CHATLOG
+UI.compareButton.scripts.OnClick(UI.compareButton)
+assert(Compare:Has(19384) and not CompareFrame:IsShown(), 'one item waits for another')
+assert(#CHATLOG == chats + 1, 'the first one is told in chat'); print('chat> ' .. CHATLOG[#CHATLOG])
+assert(UI.compareButton.label:GetText() == ns.L['Comparing (%d)']:format(1), 'labeled as in')
+UI:Select(19382); UI.compareButton.scripts.OnClick(UI.compareButton)
+assert(CompareFrame:IsShown() and #CompareFrame.columns == 2, 'a second item opens the window')
+assert(#CHATLOG == chats + 1, 'the second one is not told')
+
+-- The stats line up, the slot and other lines are left out
+local function rowWith(text)
+  for index, row in ipairs(CompareFrame.rows) do
+    for _, cell in pairs(row.cells) do if cell.text:find(text, 1, true) then return row, index end end
+  end
+end
+for _, row in ipairs(CompareFrame.rows) do
+  assert(row.key ~= 'tip:Finger' and row.key ~= 'tip:Unique', 'left out: ' .. row.key)
+  local texts = {}
+  for index = 1, #CompareFrame.columns do texts[#texts + 1] = CompareFrame:GetCellText(row, index) end
+  print('compare> ' .. (row.label or '') .. ' | ' .. table.concat(texts, ' | '))
+end
+local hit, hitAt = rowWith('chance to hit')
+local stamina, staminaAt = rowWith('Stamina')
+assert(hit.cells[1].value == 1 and hit.cells[2].value == 11, 'hit lines up')
+assert(staminaAt < hitAt, 'in the order of the tooltip')
+assert(CompareFrame:GetCellText(hit, 2):find('|cff20ff20+10|r', 1, true), 'better in green')
+assert(stamina.cells[2] == nil and CompareFrame:GetCellText(stamina, 2) == '', 'an empty cell, without a difference')
+assert(rowWith('Finger').key == 'kind', 'the slot is in the kind row')
+assert(Compare:FormatDifference({ cells = { { value = 2.6 }, { value = 2.9 } } }, 2) == '|cff909090+0.3|r', 'neutral decimals')
+assert(Compare:FormatDifference({ cells = { { text = 'Classes: Mage' }, { text = 'Classes: Mage' } } }, 2) == nil, 'text rows have none')
+
+-- More items than fit: the reference stays, the others page
+ALT, CTRL = true, true; HandleModifiedItemClick(link(19383)); ALT, CTRL = false, false
+assert(Compare:GetCount() == 3 and CompareFrame.columns[2] == 2, 'ctrl-alt-click adds')
+assert(CompareFrame.nextButton:IsShown(), 'paging shown')
+CompareFrame:SetColumnOffset(5); assert(CompareFrame.columns[1] == 1 and CompareFrame.columns[2] == 3, 'paged and clamped')
+assert(rowWith('hit points every'), 'a stat of the third item')
+
+-- What follows the name of a set is left out, as is the appearance
+TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN = "You haven't collected this appearance"
+add(900717, 'Wildheart Gloves', { class = 4, sub = 2, typeName = 'Armor', subName = 'Leather', slot = 'INVTYPE_HAND',
+  lines = { 'Hands', '105 Armor', '+9 Intellect', TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN, 'Wildheart Raiment (0/8)',
+            'Wildheart Belt', '  Wildheart Boots', '', '(2) Set: +200 Armor.', 'Sell Price: 1 19 37' } })
+local tries = 0
+while ns.GetItemInfo(900717) == nil do Tick(0.3); tries = tries + 1; assert(tries < 20, 'gloves never arrive') end
+Compare:Add(900717)
+assert(rowWith('105 Armor') and rowWith('+9 Intellect'), 'the stats before the set')
+assert(not rowWith('Wildheart') and not rowWith('Set:') and not rowWith('appearance'), 'set and appearance left out')
+Compare:Remove(900717)
+
+-- Thousands separators, decimal points, and the period ending a sentence
+add(900800, 'Plate A', { class = 4, sub = 4, typeName = 'Armor', subName = 'Plate',
+  lines = { '1,027 Armor', 'Equip: Increased Defense +13.', 'Speed 2.60', '+1.234 Spirit' } })
+add(900801, 'Plate B', { class = 4, sub = 4, typeName = 'Armor', subName = 'Plate',
+  lines = { '985 Armor', 'Equip: Increased Defense +6.', 'Speed 2,90', '+12,345.5 Spirit' } })
+local rows = Compare:BuildRows({ 900800, 900801 })
+local function rowOf(text) for _, row in ipairs(rows) do if row.cells[1] and row.cells[1].text:find(text, 1, true) then return row end end end
+assert(rowOf('Armor').cells[1].value == 1027 and rowOf('Armor').cells[2].value == 985, 'thousands')
+assert(Compare:FormatDifference(rowOf('Armor'), 2) == '|cffff4040-42|r', 'armor difference')
+assert(rowOf('Defense').cells[2] and rowOf('Defense').cells[2].value == 6, 'a period ends the sentence')
+assert(Compare:FormatDifference(rowOf("Speed"), 2) == "|cff909090+0.3|r", "decimals either way, speed neither better nor worse")
+assert(rowOf('Spirit').cells[1].value == 1234 and rowOf('Spirit').cells[2].value == 12345.5, 'both separators')
+ALT, CTRL = true, true; HandleModifiedItemClick(link(19383)); ALT, CTRL = false, false
+assert(Compare:GetCount() == 3, 'not added twice')
+
+-- Another reference, from the header's right-click
+CompareFrame:SetColumnOffset(0)
+CompareFrame.headers[2].scripts.OnClick(CompareFrame.headers[2], 'RightButton')
+assert(Compare:GetItems()[1] == 19382, 'reference changed')
+hit = rowWith('chance to hit')
+assert(CompareFrame:GetCellText(hit, 2):find('|cffff4040-10|r', 1, true), 'against the new reference')
+CompareFrame.headers[1].scripts.OnClick(CompareFrame.headers[1], 'LeftButton')
+assert(UI.selected == 19382, 'a click shows the item')
+
+-- A compare click in the window's lists adds too
+SlashCmdList.ITEMINFO('Linen Bag')
+ALT, CTRL = true, true; UI.results.rows[1].scripts.OnClick(UI.results.rows[1]); ALT, CTRL = false, false
+assert(Compare:Has(UI.resultRefs[1]) and Compare:GetCount() == 4, 'added from the results')
+
+-- Taking them out, down to none, closes the window
+CompareFrame.headers[1].remove.scripts.OnClick(CompareFrame.headers[1].remove)
+assert(not Compare:Has(19382) and CompareFrame:IsShown(), 'removed')
+CompareFrame.clearButton.scripts.OnClick(CompareFrame.clearButton)
+assert(Compare:GetCount() == 0 and not CompareFrame:IsShown(), 'cleared')
+UI:Select(19382); assert(UI.compareButton.label:GetText():find(ns.L['Compare'], 1, true), 'out again')
+
+-- A long name leaves the buttons their icons alone, and stops short of them
+assert(UI.starButton.label:IsShown() and UI.compareButton.label:IsShown(), 'labels beside a short name')
+UI.measure.GetStringWidth = function() return 400 end
+UI:Select(19384)
+assert(not UI.starButton.label:IsShown() and not UI.compareButton.label:IsShown(), 'icons only beside a long name')
+assert(UI.detailLines[1].rightInset == 18 * 2 + 14, 'the name stops short: ' .. tostring(UI.detailLines[1].rightInset))
+UI.measure.GetStringWidth = nil
+UI:Select(19382); assert(UI.starButton.label:IsShown(), 'labels again')
 
 -- The key binding looks up the hovered item, or toggles the window
 TIP_ITEM = 12037; ItemInfo.LookUpHovered(); assert(UI.selected == 12037, 'binding looks up the hovered item')

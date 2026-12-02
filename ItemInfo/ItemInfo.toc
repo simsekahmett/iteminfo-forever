@@ -23,6 +23,7 @@ Core\Scanner.lua
 Core\Database.lua
 Core\Creature.lua
 Core\Wishlist.lua
+Core\Compare.lua
 Core\Professions.lua
 Core\Guild.lua
 Core\Merchant.lua
@@ -32,6 +33,7 @@ Core\Lookup.lua
 
 UI\List.lua
 UI\MainFrame.lua
+UI\Compare.lua
 UI\WhatsNew.lua
 UI\MapPins.lua
 UI\MapPins.xml
