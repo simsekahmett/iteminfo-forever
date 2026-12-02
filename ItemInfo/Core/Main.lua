@@ -33,6 +33,9 @@ local function OnSlashCommand(message)
     ns.MinimapButton:Toggle()
   elseif command == 'tooltip' then
     ns.Print(ns.Tooltip:Toggle() and L['Item tooltips: on'] or L['Item tooltips: off'])
+  elseif command == 'questitems' then
+    ns.Print(ns.Tooltip:ToggleQuestItems() and L['Finished quest items in tooltips: on']
+               or L['Finished quest items in tooltips: off'])
   elseif command == 'creature' or command:match('^creature%s') then
     local mode = ns.Trim(command:sub(9))
 
@@ -99,6 +102,7 @@ local function OnSlashCommand(message)
     ns.Print('/iteminfo rebuild - ' .. L['rebuild the item database'])
     ns.Print('/iteminfo minimap - ' .. L['show or hide the minimap button'])
     ns.Print('/iteminfo tooltip - ' .. L['show or hide crafting info in item tooltips'])
+    ns.Print('/iteminfo questitems - ' .. L['tell in item tooltips when a quest item is no longer needed'])
     ns.Print('/iteminfo click ' .. table.concat(ns.Lookup.MODIFIERS, '|') .. ' - ' ..
                L['the click that looks up an item'])
     ns.Print('/iteminfo creature ' .. table.concat(ns.Tooltip.CREATURE_MODES, '|') .. ' - ' ..

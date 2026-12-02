@@ -55,6 +55,8 @@ Holding **Shift** unfolds the full list:
 
 ![Holding Shift unfolds the full list](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-shift.png)
 
+A quest item that no quest needs anymore says **No longer needed for quests**, with the quests you completed, so you can free its bag slot. ItemInfo stays cautious: it only says so when every quest using the item is completed by your character, and never for items that can be traded, are rare or better, or are used in a recipe. `/iteminfo questitems` turns this off.
+
 Only want the window? `/iteminfo tooltip` turns the tooltip part off.
 
 Open each profession window once on every character, and ItemInfo remembers the recipes it knows.
@@ -111,6 +113,7 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo update` - look for items missing from the database
 - `/iteminfo rebuild` - rebuild the item database from scratch
 - `/iteminfo tooltip` - show or hide the crafting info in tooltips
+- `/iteminfo questitems` - tell in tooltips when a quest item is no longer needed, or stop
 - `/iteminfo minimap` - show or hide the minimap button
 - `/iteminfo click <modifier>` - the modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off`
 - `/iteminfo compare` - open or close the comparison

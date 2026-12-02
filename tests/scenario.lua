@@ -846,6 +846,98 @@ ACTIVE_QUESTS[last] = nil
 notable = Creature:GetNotable(dropper)
 for _, itemId in ipairs(notable) do assert(itemId ~= questItem, 'a common item without the quest is not notable') end
 
+-- Quest items no longer needed: every quest using one is completed by this
+-- character, an Orc Mage
+do
+  local Data = ns.Data
+  local FINISHED = L['No longer needed for quests']
+  local function cache(id)
+    for _ = 1, 100 do if ns.GetItemInfo(id) then return end Tick(0.3) end
+    error('never cached: ' .. id)
+  end
+  local function bit(mask, value) return math.floor(mask / value) % 2 == 1 end
+  local function forMe(questId)
+    local rule = Data.questRules[questId]
+    return rule ~= nil and (rule[1] == 0 or bit(rule[1], 2)) and (rule[2] == 0 or bit(rule[2], 128))
+  end
+  local function forOthers(questId)
+    local rule = Data.questRules[questId]
+    return rule ~= nil and rule[1] > 0 and not bit(rule[1], 2) and rule[2] == 0
+  end
+  local function plain(questId) return Data.questRules[questId][3] == 0 end
+  local function pick(test)
+    local found
+    for itemId, quests in pairs(Data.questItems) do
+      if not DB:GetUsedIn(itemId) and (found == nil or itemId < found) and test(itemId, quests) then found = itemId end
+    end
+    assert(found, 'no quest item to test with')
+    ITEMS[found] = { name = 'Leftover ' .. found, class = 12, bind = 4 }
+    cache(found)
+    return found, Data.questItems[found]
+  end
+  local function finished(itemId) return tipText(itemId):find(FINISHED, 1, true) ~= nil end
+
+  -- One quest uses it, which hands nothing out
+  local item, quests = pick(function(itemId, qs)
+    return #qs == 1 and forMe(qs[1]) and plain(qs[1]) and Data.quests[qs[1]] ~= nil and Data.questObjectives[itemId] ~= nil
+      and Data.questItemGivers[itemId] == nil
+  end)
+  local questId = quests[1]
+  assert(not finished(item), 'not finished before the quest is')
+  COMPLETED_QUESTS[questId] = true
+  text = tipText(item)
+  assert(text:find(FINISHED, 1, true) and text:find(L['Completed: %s']:format(DB:GetQuest(questId)), 1, true), text)
+  assert(text:find('[' .. L['Completed'] .. ']', 1, true), 'the quest marked completed in the list: ' .. text)
+  print('finished> ' .. (text:gsub('\n', ' | ')))
+  ACTIVE_QUESTS[questId] = true
+  assert(not finished(item), 'in the quest log'); ACTIVE_QUESTS[questId] = nil
+  ITEMS[item].quality = 3; assert(not finished(item), 'rare'); ITEMS[item].quality = nil
+  ITEMS[item].bind = 2; assert(not finished(item), 'tradeable'); ITEMS[item].bind = 4
+  ITEMS[item].class = 15; assert(not finished(item), 'not a quest item'); ITEMS[item].class = 12
+  SlashCmdList.ITEMINFO('questitems'); assert(not finished(item), 'turned off')
+  SlashCmdList.ITEMINFO('questitems'); assert(finished(item), 'turned on again')
+  COMPLETED_QUESTS[questId] = nil
+
+  -- Quests of another race do not count, but one of this character's must be done
+  item, quests = pick(function(itemId, qs)
+    local mine, others = 0, 0
+    for _, q in ipairs(qs) do
+      if forMe(q) and plain(q) then mine = mine + 1 elseif forOthers(q) then others = others + 1 else return false end
+    end
+    return mine >= 1 and others >= 1 and Data.questItemGivers[itemId] == nil
+  end)
+  for _, q in ipairs(quests) do COMPLETED_QUESTS[q] = forOthers(q) or nil end
+  assert(not finished(item), 'only the quests of others done')
+  for _, q in ipairs(quests) do COMPLETED_QUESTS[q] = forMe(q) or nil end
+  assert(finished(item), 'the quests of this character done')
+  for _, q in ipairs(quests) do COMPLETED_QUESTS[q] = nil end
+
+  -- A repeatable quest always needs it
+  item, quests = pick(function(itemId, qs)
+    return #qs == 1 and forMe(qs[1]) and not plain(qs[1]) and Data.questItemGivers[itemId] == nil
+  end)
+  COMPLETED_QUESTS[quests[1]] = true
+  assert(not finished(item), 'repeatable'); COMPLETED_QUESTS[quests[1]] = nil
+
+  -- Handed out by a quest, it may be needed by the next one in the chain
+  local giver
+  item, quests = pick(function(itemId, qs)
+    local givers = Data.questItemGivers[itemId]
+    if givers == nil or #givers ~= 1 or not forMe(givers[1]) or Data.questRules[givers[1]][4] == 0 then return false end
+    for _, q in ipairs(qs) do if not forMe(q) or not plain(q) then return false end end
+    giver = givers[1]
+    return true
+  end)
+  giver = Data.questItemGivers[item][1]
+  local nextId = Data.questRules[giver][4]
+  for _, q in ipairs(quests) do COMPLETED_QUESTS[q] = true end
+  COMPLETED_QUESTS[giver] = true
+  assert(not finished(item), 'the next quest of the chain is not done')
+  COMPLETED_QUESTS[nextId] = true
+  assert(finished(item), 'the chain is done')
+  COMPLETED_QUESTS = {}
+end
+
 -- Drop rates of the bosses
 local ratedItem, ratedNpc, rate
 for itemId, rates in pairs(ns.Data.dropRates) do

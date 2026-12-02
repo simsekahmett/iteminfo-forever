@@ -19,6 +19,18 @@ local WIDTH, HEIGHT, PADDING = 460, 400, 16
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.13.0',
+    sections = {
+      {
+        title = 'Finished quest items',
+        lines = {
+          'A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.',
+          'ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.',
+        },
+      },
+    },
+  },
+  {
     version = '1.12.0',
     sections = {
       {

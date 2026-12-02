@@ -16,11 +16,13 @@ Data\Recipes.lua
 Data\Sources.lua
 Data\NpcNames.lua
 Data\Quests.lua
+Data\QuestItems.lua
 Data\Scrolls.lua
 Data\Sets.lua
 
 Core\Scanner.lua
 Core\Database.lua
+Core\QuestItems.lua
 Core\Creature.lua
 Core\Wishlist.lua
 Core\Compare.lua

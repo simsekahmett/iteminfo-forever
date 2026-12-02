@@ -464,6 +464,18 @@ function DB:IsOnQuest(questId)
   return false
 end
 
+-- Returns whether the player has completed a quest
+function DB:IsQuestCompleted(questId)
+  local IsCompleted = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or _G.IsQuestFlaggedCompleted
+
+  if IsCompleted == nil then
+    return false
+  end
+
+  local success, isCompleted = pcall(IsCompleted, questId)
+  return success and isCompleted == true
+end
+
 -- Returns the quests that the player's faction can do, or all of them if
 -- none can, sorted by level
 local function GetUsable(self, quests)

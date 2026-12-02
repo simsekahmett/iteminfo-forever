@@ -202,6 +202,16 @@ translations.deDE = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'Der Vergleichen-Knopf neben dem Wunschlisten-Stern stellt Gegenstände in einem eigenen Fenster nebeneinander, so viele du willst.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Ihre Werte stehen Zeile für Zeile beieinander, und jeder Gegenstand zeigt, wie sehr er vom ersten abweicht. Ein Rechtsklick auf den Namen eines Gegenstands vergleicht die anderen mit ihm.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Strg-Alt-Klick auf einen Gegenstand in deinen Taschen oder einen Chat-Link fügt ihn hinzu. /iteminfo compareclick ändert den Klick.',
+  ['No longer needed for quests'] = 'Für Quests nicht mehr benötigt',
+  ['Completed: %s'] = 'Abgeschlossen: %s',
+  ['Every quest that uses it is completed.'] = 'Jede Quest, die ihn verwendet, ist abgeschlossen.',
+  ['Completed'] = 'Abgeschlossen',
+  ['Finished quest items in tooltips: on'] = 'Erledigte Questgegenstände in Tooltips: an',
+  ['Finished quest items in tooltips: off'] = 'Erledigte Questgegenstände in Tooltips: aus',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'in Gegenstandstooltips anzeigen, wenn ein Questgegenstand nicht mehr benötigt wird',
+  ['Finished quest items'] = 'Erledigte Questgegenstände',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = 'Ein Questgegenstand zeigt jetzt in seinem Tooltip, wenn ihn keine Quest mehr braucht: Dieser Charakter hat jede Quest abgeschlossen, die ihn verwendet. Sein Taschenplatz kann frei werden.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo bleibt dabei vorsichtig: Gegenstände, die noch gebraucht werden könnten, handelbar oder selten und besser sind, zeigen nichts an. /iteminfo questitems schaltet das aus.',
 }
 
 translations.frFR = {
@@ -398,6 +408,16 @@ translations.frFR = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'Le bouton Comparer à côté de l\'étoile de la liste de souhaits place des objets côte à côte dans une fenêtre à part, autant que vous voulez.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Leurs caractéristiques s\'alignent ligne par ligne, et chaque objet indique son écart avec le premier. Un clic droit sur le nom d\'un objet lui compare les autres.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-clic sur un objet de vos sacs ou un lien du chat pour l\'ajouter. /iteminfo compareclick change le clic.',
+  ['No longer needed for quests'] = 'Plus nécessaire pour les quêtes',
+  ['Completed: %s'] = 'Terminée : %s',
+  ['Every quest that uses it is completed.'] = "Toutes les quêtes qui l'utilisent sont terminées.",
+  ['Completed'] = 'Terminée',
+  ['Finished quest items in tooltips: on'] = 'Objets de quête terminés dans les infobulles : activés',
+  ['Finished quest items in tooltips: off'] = 'Objets de quête terminés dans les infobulles : désactivés',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'indiquer dans les infobulles quand un objet de quête ne sert plus',
+  ['Finished quest items'] = 'Objets de quête terminés',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = "Un objet de quête indique désormais dans son infobulle quand plus aucune quête n'en a besoin : ce personnage a terminé toutes les quêtes qui l'utilisent. Sa place dans le sac peut être libérée.",
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = "ItemInfo reste prudent : les objets qui pourraient encore servir, échangeables, ou rares et mieux, n'affichent rien. /iteminfo questitems désactive cela.",
 }
 
 translations.esES = {
@@ -594,6 +614,16 @@ translations.esES = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'El botón Comparar junto a la estrella de la lista de deseos pone objetos lado a lado en una ventana propia, tantos como quieras.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Sus estadísticas se alinean fila por fila, y cada objeto indica cuánto difiere del primero. Clic derecho en el nombre de un objeto para comparar los demás con él.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-clic en un objeto de tus bolsas o en un enlace del chat para añadirlo. /iteminfo compareclick cambia el clic.',
+  ['No longer needed for quests'] = 'Ya no se necesita para misiones',
+  ['Completed: %s'] = 'Completada: %s',
+  ['Every quest that uses it is completed.'] = 'Todas las misiones que lo usan están completadas.',
+  ['Completed'] = 'Completada',
+  ['Finished quest items in tooltips: on'] = 'Objetos de misión terminados en las descripciones: activado',
+  ['Finished quest items in tooltips: off'] = 'Objetos de misión terminados en las descripciones: desactivado',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'indicar en las descripciones de objetos cuándo un objeto de misión ya no se necesita',
+  ['Finished quest items'] = 'Objetos de misión terminados',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = 'Un objeto de misión ahora indica en su descripción cuándo ya ninguna misión lo necesita: este personaje ha completado todas las misiones que lo usan. Su hueco en la bolsa puede liberarse.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo es prudente: los objetos que aún podrían necesitarse, comerciables, o raros o mejores, no muestran nada. /iteminfo questitems lo desactiva.',
 }
 translations.esMX = translations.esES
 
@@ -791,6 +821,16 @@ translations.ptBR = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'O botão Comparar ao lado da estrela da lista de desejos coloca itens lado a lado em uma janela própria, quantos você quiser.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Os atributos se alinham linha a linha, e cada item mostra quanto difere do primeiro. Clique direito no nome de um item para comparar os outros com ele.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-clique em um item das suas bolsas ou em um link do chat para adicioná-lo. /iteminfo compareclick muda o clique.',
+  ['No longer needed for quests'] = 'Não é mais necessário para missões',
+  ['Completed: %s'] = 'Concluída: %s',
+  ['Every quest that uses it is completed.'] = 'Todas as missões que o usam estão concluídas.',
+  ['Completed'] = 'Concluída',
+  ['Finished quest items in tooltips: on'] = 'Itens de missão concluídos nas dicas: ligado',
+  ['Finished quest items in tooltips: off'] = 'Itens de missão concluídos nas dicas: desligado',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'indicar nas dicas de itens quando um item de missão não é mais necessário',
+  ['Finished quest items'] = 'Itens de missão concluídos',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = 'Um item de missão agora indica na dica quando nenhuma missão precisa mais dele: este personagem concluiu todas as missões que o usam. O espaço na bolsa pode ser liberado.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'O ItemInfo é cauteloso: itens que ainda podem ser necessários, negociáveis, ou raros ou melhores, não mostram nada. /iteminfo questitems desliga isso.',
 }
 
 translations.itIT = {
@@ -987,6 +1027,16 @@ translations.itIT = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'Il pulsante Confronta accanto alla stella della lista dei desideri affianca gli oggetti in una finestra a parte, quanti ne vuoi.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Le loro statistiche si allineano riga per riga, e ogni oggetto indica quanto differisce dal primo. Clic destro sul nome di un oggetto per confrontare gli altri con esso.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-clic su un oggetto nelle tue borse o su un link in chat per aggiungerlo. /iteminfo compareclick cambia il clic.',
+  ['No longer needed for quests'] = 'Non più necessario per le missioni',
+  ['Completed: %s'] = 'Completata: %s',
+  ['Every quest that uses it is completed.'] = 'Tutte le missioni che lo usano sono completate.',
+  ['Completed'] = 'Completata',
+  ['Finished quest items in tooltips: on'] = 'Oggetti di missione finiti nei tooltip: attivi',
+  ['Finished quest items in tooltips: off'] = 'Oggetti di missione finiti nei tooltip: disattivi',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'indicare nei tooltip quando un oggetto di missione non serve più',
+  ['Finished quest items'] = 'Oggetti di missione finiti',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = 'Un oggetto di missione ora indica nel suo tooltip quando nessuna missione ne ha più bisogno: questo personaggio ha completato tutte le missioni che lo usano. Il suo posto nella borsa può essere liberato.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo resta prudente: gli oggetti che potrebbero ancora servire, scambiabili, o rari e migliori, non mostrano nulla. /iteminfo questitems lo disattiva.',
 }
 
 translations.ruRU = {
@@ -1183,6 +1233,16 @@ translations.ruRU = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = 'Кнопка «Сравнить» рядом со звездой списка желаний ставит предметы рядом в отдельном окне, сколько угодно.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = 'Их характеристики выстраиваются строка за строкой, и каждый предмет показывает, насколько отличается от первого. Правый клик по названию предмета сравнивает остальные с ним.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-клик по предмету в сумках или ссылке в чате добавляет его. /iteminfo compareclick меняет клик.',
+  ['No longer needed for quests'] = 'Больше не нужен для заданий',
+  ['Completed: %s'] = 'Выполнено: %s',
+  ['Every quest that uses it is completed.'] = 'Все задания, где он используется, выполнены.',
+  ['Completed'] = 'Выполнено',
+  ['Finished quest items in tooltips: on'] = 'Ненужные предметы заданий в подсказках: вкл.',
+  ['Finished quest items in tooltips: off'] = 'Ненужные предметы заданий в подсказках: выкл.',
+  ['tell in item tooltips when a quest item is no longer needed'] = 'показывать в подсказках, когда предмет задания больше не нужен',
+  ['Finished quest items'] = 'Ненужные предметы заданий',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = 'Предмет задания теперь сообщает в подсказке, когда он больше не нужен ни одному заданию: этот персонаж выполнил все задания, где он используется. Его место в сумке можно освободить.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo осторожен: предметы, которые ещё могут понадобиться, передаваемые, а также редкие и лучше ничего не показывают. /iteminfo questitems отключает это.',
 }
 
 translations.koKR = {
@@ -1379,6 +1439,16 @@ translations.koKR = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = '위시리스트 별 옆의 비교 버튼은 아이템을 별도의 창에 원하는 만큼 나란히 놓습니다.',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = '능력치가 줄마다 맞춰지고, 각 아이템은 첫 번째 아이템과 얼마나 다른지 보여줍니다. 아이템 이름을 우클릭하면 다른 아이템을 그것과 비교합니다.',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = '가방의 아이템이나 대화창 링크를 Ctrl-Alt-클릭하면 추가됩니다. /iteminfo compareclick으로 클릭을 바꿀 수 있습니다.',
+  ['No longer needed for quests'] = '더 이상 퀘스트에 필요 없음',
+  ['Completed: %s'] = '완료: %s',
+  ['Every quest that uses it is completed.'] = '이 아이템을 쓰는 퀘스트를 모두 완료했습니다.',
+  ['Completed'] = '완료',
+  ['Finished quest items in tooltips: on'] = '끝난 퀘스트 아이템 툴팁 표시: 켜짐',
+  ['Finished quest items in tooltips: off'] = '끝난 퀘스트 아이템 툴팁 표시: 꺼짐',
+  ['tell in item tooltips when a quest item is no longer needed'] = '퀘스트 아이템이 더 이상 필요 없으면 툴팁에 표시',
+  ['Finished quest items'] = '끝난 퀘스트 아이템',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = '이제 퀘스트 아이템의 툴팁에 더 이상 필요한 퀘스트가 없을 때 표시됩니다: 이 캐릭터가 그 아이템을 쓰는 퀘스트를 모두 완료한 경우입니다. 가방 칸을 비워도 됩니다.',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo는 신중하게 판단합니다: 아직 필요할 수 있거나, 거래 가능하거나, 희귀 이상인 아이템에는 아무것도 표시하지 않습니다. /iteminfo questitems로 끌 수 있습니다.',
 }
 
 translations.zhCN = {
@@ -1575,6 +1645,16 @@ translations.zhCN = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = '心愿单星标旁的对比按钮会把物品并排放在单独的窗口中，数量不限。',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = '属性逐行对齐，每件物品显示与第一件的差值。右键点击物品名称，以它为基准对比其他物品。',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-点击背包中的物品或聊天链接即可加入。/iteminfo compareclick 可更改点击方式。',
+  ['No longer needed for quests'] = '任务已不再需要',
+  ['Completed: %s'] = '已完成：%s',
+  ['Every quest that uses it is completed.'] = '使用它的任务都已完成。',
+  ['Completed'] = '已完成',
+  ['Finished quest items in tooltips: on'] = '鼠标提示中的已完成任务物品：开启',
+  ['Finished quest items in tooltips: off'] = '鼠标提示中的已完成任务物品：关闭',
+  ['tell in item tooltips when a quest item is no longer needed'] = '在物品鼠标提示中显示任务物品已不再需要',
+  ['Finished quest items'] = '已用完的任务物品',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = '任务物品现在会在鼠标提示中显示是否已没有任务需要它：本角色已完成所有使用它的任务。它占用的背包格可以腾出来了。',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo 判断很谨慎：可能仍有用的、可交易的、或稀有及以上品质的物品不会显示。/iteminfo questitems 可关闭此功能。',
 }
 
 translations.zhTW = {
@@ -1771,6 +1851,16 @@ translations.zhTW = {
   ['The Compare button beside the wishlist star puts items side by side in a window of their own, as many as you like.'] = '願望清單星號旁的比較按鈕會把物品並排放在獨立的視窗中，數量不限。',
   ['Their stats line up row by row, and each item tells how much it differs from the first one. Right-click an item\'s name to compare the others against it.'] = '屬性逐行對齊，每件物品顯示與第一件的差值。右鍵點擊物品名稱，以它為基準比較其他物品。',
   ['Ctrl-Alt-click an item in your bags or a chat link to add it. /iteminfo compareclick changes the click.'] = 'Ctrl-Alt-點擊背包中的物品或聊天連結即可加入。/iteminfo compareclick 可變更點擊方式。',
+  ['No longer needed for quests'] = '任務已不再需要',
+  ['Completed: %s'] = '已完成：%s',
+  ['Every quest that uses it is completed.'] = '使用它的任務都已完成。',
+  ['Completed'] = '已完成',
+  ['Finished quest items in tooltips: on'] = '滑鼠提示中的已完成任務物品：開啟',
+  ['Finished quest items in tooltips: off'] = '滑鼠提示中的已完成任務物品：關閉',
+  ['tell in item tooltips when a quest item is no longer needed'] = '在物品滑鼠提示中顯示任務物品已不再需要',
+  ['Finished quest items'] = '已用完的任務物品',
+  ['A quest item now says in its tooltip when no quest needs it anymore: every quest that uses it is completed by this character. Its bag slot can be freed.'] = '任務物品現在會在滑鼠提示中顯示是否已沒有任務需要它：本角色已完成所有使用它的任務。它佔用的背包格可以騰出來了。',
+  ['ItemInfo stays cautious: items that may still be needed, can be traded, or are rare or better say nothing. /iteminfo questitems turns this off.'] = 'ItemInfo 判斷很謹慎：可能仍有用的、可交易的、或稀有及以上品質的物品不會顯示。/iteminfo questitems 可關閉此功能。',
 }
 
 local active = translations[GetLocale()]

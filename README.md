@@ -82,6 +82,20 @@ Holding **Shift** unfolds the full list:
 
 ![Holding Shift unfolds every recipe Golden Pearl is used in](docs/screenshots/tooltip-shift.png)
 
+A quest item that no quest needs anymore says so, which frees a bag slot
+without guessing: *No longer needed for quests*, and the quests completed.
+ItemInfo stays cautious and says nothing unless:
+
+- every quest known to use the item, for your race and class, is completed
+  by this character, none is in your quest log, and none is repeatable,
+- a quest that hands the item out has its next quest in the chain completed
+  too,
+- the item is bound, less than rare, and no recipe uses it.
+
+Quests are only judged by their completion, so an item stays needed while
+a quest that uses it is merely out of reach. `/iteminfo questitems` turns
+this off.
+
 Turn it off with `/iteminfo tooltip` if you only want the window.
 
 The recipes a character knows are only listed in its profession windows:
@@ -225,6 +239,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo update` | Look for items missing from the database |
 | `/iteminfo rebuild` | Rebuild the item database from scratch |
 | `/iteminfo tooltip` | Show or hide the crafting info in item tooltips |
+| `/iteminfo questitems` | Tell in tooltips when a quest item is no longer needed, or stop |
 | `/iteminfo minimap` | Show or hide the minimap button |
 | `/iteminfo click <modifier>` | The modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off` |
 | `/iteminfo compare` | Open or close the comparison |

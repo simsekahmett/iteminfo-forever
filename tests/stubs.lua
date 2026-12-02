@@ -64,7 +64,8 @@ function GetCursorPosition() return 10, 10 end
 function GetRealZoneText() return ZONE or 'Testzone' end
 UNIT_GUIDS = {}
 function UnitGUID(unit) return UNIT_GUIDS[unit] or 'Creature-0-1-2-3-99999-0000ABCDEF' end
-function UnitClass() return 'Mage', 'MAGE' end
+function UnitClass() return 'Mage', 'MAGE', 8 end
+function UnitRace() return 'Orc', 'Orc', 2 end
 function time() return math.floor(NOW) end
 ITEM_COUNTS = {}
 function GetItemCount(id) return ITEM_COUNTS[id] or 0 end
@@ -102,7 +103,8 @@ local cached, inflight = {}, {}
 local function info(id)
   local i = ITEMS[id]
   return i.name, '|cffffffff|Hitem:' .. id .. '::::::::|h[' .. i.name .. ']|h|r', i.quality or 1, i.ilvl or 10, i.minLevel or 0,
-    i.typeName or 'Miscellaneous', i.subName or 'Junk', 20, i.slot or '', 134400, i.price or 0, i.class or 15, i.sub or 0
+    i.typeName or 'Miscellaneous', i.subName or 'Junk', 20, i.slot or '', 134400, i.price or 0, i.class or 15, i.sub or 0,
+    i.bind or 0
 end
 C_Item = {
   IsItemDataCachedByID = function(id) return cached[id] == true end,
@@ -210,4 +212,6 @@ function methods:HasFocus() return FOCUS == self end
 
 -- The quest log
 ACTIVE_QUESTS = {}
-C_QuestLog = { IsOnQuest = function(questId) return ACTIVE_QUESTS[questId] == true end }
+COMPLETED_QUESTS = {}
+C_QuestLog = { IsOnQuest = function(questId) return ACTIVE_QUESTS[questId] == true end,
+  IsQuestFlaggedCompleted = function(questId) return COMPLETED_QUESTS[questId] == true end }

@@ -14,6 +14,7 @@ ns.Tooltip = Tooltip
 
 local GOLD = '|cffffd100'
 local GRAY = '|cff909090'
+local GREEN = '|cff40c040'
 
 -- The number of recipes listed before the rest is folded away
 local usedInLimit = 5
@@ -398,7 +399,9 @@ local function AddQuestObjectives(tooltip, itemId)
     local right = zone or ''
 
     if DB:IsOnQuest(questId) then
-      right = '|cff40c040' .. L['In your quest log'] .. '|r'
+      right = GREEN .. L['In your quest log'] .. '|r'
+    elseif DB:IsQuestCompleted(questId) then
+      right = L['Completed']
     end
 
     tooltip:AddDoubleLine('  ' .. DB:GetColoredQuestName(questId), right, 1, 1, 1, 0.6, 0.6, 0.6)
@@ -414,6 +417,60 @@ local function AddQuestObjectives(tooltip, itemId)
   end
 
   return false
+end
+
+-- The number of completed quests named when a quest item is no longer needed
+local finishedLimit = 2
+
+-- Returns a quest's name, from ItemInfo's data or the game's
+local function GetQuestName(questId)
+  local name = DB:GetQuest(questId)
+
+  if name == nil and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+    local success, title = pcall(C_QuestLog.GetTitleForQuestID, questId)
+    name = success and type(title) == 'string' and title ~= '' and title or nil
+  end
+
+  return name
+end
+
+-- Adds that a quest item is no longer needed, and the quests completed
+local function AddFinished(tooltip, itemId)
+  if Tooltip.options.questItems == false then
+    return
+  end
+
+  local quests = ns.QuestItems:GetFinished(itemId)
+
+  if quests == nil then
+    return
+  end
+
+  local names = {}
+
+  for _, questId in ipairs(quests) do
+    local name = GetQuestName(questId)
+
+    if name ~= nil and #names < finishedLimit then
+      names[#names + 1] = name
+    end
+  end
+
+  tooltip:AddLine(' ')
+  tooltip:AddLine(GREEN .. L['No longer needed for quests'] .. '|r')
+
+  if #names == 0 then
+    tooltip:AddLine('  ' .. GRAY .. L['Every quest that uses it is completed.'] .. '|r', 1, 1, 1)
+    return
+  end
+
+  local text = table.concat(names, ', ')
+
+  if #quests > #names then
+    text = text .. ' +' .. (#quests - #names)
+  end
+
+  tooltip:AddLine('  ' .. GRAY .. L['Completed: %s']:format(text) .. '|r', 1, 1, 1)
 end
 
 -- Adds the recipes an item is a reagent of, returns whether some were hidden
@@ -538,6 +595,8 @@ function Tooltip:_OnItem(tooltip, itemId)
   if not self.options.enabled or itemId == nil or ns.IsSecret(itemId) then
     return
   end
+
+  AddFinished(tooltip, itemId)
 
   local isFolded = AddRecipeStatus(tooltip, itemId)
   isFolded = AddCreatedBy(tooltip, itemId) or isFolded
@@ -760,6 +819,13 @@ end
 function Tooltip:Toggle()
   self.options.enabled = not self.options.enabled
   return self.options.enabled
+end
+
+-- Turns on or off telling when a quest item is no longer needed, returns
+-- whether it's on
+function Tooltip:ToggleQuestItems()
+  self.options.questItems = self.options.questItems == false
+  return self.options.questItems
 end
 
 -- Sets what creature tooltips show, returns false for an unknown mode

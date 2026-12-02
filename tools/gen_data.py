@@ -3,7 +3,8 @@
 
 Sources, read from a local AddOns folder (nothing is needed at runtime):
   * AtlasLootContinued/Data/Profession.lua, Recipe.lua  -> recipes (GPL-2.0)
-  * QuestieDB/QuestieDB_Forever.toc (or _Camelot)        -> vendors, drops, NPCs, quests
+  * QuestieDB/QuestieDB_Forever.toc (or _Camelot)        -> vendors, drops, NPCs, quests,
+                                                            quest items
   * AtlasLootContinued_DungeonsAndRaids/droprate.lua     -> drop rates of bosses (GPL-2.0)
   * AtlasLootContinued/Data/ItemSet.lua,
     AtlasLootContinued_Collections/data.lua,
@@ -192,6 +193,83 @@ def as_row(value):
     if isinstance(value, list):
         return {i + 1: v for i, v in enumerate(value)}
     return value or {}
+
+
+def field(entity, id_, row, key):
+    """Returns a field, kept in the entity's row when small, apart otherwise."""
+    value = row.get(key)
+    return value if value is not None else decode(f"X-{entity}-{id_}-{key}")
+
+
+def id_list(value):
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, int):
+        value = [value]
+    return [v for v in value or [] if isinstance(v, int) and v > 0]
+
+
+# Quest items, and every quest that uses one: asks for it, hands it out,
+# needs it carried, or is started by it. A quest item is only told to be
+# done with once all of them are, so a quest missed here would be a wrong
+# answer: Questie's own list of related quests is merged in too.
+ITEM_START_QUEST, ITEM_RELATED_QUESTS, QUEST_ITEM_CLASS = 5, 15, 12
+QUEST_CLASSES, QUEST_SOURCE_ITEM, QUEST_REQUIRED_SOURCE_ITEMS = 7, 11, 21
+QUEST_NEXT_IN_CHAIN, QUEST_FLAGS, QUEST_SPECIAL_FLAGS = 22, 23, 24
+# Repeatable quests: the special flag, or a daily or weekly quest
+SPECIAL_REPEATABLE, FLAGS_DAILY, FLAGS_WEEKLY = 1, 0x1000, 0x8000
+
+quest_item_ids = set()
+item_rows = {}
+for item in item_ids:
+    row = as_row(decode(f"X-Item-{item}-S"))
+    if row.get(QUEST_ITEM_CLASS) == 12:
+        quest_item_ids.add(item)
+        item_rows[item] = row
+
+quest_items = {}   # itemId -> {questId}
+given_by = {}      # itemId -> {questId} handing it out
+for item, qs in quest_objectives.items():
+    if item in quest_item_ids:
+        quest_items.setdefault(item, set()).update(qs)
+for item in quest_item_ids:
+    row = item_rows[item]
+    for key in (ITEM_START_QUEST, ITEM_RELATED_QUESTS):
+        for quest in id_list(field("Item", item, row, key)):
+            quest_items.setdefault(item, set()).add(quest)
+    # A quest item given as a reward may be needed further down the chain
+    for quest in id_list(field("Item", item, row, ITEM_QUEST_REWARDS)):
+        if quest in quest_ids:
+            given_by.setdefault(item, set()).add(quest)
+
+quest_rows = {}
+for quest in sorted(quest_ids):
+    row = as_row(decode(f"X-Quest-{quest}-S"))
+    quest_rows[quest] = row
+    for item in id_list(field("Quest", quest, row, QUEST_SOURCE_ITEM)):
+        if item in quest_item_ids:
+            quest_items.setdefault(item, set()).add(quest)
+            given_by.setdefault(item, set()).add(quest)
+    for item in id_list(field("Quest", quest, row, QUEST_REQUIRED_SOURCE_ITEMS)):
+        if item in quest_item_ids:
+            quest_items.setdefault(item, set()).add(quest)
+
+# An item used by a quest that is not known cannot be judged, it is left out
+quest_items = {item: sorted(qs) for item, qs in quest_items.items()
+               if qs and all(q in quest_ids for q in qs)}
+given_by = {item: sorted(qs) for item, qs in given_by.items() if item in quest_items}
+
+quest_rules = {}   # questId -> (races, classes, isRepeatable, nextQuestInChain)
+for quest in sorted({q for qs in list(quest_items.values()) + list(given_by.values()) for q in qs}):
+    row = quest_rows[quest]
+    special = field("Quest", quest, row, QUEST_SPECIAL_FLAGS) or 0
+    flags = field("Quest", quest, row, QUEST_FLAGS) or 0
+    repeatable = bool(special & SPECIAL_REPEATABLE or flags & (FLAGS_DAILY | FLAGS_WEEKLY))
+    following = id_list(field("Quest", quest, row, QUEST_NEXT_IN_CHAIN))
+    quest_rules[quest] = (
+        row.get(QUEST_RACES) or 0, field("Quest", quest, row, QUEST_CLASSES) or 0,
+        1 if repeatable else 0, following[0] if following else 0,
+    )
 
 
 def faction_of(races):
@@ -470,6 +548,23 @@ with open(out / "Quests.lua", "w", encoding="utf-8", newline="\n") as f:
             f.write(f"[{quest}]={lua_str(names[quest])},\n")
         f.write("}\nend\n")
 
+with open(out / "QuestItems.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Quest data derived from QuestieDB, see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- [itemId] = { questId, ... } every quest that uses a quest item: asks for it,\n"
+            "-- hands it out, needs it carried, or is started by it\nns.Data.questItems = {\n")
+    for item in sorted(quest_items):
+        f.write(f"[{item}]={{{','.join(map(str, quest_items[item]))}}},\n")
+    f.write("}\n\n-- [itemId] = { questId, ... } handing the item out, at its start or as a reward\n"
+            "ns.Data.questItemGivers = {\n")
+    for item in sorted(given_by):
+        f.write(f"[{item}]={{{','.join(map(str, given_by[item]))}}},\n")
+    f.write("}\n\n-- [questId] = { races (0: all), classes (0: all), repeatable (1 or 0),\n"
+            "--              nextQuestInChain (0: none) }\nns.Data.questRules = {\n")
+    for quest in sorted(quest_rules):
+        f.write(f"[{quest}]={{{','.join(map(str, quest_rules[quest]))}}},\n")
+    f.write("}\n")
+
 with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
     f.write("-- Tier set data derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
@@ -488,6 +583,7 @@ print(f"items rewarded by quests: {len(quest_rewards)}, quests: {len(quests)}; l
       + ", ".join(f"{k}={len(v)}" for k, v in quest_names.items()))
 print(f"items quests ask for: {len(quest_objectives)}; creatures with more spawns: {len(spawns_of)}; "
       f"items with drop rates: {len(drop_rates)}")
+print(f"quest items: {len(quest_items)} ({len(given_by)} handed out by quests), their quests: {len(quest_rules)}")
 print(f"spells: {len(spells)} ({sum(1 for s in spells.values() if not s['item'])} without item)")
 print(f"recipe items: {len(recipe_items)}")
 print(f"items with vendors: {len(vendors)}, items with drops: {len(drops)} ({sum(1 for l, _ in drops.values() if not l)} world drops)")

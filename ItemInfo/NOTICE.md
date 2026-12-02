@@ -21,9 +21,10 @@ and the tier, class and faction it belongs to.
 
 ## QuestieDB / Questie
 
-`Data/Sources.lua`, `Data/NpcNames.lua` and `Data/Quests.lua` are generated
-from QuestieDB: which NPCs sell or drop an item, which quests reward it or
-ask for it, and each NPC's and quest's name, zone and spawn points.
+`Data/Sources.lua`, `Data/NpcNames.lua`, `Data/Quests.lua` and
+`Data/QuestItems.lua` are generated from QuestieDB: which NPCs sell or drop
+an item, which quests reward it, ask for it or hand it out, and each NPC's
+and quest's name, zone, spawn points, races, classes and next quest.
 
 Questie's license allows others to copy from it under the terms of the GPLv3.
 Questie's license also notes that not every historic contributor has 
