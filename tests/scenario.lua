@@ -538,6 +538,21 @@ Tick(3)
 assert(ItemInfoWhatsNewFrame and ItemInfoWhatsNewFrame:IsShown() and ItemInfoDB.whatsNew == newest, 'shown after an update')
 assert(WhatsNew.title:GetText():find(newest, 1, true) and WhatsNew.lines >= 3, 'title and notes')
 for index = 1, WhatsNew.lines do print('news> ' .. WhatsNew.texts[index]:GetText()) end
+-- The last four versions by their summaries, the newest unfolded
+assert(WhatsNew.versions == 4 and WhatsNew.expanded == newest, 'four versions, the newest unfolded')
+for index = 1, WhatsNew.versions do
+  local header, notes = WhatsNew.headers[index], WhatsNew.NOTES[index]
+  print('version> ' .. header.text:GetText())
+  assert(header:IsShown() and header.text:GetText():find(notes.version, 1, true), 'version ' .. index)
+  assert(header.text:GetText():find(ns.L[notes.sections[1].title], 1, true), 'summary ' .. index)
+end
+local newestLines = WhatsNew.lines
+WhatsNew.headers[2]:GetScript('OnClick')(WhatsNew.headers[2])
+assert(WhatsNew.expanded == WhatsNew.NOTES[2].version and WhatsNew.lines > 0, 'a click unfolds another version')
+assert(WhatsNew.texts[1]:GetText():find(ns.L[WhatsNew.NOTES[2].sections[1].title], 1, true), 'its notes')
+WhatsNew.headers[2]:GetScript('OnClick')(WhatsNew.headers[2])
+assert(WhatsNew.expanded == nil and WhatsNew.lines == 0, 'a second click folds it')
+WhatsNew:Show(); assert(WhatsNew.expanded == newest and WhatsNew.lines == newestLines, 'shown again, the newest unfolded')
 ItemInfoWhatsNewFrame:Hide()
 FireEvent('PLAYER_LOGIN'); Tick(5)
 assert(not ItemInfoWhatsNewFrame:IsShown(), 'only once')

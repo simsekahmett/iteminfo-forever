@@ -6,6 +6,9 @@ local _, ns = ...
 -- page is shown when the newest entry has not been seen, so it works the same
 -- for a release and for a development copy. A fresh install is not shown
 -- anything, there's nothing new to someone who never used ItemInfo.
+--
+-- The page lists the last few versions, each by the titles of its sections.
+-- A click on a version unfolds what it brings. The newest is unfolded first.
 
 local L = ns.L
 
@@ -14,7 +17,10 @@ ns.WhatsNew = WhatsNew
 
 local GOLD = '|cffffd100'
 local GRAY = '|cff909090'
-local WIDTH, HEIGHT, PADDING = 460, 400, 16
+local WIDTH, HEIGHT, PADDING = 460, 300, 16
+local VERSIONS = 4
+local PLUS = 'Interface\\Buttons\\UI-PlusButton-Up'
+local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
@@ -181,7 +187,8 @@ function WhatsNew:_Create()
   self.frame = frame
 
   frame:SetSize(WIDTH, HEIGHT)
-  frame:SetPoint('CENTER', 0, 40)
+  -- Held by its top, so that unfolding a version grows it downwards
+  frame:SetPoint('TOP', 0, -120)
   frame:SetFrameStrata('DIALOG')
   frame:SetToplevel(true)
   frame:EnableMouse(true)
@@ -222,7 +229,7 @@ function WhatsNew:_Create()
 
   local subtitle = frame:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
   subtitle:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -3)
-  subtitle:SetText(L['What is new in this version'])
+  subtitle:SetText(L['What is new in the recent versions'])
 
   local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
   close:SetPoint('TOPRIGHT', -2, -2)
@@ -242,6 +249,37 @@ function WhatsNew:_Create()
   footer:SetText(L['/iteminfo news shows this page again.'])
 
   self.texts = {}
+  self.headers = {}
+end
+
+-- Returns the button of a version, creating it when there are not enough
+function WhatsNew:_Header(index)
+  local header = self.headers[index]
+
+  if header == nil then
+    header = CreateFrame('Button', nil, self.frame)
+    header:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+
+    local icon = header:CreateTexture(nil, 'ARTWORK')
+    icon:SetSize(14, 14)
+    icon:SetPoint('TOPLEFT', 2, -2)
+    header.icon = icon
+
+    local text = header:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+    text:SetPoint('TOPLEFT', icon, 'TOPRIGHT', 6, 0)
+    text:SetJustifyH('LEFT')
+    text:SetJustifyV('TOP')
+    text:SetWordWrap(true)
+    header.text = text
+
+    header:SetScript('OnClick', function()
+      self:Toggle(header.version)
+    end)
+
+    self.headers[index] = header
+  end
+
+  return header
 end
 
 -- Returns a text of the page, creating it when there are not enough
@@ -259,13 +297,25 @@ function WhatsNew:_Text(index)
   return text
 end
 
--- Fills the page with the notes of a version
-function WhatsNew:_Fill(notes)
-  self.title:SetText(L['ItemInfo %s']:format(notes.version))
+-- Returns the summary of a version: the titles of its sections
+function WhatsNew:GetSummary(notes)
+  local titles = {}
+
+  for _, section in ipairs(notes.sections) do
+    titles[#titles + 1] = L[section.title]
+  end
+
+  return table.concat(titles, ', ')
+end
+
+-- Fills the page with the last versions, the unfolded one with its notes
+function WhatsNew:_Fill()
+  self.title:SetText(L['ItemInfo %s']:format(self.NOTES[1].version))
 
   local width = WIDTH - PADDING * 2
   local top = -PADDING - 46
   local count = 0
+  local shown = math.min(VERSIONS, #self.NOTES)
 
   local function Add(content, font, indent, gap)
     count = count + 1
@@ -281,31 +331,62 @@ function WhatsNew:_Fill(notes)
     top = top - (text:GetStringHeight() or 14)
   end
 
-  for _, section in ipairs(notes.sections) do
-    Add(GOLD .. L[section.title] .. '|r', GameFontNormal, 0, count > 0 and 12 or 0)
+  for index = 1, shown do
+    local notes = self.NOTES[index]
+    local isOpen = notes.version == self.expanded
+    local header = self:_Header(index)
 
-    for _, line in ipairs(section.lines) do
-      Add(GRAY .. '-|r ' .. L[line], GameFontHighlight, 8, 5)
+    top = top - (index > 1 and 10 or 0)
+    header.version = notes.version
+    header.icon:SetTexture(isOpen and MINUS or PLUS)
+    header.text:SetWidth(width - 22)
+    header.text:SetText(GOLD .. notes.version .. '|r  ' .. GRAY .. self:GetSummary(notes) .. '|r')
+    header:ClearAllPoints()
+    header:SetPoint('TOPLEFT', PADDING, top)
+    header:SetSize(width, math.max(18, (header.text:GetStringHeight() or 14) + 4))
+    header:Show()
+    top = top - header:GetHeight()
+
+    if isOpen then
+      for sectionIndex, section in ipairs(notes.sections) do
+        Add(GOLD .. L[section.title] .. '|r', GameFontNormal, 22, sectionIndex > 1 and 10 or 6)
+
+        for _, line in ipairs(section.lines) do
+          Add(GRAY .. '-|r ' .. L[line], GameFontHighlight, 30, 5)
+        end
+      end
     end
+  end
+
+  for index = shown + 1, #self.headers do
+    self.headers[index]:Hide()
   end
 
   for index = count + 1, #self.texts do
     self.texts[index]:Hide()
   end
 
+  self.versions = shown
   self.lines = count
 
   -- The page grows with the notes, the footer and button below them
   self.frame:SetHeight(math.max(HEIGHT, -top + 56))
 end
 
--- Shows the notes of the newest version
+-- Unfolds the notes of a version, or folds them if they are unfolded
+function WhatsNew:Toggle(version)
+  self.expanded = self.expanded ~= version and version or nil
+  self:_Fill()
+end
+
+-- Shows the last versions, the newest unfolded
 function WhatsNew:Show()
   if self.frame == nil then
     self:_Create()
   end
 
-  self:_Fill(self.NOTES[1])
+  self.expanded = self.NOTES[1].version
+  self:_Fill()
   self.frame:Show()
 end
 
