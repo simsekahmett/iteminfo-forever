@@ -25,6 +25,25 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.14.0',
+    sections = {
+      {
+        title = 'Tooltip settings',
+        lines = {
+          'Choose what item tooltips show, in which order, and how much of it: /iteminfo settings, or right-click the minimap button.',
+          'Each section can show always, only while Shift is held, or never, list more or fewer lines, and leave out details such as zones, prices or guild members.',
+          'The Compact and Minimal presets put vendors and drops first and trim the rest. A preview beside the window shows the result as you go.',
+        },
+      },
+      {
+        title = 'Trying items on',
+        lines = {
+          'Ctrl-click a piece of gear in the ItemInfo window or in the comparison to see it on your character in the dressing room, as anywhere else in the game.',
+        },
+      },
+    },
+  },
+  {
     version = '1.13.0',
     sections = {
       {

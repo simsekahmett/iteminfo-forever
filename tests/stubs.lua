@@ -58,7 +58,15 @@ function GetBuildInfo() return '1.60.1', '69893', 'Nov 1 2026', 16001 end
 function GetTime() return NOW end
 function GetServerTime() return math.floor(NOW) + 1700000000 end
 function InCombatLockdown() return COMBAT or false end
-function IsModifiedClick() return false end
+function IsModifiedClick(kind) return kind == 'DRESSUP' and CTRL and not ALT or false end
+-- The dressing room only takes what can be worn
+DRESSED = {}
+function DressUpItemLink(link)
+  local itemId = tonumber(link:match('item:(%d+)'))
+  if ITEMS[itemId] == nil or ITEMS[itemId].class ~= 4 and ITEMS[itemId].class ~= 2 then return false end
+  DRESSED[#DRESSED + 1] = itemId
+  return true
+end
 function geterrorhandler() return function(m) error(m, 0) end end
 function GetCursorPosition() return 10, 10 end
 function GetRealZoneText() return ZONE or 'Testzone' end

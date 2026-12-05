@@ -21,7 +21,7 @@ Open it from the minimap button or with `/iteminfo`.
 - **What it's used for:** every recipe the item is a reagent of.
 - **Quest rewards:** the quests that reward the item, with their level, zone and quest giver.
 - **Prices:** what a vendor pays you, and what a vendor charges once you have visited one.
-- **Everything is clickable:** jump from an item to its reagents, from a reagent to what else it makes, and back. Shift-click links the item in chat.
+- **Everything is clickable:** jump from an item to its reagents, from a reagent to what else it makes, and back. Shift-click links the item in chat, Ctrl-click tries gear on in the dressing room.
 
 ### Crafting info in every tooltip
 
@@ -56,6 +56,8 @@ Holding **Shift** unfolds the full list:
 ![Holding Shift unfolds the full list](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-shift.png)
 
 A quest item that no quest needs anymore says **No longer needed for quests**, with the quests you completed, so you can free its bag slot. ItemInfo stays cautious: it only says so when every quest using the item is completed by your character, and never for items that can be traded, are rare or better, or are used in a recipe. `/iteminfo questitems` turns this off.
+
+Too much at once? `/iteminfo settings` (or a right-click on the minimap button) chooses what tooltips show: move sections up or down, show them always, only while Shift is held, or never, set how many lines each list shows, and leave out details such as zones, prices or guild members. The **Compact** and **Minimal** presets put the vendors and drops of an item first and trim the rest, and a preview shows the result as you go.
 
 Only want the window? `/iteminfo tooltip` turns the tooltip part off.
 
@@ -112,6 +114,7 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo <link or ID>` - open an item
 - `/iteminfo update` - look for items missing from the database
 - `/iteminfo rebuild` - rebuild the item database from scratch
+- `/iteminfo settings` - choose what item tooltips show, in which order, and how much of it
 - `/iteminfo tooltip` - show or hide the crafting info in tooltips
 - `/iteminfo questitems` - tell in tooltips when a quest item is no longer needed, or stop
 - `/iteminfo minimap` - show or hide the minimap button

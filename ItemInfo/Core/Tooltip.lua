@@ -5,6 +5,9 @@ local _, ns = ...
 -- reward it, who sells it and what drops it.
 --
 -- Creature tooltips gain the few items worth knowing that the creature drops.
+--
+-- Which of this shows, in which order and how much of it is up to the
+-- player, see TooltipConfig.
 
 local L = ns.L
 local DB = ns.DB
@@ -16,30 +19,73 @@ local GOLD = '|cffffd100'
 local GRAY = '|cff909090'
 local GREEN = '|cff40c040'
 
--- The number of recipes listed before the rest is folded away
-local usedInLimit = 5
-local usedInLimitExpanded = 40
+-- What each section shows, how much of it and in which order is configured in
+-- TooltipConfig. Only a few small lists inside sections have limits of their
+-- own.
+local Config = ns.TooltipConfig
+
+-- The vendors of a recipe listed under the item it makes
 local vendorLimit = 2
--- The number of quests listed before the rest is folded away
-local questLimit = 3
-local questLimitExpanded = 15
--- The number of vendors or creatures listed before the rest is folded away
-local npcLimit = 3
-local npcLimitExpanded = 20
--- The number of scrolls listed before the rest is folded away
-local scrollLimit = 5
-local scrollLimitExpanded = 15
 -- The number of guild members listed, and how many on a line
 local guildLimit = 4
 local guildLimitExpanded = 20
 local guildPerLine = 4
--- The number of a creature's drops listed, items on the wishlist aside
-local creatureLimit = 3
-local creatureLimitExpanded = 15
+-- The number of completed quests named when a quest item is no longer needed
+local finishedLimit = 2
 
 -- What creature tooltips show: the notable drops, only those on the
 -- wishlist, or nothing
 Tooltip.CREATURE_MODES = { 'all', 'wishlist', 'off' }
+
+-- Whether the tooltip being built separates its sections with blank lines,
+-- and whether nothing has been added to it yet
+local layout = { spacing = true, first = true }
+
+-- Adds the blank line before a section. Without spacing, only the first
+-- section keeps it, to set ItemInfo's lines apart from the game's.
+local function AddSpace(tooltip)
+  if layout.spacing or layout.first then
+    tooltip:AddLine(' ')
+  end
+
+  layout.first = false
+end
+
+-- Returns how many lines of a list to show, and 'folded' when Shift would
+-- show more, 'unfolded' while it does, or 'fixed'
+local function GetLimit(key)
+  local limit, expanded = Config:GetLimit(key), Config:GetExpanded(key)
+
+  if expanded <= limit then
+    return limit, 'fixed'
+  elseif IsShiftKeyDown() then
+    return expanded, 'unfolded'
+  end
+
+  return limit, 'folded'
+end
+
+-- Adds how many of a list are left out, returns whether Shift would show
+-- them. A list cut down to its title already tells how many there are.
+local function AddRest(tooltip, rest, limit, state)
+  if rest <= 0 then
+    return false
+  end
+
+  if state == 'folded' then
+    if limit > 0 then
+      tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(rest) .. '|r')
+    end
+
+    return true
+  end
+
+  if limit > 0 then
+    tooltip:AddLine('  ' .. GRAY .. '+' .. rest .. '|r')
+  end
+
+  return false
+end
 
 local function FormatSkill(profession, skill)
   return string.format('%s (%d)', DB:GetProfessionName(profession), skill)
@@ -195,10 +241,10 @@ local STATUS_COLORS = {
   none = GRAY,
 }
 
--- Adds whether the player and their other characters on the realm know a
--- recipe or can learn it. 'Not one of your professions' is left out unless
--- 'withNone'.
-local function AddStatus(tooltip, spellId, indent, withNone)
+-- Adds whether the player and, 'withAlts', their other characters on the
+-- realm know a recipe or can learn it. 'Not one of your professions' is left
+-- out unless 'withNone'.
+local function AddStatus(tooltip, spellId, indent, withNone, withAlts)
   local Professions = ns.Professions
   local status, skill, required = Professions:GetStatus(spellId)
   if status == nil then
@@ -220,6 +266,10 @@ local function AddStatus(tooltip, spellId, indent, withNone)
 
   if text ~= nil then
     tooltip:AddLine(indent .. STATUS_COLORS[status] .. text .. '|r')
+  end
+
+  if not withAlts then
+    return
   end
 
   for _, alt in ipairs(Professions:GetAlts(spellId)) do
@@ -254,16 +304,26 @@ local function AddCreatedBy(tooltip, itemId)
       title = title .. GRAY .. ' x' .. made .. '|r'
     end
 
-    tooltip:AddLine(' ')
+    AddSpace(tooltip)
     tooltip:AddLine(title)
 
-    for index = 1, #reagents, 2 do
-      tooltip:AddLine('  ' .. reagents[index + 1] .. 'x ' .. DB:GetColoredName(reagents[index]), 1, 1, 1)
+    if Config:HasDetail('created', 'reagents') then
+      for index = 1, #reagents, 2 do
+        tooltip:AddLine('  ' .. reagents[index + 1] .. 'x ' .. DB:GetColoredName(reagents[index]), 1, 1, 1)
+      end
     end
 
-    AddRecipeSource(tooltip, spellId)
-    AddStatus(tooltip, spellId, '  ', false)
-    isFolded = AddGuildCrafters(tooltip, spellId, L['Made in your guild by']) or isFolded
+    if Config:HasDetail('created', 'source') then
+      AddRecipeSource(tooltip, spellId)
+    end
+
+    if Config:HasDetail('created', 'status') then
+      AddStatus(tooltip, spellId, '  ', false, true)
+    end
+
+    if Config:HasDetail('created', 'guild') then
+      isFolded = AddGuildCrafters(tooltip, spellId, L['Made in your guild by']) or isFolded
+    end
   end
 
   return isFolded
@@ -271,51 +331,41 @@ end
 
 -- Adds a list of NPCs under a title, those in the player's zone first, the
 -- nearest of them first. Returns whether some were hidden.
-local function AddNpcList(tooltip, title, npcs, prices, itemId)
+local function AddNpcList(tooltip, key, title, npcs, prices, itemId)
   local distances = SortByDistance(npcs)
-  local limit = IsShiftKeyDown() and npcLimitExpanded or npcLimit
+  local limit, state = GetLimit(key)
+  local hasZone, hasCoords = Config:HasDetail(key, 'zone'), Config:HasDetail(key, 'coords')
+  local hasRight = Config:HasDetail(key, prices and 'price' or 'rate')
 
-  tooltip:AddLine(' ')
+  AddSpace(tooltip)
   tooltip:AddLine(GOLD .. title .. ' (' .. #npcs .. ')|r')
 
   for index = 1, math.min(#npcs, limit) do
     local npcId = npcs[index]
     local name, zone, x, y = DB:GetNpc(npcId)
     local text = '  ' .. name
+    -- Coordinates only help in the zone the player is in
+    local coords = hasCoords and distances[npcId] < 1e6 and string.format('(%.0f, %.0f)', x, y) or nil
 
-    if zone ~= nil and zone ~= '' then
-      text = text .. GRAY .. ' - ' .. zone
-
-      -- Coordinates only help in the zone the player is in
-      if distances[npcId] < 1e6 then
-        text = text .. string.format(' (%.0f, %.0f)', x, y)
-      end
-
-      text = text .. '|r'
+    if zone ~= nil and zone ~= '' and hasZone then
+      text = text .. GRAY .. ' - ' .. zone .. (coords and ' ' .. coords or '') .. '|r'
+    elseif coords ~= nil then
+      text = text .. GRAY .. ' ' .. coords .. '|r'
     end
 
-    local price = prices and prices[npcId]
-    local rate = itemId and DB:GetDropRate(itemId, npcId)
+    local price = hasRight and prices and prices[npcId]
+    local rate = hasRight and itemId and DB:GetDropRate(itemId, npcId)
 
-    if price ~= nil then
+    if price then
       tooltip:AddDoubleLine(text, ns.FormatMoney(price), 1, 1, 1, 1, 1, 1)
-    elseif rate ~= nil then
+    elseif rate then
       tooltip:AddDoubleLine(text, DB:FormatDropRate(rate), 1, 1, 1, 1, 1, 1)
     else
       tooltip:AddLine(text, 1, 1, 1)
     end
   end
 
-  if #npcs > limit then
-    if limit == npcLimit then
-      tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(#npcs - limit) .. '|r')
-      return true
-    end
-
-    tooltip:AddLine('  ' .. GRAY .. '+' .. (#npcs - limit) .. '|r')
-  end
-
-  return false
+  return AddRest(tooltip, #npcs - math.min(#npcs, limit), limit, state)
 end
 
 -- Adds the vendors that sell an item, returns whether some were hidden
@@ -327,7 +377,7 @@ local function AddSoldBy(tooltip, itemId)
   end
 
   local _, prices = DB:GetVendors(itemId)
-  return AddNpcList(tooltip, L['Sold by'], vendors, prices)
+  return AddNpcList(tooltip, 'soldBy', L['Sold by'], vendors, prices or {})
 end
 
 -- Adds the creatures that drop an item, returns whether some were hidden
@@ -340,13 +390,13 @@ local function AddDroppedBy(tooltip, itemId)
 
   -- Those dropped by many creatures only get a summary
   if #drops == 0 then
-    tooltip:AddLine(' ')
+    AddSpace(tooltip)
     tooltip:AddLine(GOLD .. L['Dropped by'] .. ':|r ' .. GRAY ..
                       L['World drop, from %d different creatures']:format(total) .. '|r')
     return false
   end
 
-  return AddNpcList(tooltip, L['Dropped by'], drops, nil, itemId)
+  return AddNpcList(tooltip, 'droppedBy', L['Dropped by'], drops, nil, itemId)
 end
 
 -- Adds the quests that reward an item, returns whether some were hidden
@@ -357,26 +407,23 @@ local function AddQuestRewards(tooltip, itemId)
     return false
   end
 
-  local limit = IsShiftKeyDown() and questLimitExpanded or questLimit
+  local limit, state = GetLimit('questReward')
+  local hasZone = Config:HasDetail('questReward', 'zone')
 
-  tooltip:AddLine(' ')
+  AddSpace(tooltip)
   tooltip:AddLine(GOLD .. L['Quest reward'] .. ' (' .. #quests .. ')|r')
 
   for index = 1, math.min(#quests, limit) do
     local _, _, _, _, zone = DB:GetQuest(quests[index])
-    tooltip:AddDoubleLine('  ' .. DB:GetColoredQuestName(quests[index]), zone or '', 1, 1, 1, 0.6, 0.6, 0.6)
-  end
 
-  if #quests > limit then
-    if limit == questLimit then
-      tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(#quests - limit) .. '|r')
-      return true
+    if hasZone then
+      tooltip:AddDoubleLine('  ' .. DB:GetColoredQuestName(quests[index]), zone or '', 1, 1, 1, 0.6, 0.6, 0.6)
+    else
+      tooltip:AddLine('  ' .. DB:GetColoredQuestName(quests[index]), 1, 1, 1)
     end
-
-    tooltip:AddLine('  ' .. GRAY .. '+' .. (#quests - limit) .. '|r')
   end
 
-  return false
+  return AddRest(tooltip, #quests - math.min(#quests, limit), limit, state)
 end
 
 -- Adds the quests that ask for an item, those in the quest log first,
@@ -388,9 +435,10 @@ local function AddQuestObjectives(tooltip, itemId)
     return false
   end
 
-  local limit = IsShiftKeyDown() and questLimitExpanded or questLimit
+  local limit, state = GetLimit('questNeeded')
+  local hasZone = Config:HasDetail('questNeeded', 'zone')
 
-  tooltip:AddLine(' ')
+  AddSpace(tooltip)
   tooltip:AddLine(GOLD .. L['Needed for a quest'] .. ' (' .. #quests .. ')|r')
 
   for index = 1, math.min(#quests, limit) do
@@ -404,23 +452,15 @@ local function AddQuestObjectives(tooltip, itemId)
       right = L['Completed']
     end
 
-    tooltip:AddDoubleLine('  ' .. DB:GetColoredQuestName(questId), right, 1, 1, 1, 0.6, 0.6, 0.6)
-  end
-
-  if #quests > limit then
-    if limit == questLimit then
-      tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(#quests - limit) .. '|r')
-      return true
+    if hasZone then
+      tooltip:AddDoubleLine('  ' .. DB:GetColoredQuestName(questId), right, 1, 1, 1, 0.6, 0.6, 0.6)
+    else
+      tooltip:AddLine('  ' .. DB:GetColoredQuestName(questId), 1, 1, 1)
     end
-
-    tooltip:AddLine('  ' .. GRAY .. '+' .. (#quests - limit) .. '|r')
   end
 
-  return false
+  return AddRest(tooltip, #quests - math.min(#quests, limit), limit, state)
 end
-
--- The number of completed quests named when a quest item is no longer needed
-local finishedLimit = 2
 
 -- Returns a quest's name, from ItemInfo's data or the game's
 local function GetQuestName(questId)
@@ -436,14 +476,17 @@ end
 
 -- Adds that a quest item is no longer needed, and the quests completed
 local function AddFinished(tooltip, itemId)
-  if Tooltip.options.questItems == false then
-    return
-  end
-
   local quests = ns.QuestItems:GetFinished(itemId)
 
   if quests == nil then
-    return
+    return false
+  end
+
+  AddSpace(tooltip)
+  tooltip:AddLine(GREEN .. L['No longer needed for quests'] .. '|r')
+
+  if not Config:HasDetail('finished', 'names') then
+    return false
   end
 
   local names = {}
@@ -456,12 +499,9 @@ local function AddFinished(tooltip, itemId)
     end
   end
 
-  tooltip:AddLine(' ')
-  tooltip:AddLine(GREEN .. L['No longer needed for quests'] .. '|r')
-
   if #names == 0 then
     tooltip:AddLine('  ' .. GRAY .. L['Every quest that uses it is completed.'] .. '|r', 1, 1, 1)
-    return
+    return false
   end
 
   local text = table.concat(names, ', ')
@@ -471,6 +511,7 @@ local function AddFinished(tooltip, itemId)
   end
 
   tooltip:AddLine('  ' .. GRAY .. L['Completed: %s']:format(text) .. '|r', 1, 1, 1)
+  return false
 end
 
 -- Adds the recipes an item is a reagent of, returns whether some were hidden
@@ -481,28 +522,29 @@ local function AddUsedIn(tooltip, itemId)
     return false
   end
 
-  local limit = IsShiftKeyDown() and usedInLimitExpanded or usedInLimit
+  local limit, state = GetLimit('usedIn')
+  local hasSkill = Config:HasDetail('usedIn', 'skill')
+  local title = GOLD .. L['Used in'] .. ' (' .. #usedIn .. ')|r'
 
-  tooltip:AddLine(' ')
-  tooltip:AddLine(GOLD .. L['Used in'] .. ' (' .. #usedIn .. ')|r ' .. DB:GetProfessionIcons(usedIn))
+  if Config:HasDetail('usedIn', 'icons') then
+    title = title .. ' ' .. DB:GetProfessionIcons(usedIn)
+  end
+
+  AddSpace(tooltip)
+  tooltip:AddLine(title)
 
   for index = 1, math.min(#usedIn, limit) do
-    local profession, skill = DB:GetSpell(usedIn[index])
+    local name = '  ' .. DB:GetColoredName(DB:GetSpellRef(usedIn[index]))
 
-    tooltip:AddDoubleLine('  ' .. DB:GetColoredName(DB:GetSpellRef(usedIn[index])),
-                          FormatSkill(profession, skill), 1, 1, 1, 0.6, 0.6, 0.6)
-  end
-
-  if #usedIn > limit then
-    if limit == usedInLimit then
-      tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(#usedIn - limit) .. '|r')
-      return true
+    if hasSkill then
+      local profession, skill = DB:GetSpell(usedIn[index])
+      tooltip:AddDoubleLine(name, FormatSkill(profession, skill), 1, 1, 1, 0.6, 0.6, 0.6)
+    else
+      tooltip:AddLine(name, 1, 1, 1)
     end
-
-    tooltip:AddLine('  ' .. GRAY .. '+' .. (#usedIn - limit) .. '|r')
   end
 
-  return false
+  return AddRest(tooltip, #usedIn - math.min(#usedIn, limit), limit, state)
 end
 
 -- Adds a list of scrolls under a title, returns whether some were hidden
@@ -511,9 +553,9 @@ local function AddScrollList(tooltip, title, scrolls)
     return false
   end
 
-  local limit = IsShiftKeyDown() and scrollLimitExpanded or scrollLimit
+  local limit, state = GetLimit('deciphered')
 
-  tooltip:AddLine(' ')
+  AddSpace(tooltip)
   tooltip:AddLine(GOLD .. title .. ' (' .. #scrolls .. ')|r')
 
   for index = 1, math.min(#scrolls, limit) do
@@ -523,12 +565,7 @@ local function AddScrollList(tooltip, title, scrolls)
     tooltip:AddLine('  ' .. iconText .. DB:GetColoredName(scrolls[index]), 1, 1, 1)
   end
 
-  if #scrolls > limit then
-    tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(#scrolls - limit) .. '|r')
-    return true
-  end
-
-  return false
+  return AddRest(tooltip, #scrolls - math.min(#scrolls, limit), limit, state)
 end
 
 -- Adds what a mage may decipher an item into, or from, returns whether some
@@ -537,7 +574,6 @@ local function AddDeciphered(tooltip, itemId)
   local isFolded = AddScrollList(tooltip, L['May be deciphered into one of'], DB:GetDecipheredInto(itemId))
   return AddScrollList(tooltip, L['May be deciphered from'], DB:GetDecipheredFrom(itemId)) or isFolded
 end
-
 
 -- Adds whether the player and their other characters know the recipe an
 -- item teaches, or can learn it, and who knows it in the guild. Returns
@@ -548,8 +584,12 @@ local function AddRecipeStatus(tooltip, itemId)
     return false
   end
 
-  tooltip:AddLine(' ')
-  AddStatus(tooltip, spellId, '', true)
+  AddSpace(tooltip)
+  AddStatus(tooltip, spellId, '', true, Config:HasDetail('recipe', 'alts'))
+
+  if not Config:HasDetail('recipe', 'guild') then
+    return false
+  end
 
   return AddGuildCrafters(tooltip, spellId, L['Known in your guild by'])
 end
@@ -561,10 +601,10 @@ local function AddWishlist(tooltip, itemId)
   local needs, have = Wishlist:GetNeeds(itemId)
 
   if not isWanted and needs == nil then
-    return
+    return false
   end
 
-  tooltip:AddLine(' ')
+  AddSpace(tooltip)
 
   if isWanted then
     tooltip:AddLine(Wishlist.STAR .. ' ' .. GOLD .. L['On your wishlist'] .. '|r')
@@ -574,6 +614,8 @@ local function AddWishlist(tooltip, itemId)
     tooltip:AddLine(Wishlist.STAR .. ' ' .. L['Wanted for %s: %s']:format(
                       DB:GetColoredName(need.itemId), Wishlist:FormatProgress(have, need.count)), 1, 1, 1)
   end
+
+  return false
 end
 
 -- Returns whether ItemInfo adds anything to the tooltip of an item
@@ -585,39 +627,109 @@ local function HasInfo(itemId)
     or DB:GetDecipheredInto(itemId) ~= nil or DB:GetDecipheredFrom(itemId) ~= nil
 end
 
+-- Adds the click that opens the item in the window, and that Shift shows
+-- the sections kept for it
+local function AddHints(tooltip, itemId, hasMore)
+  local hint = Config:HasDetail('hint', 'click') and ns.Lookup:GetHint() or nil
+  hint = hint ~= nil and HasInfo(itemId) and hint or nil
+  hasMore = hasMore and Config:HasDetail('hint', 'shift')
+
+  if hint == nil and not hasMore then
+    return false
+  end
+
+  AddSpace(tooltip)
+
+  if hasMore then
+    tooltip:AddLine(GRAY .. L['Hold Shift for more'] .. '|r')
+  end
+
+  if hint ~= nil then
+    tooltip:AddLine(GRAY .. hint .. '|r')
+  end
+
+  return false
+end
+
+-- The sections of item tooltips by their keys in TooltipConfig. Each adds
+-- its lines and returns whether Shift would show more of them.
+local SECTIONS = {
+  finished = AddFinished,
+  recipe = AddRecipeStatus,
+  created = AddCreatedBy,
+  questNeeded = AddQuestObjectives,
+  deciphered = AddDeciphered,
+  usedIn = AddUsedIn,
+  questReward = AddQuestRewards,
+  soldBy = AddSoldBy,
+  droppedBy = AddDroppedBy,
+  wishlist = AddWishlist,
+}
+
+-- Stands in for a tooltip, to tell whether a section would add anything
+local counter = { lines = 0 }
+
+function counter:AddLine()
+  self.lines = self.lines + 1
+end
+
+counter.AddDoubleLine = counter.AddLine
+
+local function HasLines(add, itemId)
+  local first = layout.first
+  counter.lines = 0
+  add(counter, itemId)
+  layout.first = first
+  return counter.lines > 0
+end
+
 ------------------------------------------
 -- Hooks
 ------------------------------------------
 
+-- Adds every section to the tooltip of an item, in the configured order.
+-- 'GameTooltip' remembers whether Shift would unfold some of it.
 function Tooltip:_OnItem(tooltip, itemId)
-  self.folded = nil
+  if tooltip ~= self.preview then
+    self.folded = nil
+  end
 
   if not self.options.enabled or itemId == nil or ns.IsSecret(itemId) then
     return
   end
 
-  AddFinished(tooltip, itemId)
+  local isShiftDown = IsShiftKeyDown()
+  local order = Config:GetOrder()
+  local shown, isFolded, hasMore = {}, false, false
 
-  local isFolded = AddRecipeStatus(tooltip, itemId)
-  isFolded = AddCreatedBy(tooltip, itemId) or isFolded
-  isFolded = AddQuestObjectives(tooltip, itemId) or isFolded
-  isFolded = AddDeciphered(tooltip, itemId) or isFolded
-  isFolded = AddUsedIn(tooltip, itemId) or isFolded
-  isFolded = AddQuestRewards(tooltip, itemId) or isFolded
-  isFolded = AddSoldBy(tooltip, itemId) or isFolded
-  isFolded = AddDroppedBy(tooltip, itemId) or isFolded
+  layout.spacing, layout.first = Config:HasSpacing(), true
 
-  AddWishlist(tooltip, itemId)
+  -- The sections kept for Shift are only looked at, for the hint that tells
+  -- about them
+  for _, key in ipairs(order) do
+    local show = Config:GetShow(key)
 
-  -- The click that opens the item in the window, under what was added
-  local hint = ns.Lookup:GetHint()
-  if hint ~= nil and HasInfo(itemId) then
-    tooltip:AddLine(' ')
-    tooltip:AddLine(GRAY .. hint .. '|r')
+    if show == 'always' or show == 'shift' and isShiftDown then
+      shown[key] = true
+    elseif show == 'shift' and SECTIONS[key] ~= nil and HasLines(SECTIONS[key], itemId) then
+      hasMore = true
+    end
   end
 
-  if isFolded and tooltip == GameTooltip then
+  for _, key in ipairs(order) do
+    if shown[key] and key == 'hint' then
+      AddHints(tooltip, itemId, hasMore)
+    elseif shown[key] then
+      isFolded = SECTIONS[key](tooltip, itemId) or isFolded
+    end
+  end
+
+  if (isFolded or hasMore) and tooltip == GameTooltip then
     self.folded = { owner = tooltip:GetOwner(), itemId = itemId }
+  end
+
+  if tooltip == GameTooltip and HasInfo(itemId) then
+    self.lastItem = itemId
   end
 end
 
@@ -635,7 +747,8 @@ function Tooltip:_OnUnit(tooltip, npcId)
   end
 
   local Wishlist = ns.Wishlist
-  local limit = IsShiftKeyDown() and creatureLimitExpanded or creatureLimit
+  local limit, state = GetLimit('creature')
+  local hasRate = Config:HasDetail('creature', 'rate')
   local shown, others = {}, 0
 
   -- Items on the wishlist are always listed, on top of the limit
@@ -648,7 +761,7 @@ function Tooltip:_OnUnit(tooltip, npcId)
     end
   end
 
-  if #shown == 0 then
+  if #shown == 0 and (mode ~= 'all' or limit > 0) then
     return false
   end
 
@@ -660,9 +773,9 @@ function Tooltip:_OnUnit(tooltip, npcId)
     local _, _, _, _, icon = ns.GetItemInfoInstant(itemId)
     local iconText = icon and string.format('|T%s:0|t ', icon) or ''
 
-    local rate = DB:GetDropRate(itemId, npcId)
+    local rate = hasRate and DB:GetDropRate(itemId, npcId)
 
-    if rate ~= nil then
+    if rate then
       tooltip:AddDoubleLine('  ' .. prefix .. iconText .. DB:GetColoredName(itemId),
                             DB:FormatDropRate(rate), 1, 1, 1, 1, 1, 1)
     else
@@ -674,20 +787,14 @@ function Tooltip:_OnUnit(tooltip, npcId)
     return false
   end
 
-  local hidden = #notable - #shown
-
-  if hidden > 0 and limit == creatureLimit then
-    tooltip:AddLine('  ' .. GRAY .. L['Hold Shift for %d more']:format(hidden) .. '|r')
-  elseif hidden > 0 then
-    tooltip:AddLine('  ' .. GRAY .. '+' .. hidden .. '|r')
-  end
+  local isFolded = AddRest(tooltip, #notable - #shown, limit, state)
 
   local key = _G.GetBindingKey and GetBindingKey('ITEMINFO_LOOKUP')
   if key ~= nil and total > #shown then
     tooltip:AddLine('  ' .. GRAY .. L['%s: every drop in ItemInfo']:format(key) .. '|r')
   end
 
-  return hidden > 0 and limit == creatureLimit
+  return isFolded
 end
 
 -- Returns the creature ID of the unit a tooltip shows
@@ -752,9 +859,10 @@ function Tooltip:Init(saved)
   saved.tooltip = saved.tooltip or { enabled = true }
   self.options = saved.tooltip
   self.options.creature = self.options.creature or 'all'
+  Config:Init(self.options)
 
   local function OnItem(tooltip, data)
-    if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip then
+    if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip and tooltip ~= self.preview then
       return
     end
 
@@ -824,8 +932,9 @@ end
 -- Turns on or off telling when a quest item is no longer needed, returns
 -- whether it's on
 function Tooltip:ToggleQuestItems()
-  self.options.questItems = self.options.questItems == false
-  return self.options.questItems
+  local isOn = Config:GetShow('finished') == 'off'
+  Config:SetShow('finished', isOn and 'always' or 'off')
+  return isOn
 end
 
 -- Sets what creature tooltips show, returns false for an unknown mode

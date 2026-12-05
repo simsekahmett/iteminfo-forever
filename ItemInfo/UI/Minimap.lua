@@ -32,14 +32,19 @@ function MinimapButton:Init(saved)
   border:SetSize(53, 53)
   border:SetPoint('TOPLEFT')
 
-  button:SetScript('OnClick', function()
-    ns.UI:Toggle()
+  button:SetScript('OnClick', function(_, mouseButton)
+    if mouseButton == 'RightButton' then
+      ns.TooltipSettings:Toggle()
+    else
+      ns.UI:Toggle()
+    end
   end)
 
   button:SetScript('OnEnter', function()
     GameTooltip:SetOwner(button, 'ANCHOR_LEFT')
     GameTooltip:SetText(ADDON)
     GameTooltip:AddLine(L['Click to open, drag to move.'], 1, 1, 1)
+    GameTooltip:AddLine(L['Right-click for tooltip settings.'], 1, 1, 1)
     GameTooltip:Show()
   end)
   button:SetScript('OnLeave', function()

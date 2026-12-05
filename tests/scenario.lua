@@ -155,6 +155,140 @@ assert(tip('Filler (nothing to add)', 100001) == 0)
 SlashCmdList.ITEMINFO('tooltip'); assert(#ShowItemTooltip(5764) == 0, 'tooltips off')
 SlashCmdList.ITEMINFO('tooltip'); assert(#ShowItemTooltip(5764) > 5, 'tooltips on')
 
+-- Tooltip settings: the order, visibility, lines and details of sections,
+-- saved only as they differ from the defaults
+do
+  local Config, L = ns.TooltipConfig, ns.L
+  local function at(lines, text)
+    for index, line in ipairs(lines) do if line:find(text, 1, true) then return index end end
+  end
+  local function count(lines, text)
+    local n = 0
+    for _, line in ipairs(lines) do if line == text then n = n + 1 end end
+    return n
+  end
+  local before = table.concat(ShowItemTooltip(4305), '\n')
+  assert(Config:GetPreset() == 'default' and next(ItemInfoDB.tooltip.sections) == nil
+           and ItemInfoDB.tooltip.order == nil, 'the defaults are saved as nothing')
+
+  -- Moving a section
+  local lines = ShowItemTooltip(4305)
+  assert(at(lines, L['Used in']) < at(lines, L['Dropped by']), 'default order')
+  for _ = 1, 3 do Config:Move('droppedBy', -1) end
+  lines = ShowItemTooltip(4305)
+  assert(at(lines, L['Dropped by']) < at(lines, L['Used in']) and ItemInfoDB.tooltip.order ~= nil, 'moved up')
+  assert(not Config:Move(Config:GetOrder()[1], -1), 'the first cannot move up')
+  for _ = 1, 3 do Config:Move('droppedBy', 1) end
+  assert(ItemInfoDB.tooltip.order == nil and Config:GetPreset() == 'default', 'moved back is the default')
+
+  -- An order saved by an earlier version gains the sections added since,
+  -- and loses those that are gone
+  ItemInfoDB.tooltip.order = { 'soldBy', 'usedIn', 'gone' }
+  Config:Init(ItemInfoDB.tooltip)
+  local order = Config:GetOrder()
+  assert(#order == #Config.SECTIONS, 'every section once: ' .. table.concat(order, ' '))
+  local position = {}
+  for index, key in ipairs(order) do position[key] = index end
+  assert(position.soldBy < position.usedIn and position.gone == nil, 'saved order kept')
+  assert(position.droppedBy == position.soldBy + 1, 'a new section follows the one before it by default')
+  Config:ApplyPreset('default')
+
+  -- Shown only with Shift: a hint tells about it, and Shift unfolds it
+  Config:SetShow('usedIn', 'shift')
+  lines = ShowItemTooltip(4305)
+  assert(at(lines, L['Used in']) == nil and at(lines, L['Hold Shift for more']), 'kept for Shift')
+  assert(ns.Tooltip.folded ~= nil, 'Shift refreshes it')
+  SHIFT = true; lines = ShowItemTooltip(4305); SHIFT = false
+  assert(at(lines, L['Used in']) and not at(lines, L['Hold Shift for more']), 'shown with Shift')
+  Config:SetShow('usedIn', 'off')
+  lines = ShowItemTooltip(4305)
+  assert(at(lines, L['Used in']) == nil and not at(lines, L['Hold Shift for more']), 'off')
+  SHIFT = true; assert(at(ShowItemTooltip(4305), L['Used in']) == nil, 'off with Shift too'); SHIFT = false
+  assert(not Config:SetShow('usedIn', 'sometimes'), 'unknown visibility')
+  Config:SetShow('usedIn', 'always')
+  assert(ItemInfoDB.tooltip.sections.usedIn == nil, 'always is the default')
+
+  -- Lines: fewer, none but the title, and clamped
+  Config:SetLimit('usedIn', 2)
+  lines = ShowItemTooltip(4305)
+  local header = at(lines, L['Used in'])
+  assert(lines[header + 3]:find(L['Hold Shift for %d more']:format(103), 1, true), 'two lines: ' .. lines[header + 3])
+  Config:SetLimit('usedIn', 0)
+  lines = ShowItemTooltip(4305)
+  header = at(lines, L['Used in'])
+  assert(lines[header]:find('(105)', 1, true) and not at(lines, L['Hold Shift for %d more']:format(105)), 'title alone')
+  assert(ns.Tooltip.folded ~= nil, 'Shift still unfolds a title alone')
+  SHIFT = true; lines = ShowItemTooltip(4305); SHIFT = false
+  assert(lines[at(lines, L['Used in']) + 41]:find('+65', 1, true), 'unfolded to forty')
+  Config:SetLimit('usedIn', 99); assert(Config:GetLimit('usedIn') == Config.MAX_LIMIT, 'clamped')
+  Config:SetLimit('usedIn', -3); assert(Config:GetLimit('usedIn') == 0, 'clamped to none')
+  -- Shift showing no more than without it folds nothing
+  Config:SetLimit('usedIn', 5); Config:SetExpanded('usedIn', 3)
+  lines = ShowItemTooltip(4305)
+  assert(lines[at(lines, L['Used in']) + 6]:find('+100', 1, true) and ns.Tooltip.folded == nil, 'fixed')
+  Config:SetExpanded('usedIn', 40)
+  assert(ItemInfoDB.tooltip.sections.usedIn == nil, 'back to the defaults')
+
+  -- Details
+  Config:SetDetail('usedIn', 'skill', false); Config:SetDetail('usedIn', 'icons', false)
+  Config:SetDetail('created', 'reagents', false)
+  lines = ShowItemTooltip(4305)
+  header = at(lines, L['Used in'])
+  assert(not lines[header]:find('|T', 1, true) and not lines[header + 1]:find('   [', 1, true), 'no skill, no icons: ' .. lines[header] .. ' ~ ' .. lines[header + 1])
+  assert(not at(lines, '4x '), 'no reagents')
+  Config:SetDetail('usedIn', 'skill', true); Config:SetDetail('usedIn', 'icons', true)
+  Config:SetDetail('created', 'reagents', true)
+  assert(next(ItemInfoDB.tooltip.sections) == nil, 'details back to the defaults')
+
+  -- Without spacing, only the first section is set apart
+  assert(count(ShowItemTooltip(4305), ' ') > 2)
+  Config:SetSpacing(false); assert(count(ShowItemTooltip(4305), ' ') == 1, 'one blank line')
+  Config:SetSpacing(true); assert(ItemInfoDB.tooltip.spacing == nil)
+
+  -- Presets
+  assert(Config:ApplyPreset('compact') and Config:GetPreset() == 'compact')
+  lines = ShowItemTooltip(4305)
+  assert(at(lines, L['Dropped by']) < at(lines, L['Used in']) and count(lines, ' ') == 1, 'compact')
+  Config:SetLimit('usedIn', 3); assert(Config:GetPreset() == nil, 'changed, no preset')
+  Config:ApplyPreset('minimal')
+  lines = ShowItemTooltip(4305)
+  assert(not at(lines, L['Used in']) and at(lines, L['Hold Shift for more']), 'minimal')
+  assert(not at(lines, 'Alt-click'), 'no click hint')
+  assert(not Config:ApplyPreset('nonsense'))
+  Config:ApplyPreset('default')
+  assert(table.concat(ShowItemTooltip(4305), '\n') == before, 'the default preset is as before')
+
+  -- The switch of earlier versions for finished quest items is carried over
+  ItemInfoDB.tooltip.questItems = false
+  Config:Init(ItemInfoDB.tooltip)
+  assert(Config:GetShow('finished') == 'off' and ItemInfoDB.tooltip.questItems == nil, 'questitems carried over')
+  assert(ns.Tooltip:ToggleQuestItems() and Config:GetShow('finished') == 'always')
+
+  -- The window
+  local Settings = ns.TooltipSettings
+  SlashCmdList.ITEMINFO('settings')
+  assert(Settings.frame:IsShown() and Settings.rows.usedIn and Settings.rows.creature, 'opened')
+  Settings.rows.usedIn.show.scripts.OnClick()
+  assert(Config:GetShow('usedIn') == 'shift' and Settings.rows.usedIn.show:GetText() == L['With Shift'], 'cycled')
+  Settings.rows.usedIn.limit.scripts.OnMouseWheel(Settings.rows.usedIn.limit, -1)
+  assert(Config:GetLimit('usedIn') == 4 and Settings.rows.usedIn.limit.text:GetText() == '4', 'stepped')
+  Settings:Select('soldBy')
+  assert(Settings.detailChecks[2].detail == 'coords' and Settings.detailChecks[4]:IsShown() == false, 'details')
+  Settings.detailChecks[2].scripts.OnClick()
+  assert(not Config:HasDetail('soldBy', 'coords'), 'detail unchecked')
+  Settings.rows.droppedBy.up.scripts.OnClick()
+  assert(Config:GetOrder()[8] == 'droppedBy', 'moved from the window')
+  Settings.presetButtons.default.scripts.OnClick()
+  assert(Config:GetPreset() == 'default' and Settings.rows.usedIn.show:GetText() == L['Always'], 'preset')
+  for _ = 1, 3 do Settings.rows.creature.show.scripts.OnClick() end
+  assert(ns.Tooltip:GetCreatureMode() == 'all', 'creature modes cycled round')
+  local first = Settings:GetPreviewItem()
+  Settings:StepPreview(1); assert(Settings:GetPreviewItem() ~= first)
+  Settings:StepPreview(-1); assert(Settings:GetPreviewItem() == first, 'preview items')
+  SlashCmdList.ITEMINFO('settings'); assert(not Settings.frame:IsShown(), 'closed')
+  assert(table.concat(ShowItemTooltip(4305), '\n') == before, 'all back as before')
+end
+
 -- A login with a complete database reports its state instead of scanning
 ns.Scanner.db.build = ns.Scanner.build
 local chatCount = #CHATLOG
@@ -395,6 +529,18 @@ assert(UI.selected == 19382, 'a click shows the item')
 SlashCmdList.ITEMINFO('Linen Bag')
 ALT, CTRL = true, true; UI.results.rows[1].scripts.OnClick(UI.results.rows[1]); ALT, CTRL = false, false
 assert(Compare:Has(UI.resultRefs[1]) and Compare:GetCount() == 4, 'added from the results')
+
+-- A ctrl-click tries an item on: the selected one, a column of the
+-- comparison, but not what can't be worn, which the click then opens
+DRESSED = {}
+UI:ShowItem(19382)
+CTRL = true; UI.details.rows[1].scripts.OnClick(UI.details.rows[1]); CTRL = false
+assert(DRESSED[1] == 19382 and UI.selected == 19382, 'the selected item tried on')
+CTRL = true; CompareFrame.headers[1].scripts.OnClick(CompareFrame.headers[1], 'LeftButton'); CTRL = false
+assert(#DRESSED == 2 and DRESSED[2] == CompareFrame.headers[1].itemId, 'a compared item tried on')
+UI:ShowItem(4305)
+CTRL = true; UI.details.rows[1].scripts.OnClick(UI.details.rows[1]); CTRL = false
+assert(#DRESSED == 2, 'cloth is not tried on')
 
 -- Taking them out, down to none, closes the window
 CompareFrame.headers[1].remove.scripts.OnClick(CompareFrame.headers[1].remove)

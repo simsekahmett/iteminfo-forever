@@ -127,6 +127,24 @@ function ns.FormatMoney(copper)
   return string.format('%dg %ds %dc', gold, silver, copper % 100)
 end
 
+-- Shows an item in the dressing room on a Ctrl-click, as the game does, and
+-- returns whether it did. What can't be worn is left to the click.
+function ns.DressUpOnClick(itemId)
+  if itemId == nil or itemId <= 0 or not IsModifiedClick('DRESSUP') then
+    return false
+  end
+
+  local _, link = ns.GetItemInfo(itemId)
+  local DressUp = _G.DressUpItemLink or _G.DressUpLink
+
+  if link == nil or DressUp == nil then
+    return false
+  end
+
+  local success, isShown = pcall(DressUp, link)
+  return success and isShown == true
+end
+
 -- Returns the color code of an item quality
 function ns.QualityColor(quality)
   local color = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[quality or 1]

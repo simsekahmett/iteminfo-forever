@@ -245,6 +245,11 @@ function CompareFrame:_CreateHeader()
       return
     end
 
+    -- A ctrl-click tries the item on, as elsewhere in the game
+    if ns.DressUpOnClick(itemId) then
+      return
+    end
+
     -- A shift-click links the item in the chat, as elsewhere in the game
     if IsModifiedClick('CHATLINK') then
       local _, link = ns.GetItemInfo(itemId)

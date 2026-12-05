@@ -31,6 +31,8 @@ local function OnSlashCommand(message)
     StartScan(true)
   elseif command == 'minimap' then
     ns.MinimapButton:Toggle()
+  elseif command == 'settings' or command == 'options' or command == 'config' then
+    ns.TooltipSettings:Toggle()
   elseif command == 'tooltip' then
     ns.Print(ns.Tooltip:Toggle() and L['Item tooltips: on'] or L['Item tooltips: off'])
   elseif command == 'questitems' then
@@ -101,6 +103,7 @@ local function OnSlashCommand(message)
     ns.Print('/iteminfo update - ' .. L['look for new items'])
     ns.Print('/iteminfo rebuild - ' .. L['rebuild the item database'])
     ns.Print('/iteminfo minimap - ' .. L['show or hide the minimap button'])
+    ns.Print('/iteminfo settings - ' .. L['choose what item tooltips show, and how much'])
     ns.Print('/iteminfo tooltip - ' .. L['show or hide crafting info in item tooltips'])
     ns.Print('/iteminfo questitems - ' .. L['tell in item tooltips when a quest item is no longer needed'])
     ns.Print('/iteminfo click ' .. table.concat(ns.Lookup.MODIFIERS, '|') .. ' - ' ..
@@ -144,6 +147,7 @@ ns.On('PLAYER_LOGIN', function()
   ns.Guild:Init(saved)
   ns.Wishlist:Init(_G.ItemInfoCharDB)
   ns.Tooltip:Init(saved)
+  ns.TooltipSettings:Init()
   ns.Lookup:Init(saved)
   ns.Version:Init()
   ns.MinimapButton:Init(saved)

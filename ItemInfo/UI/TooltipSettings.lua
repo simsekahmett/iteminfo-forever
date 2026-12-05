@@ -1,0 +1,588 @@
+local _, ns = ...
+
+-- The window that sets what item and creature tooltips show: a row for each
+-- section, in the order they show, with its visibility and how many lines it
+-- lists, then the details of the section picked. A tooltip beside the window
+-- shows the result as it changes, on the last item looked at or on samples.
+
+local L = ns.L
+local Config = ns.TooltipConfig
+
+local TooltipSettings = {}
+ns.TooltipSettings = TooltipSettings
+
+local WIDTH, PADDING, ROW_HEIGHT = 480, 14, 22
+local LABEL_X, SHOW_X, LIMIT_X, EXPANDED_X = 52, 230, 330, 404
+
+local GOLD = '|cffffd100'
+local GRAY = '|cff909090'
+
+local SHOW_TEXTS = { always = 'Always', shift = 'With Shift', off = 'Off' }
+local SHOW_COLORS = { always = '|cffffffff', shift = '|cffffd100', off = GRAY }
+
+-- Items worth a look in the preview, when none was looked at yet: cloth,
+-- leather, a bar, a crafted reagent and a gem
+local SAMPLES = { 2589, 2318, 2840, 4305, 818 }
+
+local function SetTooltip(frame, title, text)
+  frame:SetScript('OnEnter', function()
+    GameTooltip:SetOwner(frame, 'ANCHOR_RIGHT')
+    GameTooltip:SetText(title)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+end
+
+local function CreateArrow(parent, texture, onClick)
+  local button = CreateFrame('Button', nil, parent)
+  button:SetSize(16, 16)
+  button:SetNormalTexture('Interface\\Buttons\\Arrow-' .. texture .. '-Up')
+  button:SetPushedTexture('Interface\\Buttons\\Arrow-' .. texture .. '-Down')
+  button:SetDisabledTexture('Interface\\Buttons\\Arrow-' .. texture .. '-Disabled')
+  button:SetScript('OnClick', onClick)
+  return button
+end
+
+-- A number between a minus and a plus button, also changed by the wheel
+local function CreateStepper(parent, onStep)
+  local stepper = CreateFrame('Frame', nil, parent)
+  stepper:SetSize(66, ROW_HEIGHT)
+  stepper:EnableMouseWheel(true)
+  stepper:SetScript('OnMouseWheel', function(_, delta)
+    onStep(delta)
+  end)
+
+  local minus = CreateFrame('Button', nil, stepper, 'UIPanelButtonTemplate')
+  minus:SetSize(20, 18)
+  minus:SetPoint('LEFT')
+  minus:SetText('-')
+  minus:SetScript('OnClick', function()
+    onStep(-1)
+  end)
+
+  local plus = CreateFrame('Button', nil, stepper, 'UIPanelButtonTemplate')
+  plus:SetSize(20, 18)
+  plus:SetPoint('RIGHT')
+  plus:SetText('+')
+  plus:SetScript('OnClick', function()
+    onStep(1)
+  end)
+
+  local text = stepper:CreateFontString(nil, 'ARTWORK', 'GameFontHighlight')
+  text:SetPoint('CENTER')
+  stepper.text = text
+
+  return stepper
+end
+
+local function CreateCheck(parent, label, onClick)
+  local check = CreateFrame('CheckButton', nil, parent, 'UICheckButtonTemplate')
+  check:SetSize(22, 22)
+  check.label = check:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  check.label:SetPoint('LEFT', check, 'RIGHT', 1, 0)
+  check.label:SetText(label)
+  check:SetScript('OnClick', function()
+    onClick(check:GetChecked() and true or false)
+  end)
+  return check
+end
+
+------------------------------------------
+-- Rows
+------------------------------------------
+
+-- Creates the row of a section: its place, name, visibility and lines
+function TooltipSettings:_CreateRow(section, top)
+  local frame = self.frame
+  local key = section.key
+  local row = { key = key }
+
+  if key ~= 'creature' then
+    row.up = CreateArrow(frame, 'Up', function()
+      Config:Move(key, -1)
+    end)
+    row.up:SetPoint('TOPLEFT', PADDING, top - 3)
+
+    row.down = CreateArrow(frame, 'Down', function()
+      Config:Move(key, 1)
+    end)
+    row.down:SetPoint('LEFT', row.up, 'RIGHT', 2, 0)
+  end
+
+  -- A click on the name shows the details of the section below
+  local name = CreateFrame('Button', nil, frame)
+  name:SetSize(SHOW_X - LABEL_X - 6, ROW_HEIGHT)
+  name:SetPoint('TOPLEFT', LABEL_X, top)
+  name:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+  name:SetScript('OnClick', function()
+    self:Select(key)
+  end)
+  row.name = name
+
+  local label = name:CreateFontString(nil, 'ARTWORK', 'GameFontHighlight')
+  label:SetPoint('LEFT', 4, 0)
+  label:SetPoint('RIGHT', -4, 0)
+  label:SetJustifyH('LEFT')
+  label:SetWordWrap(false)
+  row.label = label
+
+  local show = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  show:SetSize(92, 20)
+  show:SetPoint('TOPLEFT', SHOW_X, top - 1)
+  show:SetScript('OnClick', function()
+    if key == 'creature' then
+      local tooltip = ns.Tooltip
+      local modes = tooltip.CREATURE_MODES
+
+      for index, mode in ipairs(modes) do
+        if mode == tooltip:GetCreatureMode() then
+          tooltip:SetCreatureMode(modes[index % #modes + 1])
+          break
+        end
+      end
+
+      self:_Update()
+    else
+      Config:SetShow(key, Config:NextShow(Config:GetShow(key)))
+    end
+  end)
+  row.show = show
+
+  if section.limit ~= nil then
+    row.limit = CreateStepper(frame, function(delta)
+      Config:SetLimit(key, Config:GetLimit(key) + delta)
+    end)
+    row.limit:SetPoint('TOPLEFT', LIMIT_X, top)
+
+    row.expanded = CreateStepper(frame, function(delta)
+      Config:SetExpanded(key, Config:GetExpanded(key) + delta)
+    end)
+    row.expanded:SetPoint('TOPLEFT', EXPANDED_X, top)
+  end
+
+  return row
+end
+
+-- Puts the rows of item tooltips in their order, and fills every row
+function TooltipSettings:_UpdateRows()
+  local order = Config:GetOrder()
+
+  for index, key in ipairs(order) do
+    local row = self.rows[key]
+    local top = self.rowsTop - (index - 1) * ROW_HEIGHT
+
+    row.up:ClearAllPoints()
+    row.up:SetPoint('TOPLEFT', PADDING, top - 3)
+    row.up:SetEnabled(index > 1)
+    row.down:SetEnabled(index < #order)
+    row.name:ClearAllPoints()
+    row.name:SetPoint('TOPLEFT', LABEL_X, top)
+    row.show:ClearAllPoints()
+    row.show:SetPoint('TOPLEFT', SHOW_X, top - 1)
+
+    if row.limit ~= nil then
+      row.limit:ClearAllPoints()
+      row.limit:SetPoint('TOPLEFT', LIMIT_X, top)
+      row.expanded:ClearAllPoints()
+      row.expanded:SetPoint('TOPLEFT', EXPANDED_X, top)
+    end
+  end
+
+  for key, row in pairs(self.rows) do
+    local section = Config:GetSection(key)
+    local show, color
+
+    if key == 'creature' then
+      show = ns.Tooltip:GetCreatureMode()
+      row.show:SetText(ns.Tooltip:GetCreatureModeText())
+      color = show == 'off' and GRAY or '|cffffffff'
+    else
+      show = Config:GetShow(key)
+      row.show:SetText(L[SHOW_TEXTS[show]])
+      color = SHOW_COLORS[show]
+    end
+
+    local isSelected = key == self.selected
+    row.label:SetText((isSelected and GOLD or color) .. L[section.label] .. '|r')
+
+    if isSelected then
+      row.name:LockHighlight()
+    else
+      row.name:UnlockHighlight()
+    end
+
+    if row.limit ~= nil then
+      local limit, expanded = Config:GetLimit(key), Config:GetExpanded(key)
+      row.limit.text:SetText(limit == 0 and GRAY .. '0|r' or tostring(limit))
+      row.expanded.text:SetText(expanded <= limit and GRAY .. '-|r' or tostring(expanded))
+    end
+  end
+end
+
+------------------------------------------
+-- Details
+------------------------------------------
+
+-- Shows the details of a section, to pick which of them show
+function TooltipSettings:Select(key)
+  self.selected = key
+  self:_Update()
+end
+
+function TooltipSettings:_UpdateDetails()
+  local section = Config:GetSection(self.selected)
+  local details = section.details or {}
+
+  self.detailsTitle:SetText(GOLD .. L['Details of %s']:format(L[section.label]) .. '|r')
+  self.noDetails:SetShown(#details == 0)
+
+  for index, check in ipairs(self.detailChecks) do
+    local detail = details[index]
+
+    if detail ~= nil then
+      check.detail = detail[1]
+      check.label:SetText(L[detail[2]])
+      check:SetChecked(Config:HasDetail(section.key, detail[1]))
+      check:Show()
+    else
+      check:Hide()
+    end
+  end
+end
+
+------------------------------------------
+-- Preview
+------------------------------------------
+
+-- Returns the items the preview goes through: the last one looked at, then
+-- the samples
+function TooltipSettings:_GetPreviewItems()
+  local items = {}
+  local last = ns.Tooltip.lastItem
+
+  if last ~= nil then
+    items[1] = last
+  end
+
+  for _, itemId in ipairs(SAMPLES) do
+    if itemId ~= last then
+      items[#items + 1] = itemId
+    end
+  end
+
+  return items
+end
+
+-- Moves the preview to the next (1) or the previous (-1) item
+function TooltipSettings:StepPreview(delta)
+  local items = self:_GetPreviewItems()
+  self.previewIndex = (self.previewIndex - 1 + delta) % #items + 1
+  self:_UpdatePreview()
+end
+
+function TooltipSettings:GetPreviewItem()
+  local items = self:_GetPreviewItems()
+  return items[math.min(self.previewIndex, #items)]
+end
+
+function TooltipSettings:_UpdatePreview()
+  local preview = self.preview
+
+  if not self.frame:IsShown() then
+    preview:Hide()
+    return
+  end
+
+  local itemId = self:GetPreviewItem()
+
+  preview:SetOwner(self.frame, 'ANCHOR_NONE')
+  preview:ClearAllPoints()
+  preview:SetPoint('TOPLEFT', self.frame, 'TOPRIGHT', 4, 0)
+
+  if preview.SetItemByID then
+    preview:SetItemByID(itemId)
+  else
+    preview:SetHyperlink('item:' .. itemId)
+  end
+
+  -- Without tooltip data, the game hooks only the game tooltip
+  if not (_G.TooltipDataProcessor and _G.Enum and Enum.TooltipDataType) then
+    ns.Tooltip:_OnItem(preview, itemId)
+  end
+
+  preview:Show()
+end
+
+------------------------------------------
+-- Window
+------------------------------------------
+
+function TooltipSettings:_Create()
+  local frame = CreateFrame('Frame', 'ItemInfoTooltipSettings', UIParent,
+                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  self.frame = frame
+
+  frame:SetPoint('CENTER', -160, 40)
+  frame:SetFrameStrata('HIGH')
+  frame:SetToplevel(true)
+  frame:EnableMouse(true)
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:RegisterForDrag('LeftButton')
+  frame:SetScript('OnDragStart', frame.StartMoving)
+  frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
+  frame:Hide()
+
+  if frame.SetBackdrop then
+    frame:SetBackdrop({
+      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 32,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    frame:SetBackdropColor(0, 0, 0, 0.95)
+  else
+    local background = frame:CreateTexture(nil, 'BACKGROUND')
+    background:SetAllPoints()
+    background:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+  end
+
+  -- Escape closes the window
+  table.insert(UISpecialFrames, 'ItemInfoTooltipSettings')
+
+  local logo = frame:CreateTexture(nil, 'ARTWORK')
+  logo:SetTexture(ns.LOGO)
+  logo:SetSize(22, 22)
+  logo:SetPoint('TOPLEFT', PADDING - 2, -8)
+
+  local title = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormalLarge')
+  title:SetPoint('LEFT', logo, 'RIGHT', 4, 0)
+  title:SetText(L['Tooltip settings'])
+
+  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
+  close:SetPoint('TOPRIGHT', -2, -2)
+
+  -- The presets, the one the settings are as lit
+  local top = -40
+  local presetLabel = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  presetLabel:SetPoint('TOPLEFT', PADDING, top - 4)
+  presetLabel:SetText(L['Presets'])
+
+  self.presetButtons = {}
+  local previous = presetLabel
+
+  for _, preset in ipairs(Config.PRESETS) do
+    local button = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+    button:SetSize(86, 22)
+    button:SetPoint('LEFT', previous, 'RIGHT', previous == presetLabel and 10 or 4, 0)
+    button:SetText(L[preset.label])
+    button:SetScript('OnClick', function()
+      Config:ApplyPreset(preset.key)
+    end)
+    self.presetButtons[preset.key] = button
+    previous = button
+  end
+
+  SetTooltip(self.presetButtons.default, L['Default'], L['Everything, as ItemInfo shows it out of the box.'])
+  SetTooltip(self.presetButtons.compact, L['Compact'],
+             L['Where to buy or loot an item first, two lines of each list, no blank lines.'])
+  SetTooltip(self.presetButtons.minimal, L['Minimal'],
+             L['The nearest vendor and what matters to you. The rest shows while Shift is held.'])
+
+  top = top - 30
+  self.spacingCheck = CreateCheck(frame, L['Blank line between sections'], function(isChecked)
+    Config:SetSpacing(isChecked)
+  end)
+  self.spacingCheck:SetPoint('TOPLEFT', PADDING - 4, top)
+
+  -- The column titles
+  top = top - 28
+  local function Heading(text, x, width, justify)
+    local heading = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormalSmall')
+    heading:SetPoint('TOPLEFT', x, top)
+    heading:SetWidth(width)
+    heading:SetJustifyH(justify or 'CENTER')
+    heading:SetText(text)
+    return heading
+  end
+
+  Heading(L['Item tooltips'], LABEL_X + 4, SHOW_X - LABEL_X, 'LEFT')
+  Heading(L['Shown'], SHOW_X, 92)
+  local limitHeading = Heading(L['Lines'], LIMIT_X, 66)
+  local expandedHeading = Heading(L['With Shift'], EXPANDED_X, 66)
+
+  local hover = CreateFrame('Frame', nil, frame)
+  hover:SetAllPoints(limitHeading)
+  SetTooltip(hover, L['Lines'], L['How many lines a list shows. At 0, only its title and how many there are.'])
+
+  local hoverShift = CreateFrame('Frame', nil, frame)
+  hoverShift:SetAllPoints(expandedHeading)
+  SetTooltip(hoverShift, L['With Shift'], L['How many lines a list shows while Shift is held.'])
+
+  -- A row for each section of item tooltips, then the creature tooltips
+  top = top - 16
+  self.rowsTop = top
+  self.rows = {}
+
+  for _, section in ipairs(Config.SECTIONS) do
+    self.rows[section.key] = self:_CreateRow(section, top)
+  end
+
+  top = top - #Config.SECTIONS * ROW_HEIGHT - 8
+  Heading(L['Creature tooltips'], LABEL_X + 4, SHOW_X - LABEL_X, 'LEFT')
+  top = top - 16
+  self.rows.creature = self:_CreateRow(Config.CREATURE, top)
+
+  -- The details of the section picked, two to a line
+  top = top - ROW_HEIGHT - 10
+  self.detailsTitle = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  self.detailsTitle:SetPoint('TOPLEFT', PADDING, top)
+
+  self.noDetails = frame:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  self.noDetails:SetPoint('TOPLEFT', PADDING, top - 20)
+  self.noDetails:SetText(GRAY .. L['This section has no details to choose from.'] .. '|r')
+
+  self.detailChecks = {}
+  top = top - 16
+
+  for index = 1, 4 do
+    local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
+    local check
+
+    check = CreateCheck(frame, '', function(isChecked)
+      Config:SetDetail(self.selected, check.detail, isChecked)
+    end)
+    check:SetPoint('TOPLEFT', PADDING - 4 + column * 220, top - row * 22)
+    self.detailChecks[index] = check
+  end
+
+  -- The preview, and the items it goes through
+  top = top - 2 * 22 - 12
+  local previewLabel = frame:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  previewLabel:SetPoint('TOPLEFT', PADDING, top - 4)
+  previewLabel:SetText(GRAY .. L['The preview shows the last item you looked at. Hold Shift to see it unfolded.'] .. '|r')
+  previewLabel:SetWidth(WIDTH - PADDING * 2 - 60)
+  previewLabel:SetJustifyH('LEFT')
+
+  local nextButton = CreateFrame('Button', nil, frame)
+  nextButton:SetSize(24, 24)
+  nextButton:SetPoint('TOPRIGHT', -PADDING + 4, top + 2)
+  nextButton:SetNormalTexture('Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up')
+  nextButton:SetPushedTexture('Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down')
+  nextButton:SetScript('OnClick', function()
+    self:StepPreview(1)
+  end)
+
+  local previousButton = CreateFrame('Button', nil, frame)
+  previousButton:SetSize(24, 24)
+  previousButton:SetPoint('RIGHT', nextButton, 'LEFT', -2, 0)
+  previousButton:SetNormalTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up')
+  previousButton:SetPushedTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down')
+  previousButton:SetScript('OnClick', function()
+    self:StepPreview(-1)
+  end)
+
+  frame:SetSize(WIDTH, -top + 34)
+
+  local preview = CreateFrame('GameTooltip', 'ItemInfoPreviewTooltip', frame, 'GameTooltipTemplate')
+  self.preview = preview
+  ns.Tooltip.preview = preview
+
+  frame:SetScript('OnShow', function()
+    self:_Update()
+  end)
+  frame:SetScript('OnHide', function()
+    preview:Hide()
+  end)
+
+  Config:OnChanged(function()
+    if frame:IsShown() then
+      self:_Update()
+    end
+  end)
+
+  ns.On('MODIFIER_STATE_CHANGED', function()
+    if frame:IsShown() then
+      self:_UpdatePreview()
+    end
+  end)
+end
+
+function TooltipSettings:_Update()
+  local preset = Config:GetPreset()
+
+  for key, button in pairs(self.presetButtons) do
+    if key == preset then
+      button:LockHighlight()
+    else
+      button:UnlockHighlight()
+    end
+  end
+
+  self.spacingCheck:SetChecked(Config:HasSpacing())
+  self:_UpdateRows()
+  self:_UpdateDetails()
+  self:_UpdatePreview()
+end
+
+function TooltipSettings:Show()
+  if self.frame == nil then
+    self:_Create()
+  end
+
+  -- The last item looked at comes first, each time the window opens
+  self.previewIndex = 1
+  self.frame:Show()
+  self:_Update()
+end
+
+function TooltipSettings:Toggle()
+  if self.frame ~= nil and self.frame:IsShown() then
+    self.frame:Hide()
+  else
+    self:Show()
+  end
+end
+
+-- Lists ItemInfo among the game's addon settings, with a button that opens
+-- this window. Clients without that settings panel only have the commands.
+function TooltipSettings:Init()
+  self.selected = 'soldBy'
+
+  local Settings = _G.Settings
+  if Settings == nil or Settings.RegisterCanvasLayoutCategory == nil or Settings.RegisterAddOnCategory == nil then
+    return
+  end
+
+  local canvas = CreateFrame('Frame')
+
+  local title = canvas:CreateFontString(nil, 'ARTWORK', 'GameFontNormalLarge')
+  title:SetPoint('TOPLEFT', 16, -16)
+  title:SetText(ns.ADDON)
+
+  local text = canvas:CreateFontString(nil, 'ARTWORK', 'GameFontHighlight')
+  text:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -10)
+  text:SetText(L['Choose what item tooltips show, in which order, and how much of it.'])
+
+  local button = CreateFrame('Button', nil, canvas, 'UIPanelButtonTemplate')
+  button:SetSize(180, 24)
+  button:SetPoint('TOPLEFT', text, 'BOTTOMLEFT', 0, -12)
+  button:SetText(L['Tooltip settings'])
+  button:SetScript('OnClick', function()
+    if _G.SettingsPanel ~= nil and _G.HideUIPanel ~= nil then
+      pcall(HideUIPanel, SettingsPanel)
+    end
+
+    self:Show()
+  end)
+
+  pcall(function()
+    local category = Settings.RegisterCanvasLayoutCategory(canvas, ns.ADDON)
+    Settings.RegisterAddOnCategory(category)
+  end)
+end

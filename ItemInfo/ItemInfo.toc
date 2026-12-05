@@ -29,6 +29,7 @@ Core\Compare.lua
 Core\Professions.lua
 Core\Guild.lua
 Core\Merchant.lua
+Core\TooltipConfig.lua
 Core\Tooltip.lua
 Core\Version.lua
 Core\Lookup.lua
@@ -37,6 +38,7 @@ UI\List.lua
 UI\MainFrame.lua
 UI\Compare.lua
 UI\WhatsNew.lua
+UI\TooltipSettings.lua
 UI\MapPins.lua
 UI\MapPins.xml
 UI\Minimap.lua

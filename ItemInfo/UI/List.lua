@@ -149,6 +149,11 @@ function List:_CreateRow(index, width)
       return
     end
 
+    -- A ctrl-click tries the item on, as elsewhere in the game
+    if entry.ref ~= nil and ns.DressUpOnClick(entry.ref) then
+      return
+    end
+
     -- A shift-click links the item in the chat, as elsewhere in the game
     if IsModifiedClick('CHATLINK') and entry.ref ~= nil and entry.ref > 0 then
       local _, link = ns.GetItemInfo(entry.ref)
