@@ -18,7 +18,7 @@ Open it from the minimap button or with `/iteminfo`.
 - **Browse by category:** the game's own item classes and subclasses, plus every profession with its recipes sorted by skill.
 - **How it's made:** profession, required skill, when it turns yellow and green, reagents, and how many you get.
 - **Where the recipe comes from:** the recipe item, which vendors sell it (with zone and coordinates), which creatures drop it, or whether a trainer teaches it.
-- **What it's used for:** every recipe the item is a reagent of.
+- **What it's used for:** every recipe the item is a reagent of. Tick *Used in* in the Filter panel and search `wool cloth` to list everything made with it.
 - **Quest rewards:** the quests that reward the item, with their level, zone and quest giver.
 - **Prices:** what a vendor pays you, and what a vendor charges once you have visited one.
 - **Everything is clickable:** jump from an item to its reagents, from a reagent to what else it makes, and back. Shift-click links the item in chat, Ctrl-click tries gear on in the dressing room.

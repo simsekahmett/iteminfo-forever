@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.16.0',
+    sections = {
+      {
+        title = 'Search by reagent',
+        lines = {
+          'Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.',
+          'An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.',
+          'Pick a profession as well to see only its recipes, with the skill each needs.',
+        },
+      },
+    },
+  },
+  {
     version = '1.15.0',
     sections = {
       {

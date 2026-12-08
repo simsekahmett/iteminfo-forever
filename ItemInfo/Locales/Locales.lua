@@ -273,6 +273,11 @@ translations.deDE = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Hergestellte Gegenstände zeigen im Tooltip, was ihre Herstellung zu den Preisen deines letzten Auctionator-Scans kostet, jedes Reagenz zum günstigeren Preis von Auktionshaus und Händler.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'Was du schon in Taschen und Bank hast, wird von dem abgezogen, was noch zu kaufen ist, und neben dem Auktionspreis steht der Gewinn nach der Gebühr des Auktionshauses.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Halte Shift für den Preis jedes Reagenzes. In den Tooltip-Einstellungen lässt sich der Abschnitt wie die anderen platzieren und anpassen.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Listet, was aus den gesuchten Gegenständen hergestellt wird, z. B. Wollstoff.',
+  ['Search by reagent'] = 'Suche nach Reagenz',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Schalte im Filter „Verwendet für“ ein und suche ein Reagenz wie Wollstoff, um alles aufzulisten, was daraus hergestellt wird, in jeder Kategorie.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Ein genauer Name steht allein: Leinenstoff listet, was Leinenstoff braucht, nicht was Leinenstoffballen braucht.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Wähle dazu einen Beruf, um nur dessen Rezepte zu sehen, mit der jeweils nötigen Fertigkeit.',
 }
 
 translations.frFR = {
@@ -540,6 +545,11 @@ translations.frFR = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Les objets fabriqués indiquent dans leur infobulle ce que coûte leur fabrication aux prix de votre dernier scan Auctionator, chaque composant au moins cher entre l\'hôtel des ventes et un marchand.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'Ce que vous avez déjà dans vos sacs et en banque est déduit de ce qu\'il reste à acheter, et le bénéfice après la commission de l\'hôtel des ventes s\'affiche à côté du prix aux enchères.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Maintenez Maj pour le prix de chaque composant. Les réglages des infobulles placent la section et choisissent ce qu\'elle affiche, comme les autres.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Liste ce qui est fabriqué avec les objets recherchés, p. ex. étoffe de laine.',
+  ['Search by reagent'] = 'Recherche par composant',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Cochez « Utilisé pour » dans le filtre et cherchez un composant comme l\'étoffe de laine pour lister tout ce qui se fabrique avec, dans toute catégorie.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Un nom exact se suffit : étoffe de lin liste ce qui demande de l’étoffe de lin, pas des rouleaux d’étoffe de lin.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Choisissez aussi un métier pour ne voir que ses recettes, avec la compétence requise pour chacune.',
 }
 
 translations.esES = {
@@ -807,6 +817,11 @@ translations.esES = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Los objetos fabricados indican en su descripción lo que cuesta fabricarlos a los precios de tu último escaneo de Auctionator, cada componente al más barato entre la casa de subastas y un vendedor.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'Lo que ya tienes en las bolsas y el banco se descuenta de lo que queda por comprar, y junto al precio en subasta aparece el beneficio tras la comisión de la casa de subastas.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Mantén Mayús para ver el precio de cada componente. La configuración de las descripciones coloca la sección y elige lo que muestra, como las demás.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Muestra lo que se fabrica con los objetos buscados, p. ej. paño de lana.',
+  ['Search by reagent'] = 'Búsqueda por componente',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Activa «Se usa en» en el filtro y busca un componente como el paño de lana para ver todo lo que se fabrica con él, en cualquier categoría.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Un nombre exacto va solo: paño de lino muestra lo que lleva paño de lino, no rollos de paño de lino.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Elige también una profesión para ver solo sus recetas, con la habilidad que necesita cada una.',
 }
 translations.esMX = translations.esES
 
@@ -1075,6 +1090,11 @@ translations.ptBR = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Itens fabricados mostram na dica quanto custa fabricá-los pelos preços da sua última varredura do Auctionator, cada reagente pelo mais barato entre a casa de leilões e um vendedor.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'O que você já tem nas bolsas e no banco é descontado do que falta comprar, e o lucro após a taxa da casa de leilões aparece ao lado do preço no leilão.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Segure Shift para ver o preço de cada reagente. As configurações das dicas posicionam a seção e escolhem o que ela mostra, como as outras.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Lista o que é feito com os itens buscados, p. ex. tecido de lã.',
+  ['Search by reagent'] = 'Busca por reagente',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Ative «Usado em» no filtro e busque um reagente como tecido de lã para listar tudo o que é feito com ele, em qualquer categoria.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Um nome exato vale sozinho: tecido de linho lista o que leva tecido de linho, não rolos de tecido de linho.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Escolha também uma profissão para ver só as receitas dela, com a perícia que cada uma exige.',
 }
 
 translations.itIT = {
@@ -1342,6 +1362,11 @@ translations.itIT = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Gli oggetti creati indicano nel tooltip quanto costa crearli ai prezzi della tua ultima scansione di Auctionator, ogni reagente al prezzo più basso tra casa d\'aste e mercante.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'Ciò che hai già nelle borse e in banca viene tolto da ciò che resta da comprare, e accanto al prezzo all\'asta compare il profitto al netto della commissione della casa d\'aste.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Tieni premuto Maiusc per il prezzo di ogni reagente. Le impostazioni dei tooltip posizionano la sezione e scelgono cosa mostra, come le altre.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Elenca ciò che si crea con gli oggetti cercati, ad es. stoffa di lana.',
+  ['Search by reagent'] = 'Ricerca per reagente',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Attiva «Usato per» nel filtro e cerca un reagente come la stoffa di lana per elencare tutto ciò che si crea con esso, in ogni categoria.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Un nome esatto vale da solo: stoffa di lino elenca ciò che richiede stoffa di lino, non rotoli di stoffa di lino.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Scegli anche una professione per vedere solo le sue ricette, con l’abilità richiesta da ciascuna.',
 }
 
 translations.ruRU = {
@@ -1609,6 +1634,11 @@ translations.ruRU = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = 'Созданные предметы показывают в подсказке, сколько стоит их создание по ценам вашего последнего сканирования Auctionator, каждый реагент по меньшей из цен аукциона и торговца.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = 'То, что уже есть в сумках и банке, вычитается из того, что осталось докупить, а рядом с ценой на аукционе показана прибыль за вычетом комиссии аукциона.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Удерживайте Shift, чтобы увидеть цену каждого реагента. В настройках подсказок можно разместить раздел и выбрать, что он показывает, как и остальные.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = 'Показывает, что делается из искомых предметов, например из шерстяной ткани.',
+  ['Search by reagent'] = 'Поиск по реагенту',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = 'Включите «Используется в» в фильтре и найдите реагент, например шерстяную ткань, чтобы увидеть всё, что из него делается, в любой категории.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = 'Точное название ищется само по себе: льняная ткань покажет то, что делается из льняной ткани, а не из рулонов льняной ткани.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = 'Выберите ещё и профессию, чтобы видеть только её рецепты с нужным для каждого навыком.',
 }
 
 translations.koKR = {
@@ -1876,6 +1906,11 @@ translations.koKR = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = '제작 아이템의 툴팁에 마지막 Auctionator 검색 가격 기준 제작 비용이 표시됩니다. 각 재료는 경매장과 상인 중 더 싼 가격으로 계산됩니다.',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = '가방과 은행에 이미 있는 재료는 구매할 금액에서 빠지며, 경매장 가격 옆에 경매장 수수료를 뺀 이익이 표시됩니다.',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = 'Shift를 누르면 각 재료의 가격이 보입니다. 툴팁 설정에서 다른 항목처럼 위치와 표시 내용을 정할 수 있습니다.',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = '검색한 아이템으로 만드는 것을 보여 줍니다. 예: 양모 옷감.',
+  ['Search by reagent'] = '재료로 검색',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = '필터에서 사용처를 켜고 양모 옷감 같은 재료를 검색하면 그것으로 만드는 모든 것이 어느 분류에서든 나옵니다.',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = '정확한 이름은 그것만 찾습니다: 리넨 옷감은 리넨 옷감이 드는 것만, 리넨 옷감 두루마리가 드는 것은 빼고 보여 줍니다.',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = '전문 기술도 고르면 그 기술의 제조법만 필요한 숙련도와 함께 보입니다.',
 }
 
 translations.zhCN = {
@@ -2143,6 +2178,11 @@ translations.zhCN = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = '制造物品的提示会按你最近一次 Auctionator 扫描的价格显示制造成本，每种材料取拍卖行和商人中更便宜的价格。',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = '背包和银行中已有的材料会从需购买的金额中扣除，拍卖价格旁会显示扣除拍卖行手续费后的利润。',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = '按住 Shift 查看每种材料的价格。和其他段落一样，可在提示设置中调整此段落的位置和显示内容。',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = '列出用所搜索物品制造的东西，例如 毛料。',
+  ['Search by reagent'] = '按材料搜索',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = '在过滤器中勾选“用于制造”，再搜索毛料等材料，即可在任何分类中列出用它制造的所有物品。',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = '完整名称只匹配它本身：亚麻布只列出用亚麻布制造的，不包括用亚麻布卷制造的。',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = '再选择一个专业，即可只看该专业的配方及各自所需的技能。',
 }
 
 translations.zhTW = {
@@ -2410,6 +2450,11 @@ translations.zhTW = {
   ['Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.'] = '製造物品的提示會按你最近一次 Auctionator 掃描的價格顯示製造成本，每種材料取拍賣場和商人中較便宜的價格。',
   ['What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.'] = '背包和銀行中已有的材料會從需購買的金額中扣除，拍賣價格旁會顯示扣除拍賣場手續費後的利潤。',
   ['Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.'] = '按住 Shift 查看每種材料的價格。和其他段落一樣，可在提示設定中調整此段落的位置和顯示內容。',
+  ['Lists what is made with the items you search for, e.g. wool cloth.'] = '列出用所搜尋物品製造的東西，例如 毛料。',
+  ['Search by reagent'] = '依材料搜尋',
+  ['Turn on Used in in the Filter panel and search for a reagent, e.g. wool cloth, to list everything made with it, in any category.'] = '在過濾器中勾選「用於製造」，再搜尋毛料等材料，即可在任何分類中列出用它製造的所有物品。',
+  ['An exact name stands alone: linen cloth lists what takes Linen Cloth, not what takes Bolts of Linen Cloth.'] = '完整名稱只符合它本身：亞麻布只列出用亞麻布製造的，不包括用亞麻布卷製造的。',
+  ['Pick a profession as well to see only its recipes, with the skill each needs.'] = '再選擇一個專業，即可只看該專業的配方及各自所需的技能。',
 }
 
 local active = translations[GetLocale()]

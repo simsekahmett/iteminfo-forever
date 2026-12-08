@@ -380,8 +380,9 @@ local function CreateLevelBox(parent, onChange)
   return box
 end
 
--- The panel below the filter button: the item qualities to keep, and the
--- range of the level required to use an item. The filters hold for every
+-- The panel below the filter button: the item qualities to keep, the range
+-- of the level required to use an item, and whether the search names a
+-- reagent to list what is made with it. The filters hold for every
 -- category, until reset or the game is closed.
 function UI:_CreateFilterPanel(anchor)
   local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
@@ -452,6 +453,29 @@ function UI:_CreateFilterPanel(anchor)
   self.maxLevelBox:SetPoint('LEFT', dash, 'RIGHT', 10, 0)
   y = y - 28
 
+  -- Whether the search names a reagent, to list what is made with it
+  local usedInCheck = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+  usedInCheck:SetSize(22, 22)
+  usedInCheck:SetPoint('TOPLEFT', PADDING - 4, y)
+  usedInCheck.label = usedInCheck:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  usedInCheck.label:SetPoint('LEFT', usedInCheck, 'RIGHT', 1, 0)
+  usedInCheck.label:SetText(L['Used in'])
+  usedInCheck:SetScript('OnClick', function()
+    self.refine.usedIn = not self.refine.usedIn or nil
+    self:_OnFilterChanged(true)
+  end)
+  usedInCheck:SetScript('OnEnter', function()
+    GameTooltip:SetOwner(usedInCheck, 'ANCHOR_RIGHT')
+    GameTooltip:SetText(L['Used in'])
+    GameTooltip:AddLine(L['Lists what is made with the items you search for, e.g. wool cloth.'], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  usedInCheck:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+  self.usedInCheck = usedInCheck
+  y = y - 24
+
   -- Whether a search looks into the tooltips of items as well as their names
   local textCheck = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
   textCheck:SetSize(22, 22)
@@ -514,6 +538,8 @@ function UI:_RefreshFilterButton()
   for quality, check in pairs(self.qualityChecks) do
     check:SetChecked(self.refine.qualities[quality] == true)
   end
+
+  self.usedInCheck:SetChecked(self.refine.usedIn == true)
 end
 
 -- Returns whether the results depend on details an older database may still

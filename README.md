@@ -26,6 +26,10 @@ With Auctionator, tooltips also tell what crafting an item costs.
 - **Filter the results.** The *Filter* button narrows any search or category
   to item qualities and a range of required levels. With a filter on, no name
   is needed: tick *Epic*, enter 50 to 60, and every such item is listed.
+- **Search by reagent.** Tick *Used in* in the *Filter* panel and search for
+  a reagent: `wool cloth` lists everything made with Wool Cloth, in any
+  category. An exact name stands alone, so `linen cloth` leaves out what
+  takes Bolts of Linen Cloth.
 - **Sort the results.** The *Sort* button orders them by name, quality,
   required level, item level or sell price, and bags and quivers by their
   number of slots. Pick the same order again to reverse it.

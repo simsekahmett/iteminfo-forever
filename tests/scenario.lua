@@ -1726,3 +1726,51 @@ do
   UI.editBox:SetText(''); UI:Search()
   print('item text> ok')
 end
+
+-- Used in: the search names a reagent, and what is made with it is listed
+do
+  local L = ns.L
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.selectedNode, UI.filter = 'all', nil
+  local function search(text) UI.editBox:SetText(text); UI:Search(); return UI.resultRefs end
+
+  UI.usedInCheck.scripts.OnClick(UI.usedInCheck)
+  assert(UI.refine.usedIn, 'turned on')
+  assert(UI.filterButton:GetText():find('(1)', 1, true), 'counted: ' .. UI.filterButton:GetText())
+
+  local refs = search('bolt of silk cloth')
+  assert(has(refs, 5764) and has(refs, 7065) and not has(refs, 4305), 'made with silk: ' .. #refs)
+  for _, ref in ipairs(refs) do
+    local found = false
+    for _, spellId in ipairs(DB:GetUsedIn(4305)) do found = found or DB:GetSpellRef(spellId) == ref end
+    assert(found, 'not made with silk: ' .. ref)
+  end
+  assert(#search('BOLT OF SILK CLOTH') == #refs, 'any case')
+  assert(has(search('silk cloth'), 5764), 'part of a name')
+  assert(#search('mystery meat') > 0 and not has(UI.resultRefs, 5764), 'another reagent')
+  assert(#search('no such reagent') == 0 and UI.status:GetText() == L['No results with these filters.'], 'none')
+  assert(#search('') == 0, 'a reagent is needed')
+
+  -- Within a category, and with the other filters
+  UI.selectedNode, UI.filter = 'class1', { class = 1 }
+  refs = search('bolt of silk cloth')
+  assert(has(refs, 5764) and not has(refs, 7065), 'bags only')
+  UI.selectedNode, UI.filter = 'prof8', { prof = 8 }
+  refs = search('bolt of silk cloth')
+  assert(has(refs, 5764) and has(refs, 7065) and UI.resultSkills[5764] ~= nil, 'tailoring with skills')
+  UI.selectedNode, UI.filter = 'all', nil
+  UI.qualityChecks[2].scripts.OnClick(UI.qualityChecks[2])
+  refs = search('bolt of silk cloth')
+  assert(has(refs, 5764) and has(refs, 7065), 'uncommon')
+  for _, ref in ipairs(refs) do assert(ns.Scanner:GetQuality(ref) == 2, 'uncommon only') end
+
+  -- Off again, and reset with the rest
+  UI.qualityChecks[2].scripts.OnClick(UI.qualityChecks[2])
+  UI.usedInCheck.scripts.OnClick(UI.usedInCheck)
+  assert(not UI.refine.usedIn and has(search('bolt of silk cloth'), 4305), 'names again')
+  UI.usedInCheck.scripts.OnClick(UI.usedInCheck)
+  UI:ResetFilters()
+  assert(not UI.refine.usedIn, 'reset')
+  UI.editBox:SetText(''); UI:Search()
+  print('used in> ok')
+end

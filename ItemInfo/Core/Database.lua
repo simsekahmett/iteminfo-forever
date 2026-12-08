@@ -731,7 +731,41 @@ function DB:CountRefinement(refine)
     count = count + 1
   end
 
+  if refine.usedIn then
+    count = count + 1
+  end
+
   return count
+end
+
+-- Returns the entries made with the items whose names contain a text, as a
+-- set of references. An item named exactly so stands alone, e.g. linen cloth
+-- leaves out bolts of linen cloth.
+function DB:GetMadeWith(query)
+  local reagents, exact = {}, {}
+
+  for itemId in pairs(self.usedIn) do
+    local name = self:GetLowerName(itemId)
+
+    if name == query then
+      exact[#exact + 1] = itemId
+    elseif name:find(query, 1, true) ~= nil then
+      reagents[#reagents + 1] = itemId
+    end
+  end
+
+  if #exact > 0 then
+    reagents = exact
+  end
+
+  local made = {}
+  for _, itemId in ipairs(reagents) do
+    for _, spellId in ipairs(self.usedIn[itemId]) do
+      made[self:GetSpellRef(spellId)] = true
+    end
+  end
+
+  return made
 end
 
 -- Returns whether an entry meets a refinement. Recipes that make no item have
@@ -788,7 +822,8 @@ end
 -- The refinement applies to any of those: the item qualities to keep
 -- ('qualities', a set) and the range of the level required to use an item
 -- ('minLevel', 'maxLevel'). With a refinement, every item may be listed
--- without a text.
+-- without a text. With 'usedIn', the text names a reagent and what is made
+-- with it is listed instead, see DB:GetMadeWith.
 --
 -- With 'inText', an item whose name lacks the text is found by its tooltip
 -- as well, see DB:MatchesText. The last return value is the set of entries
@@ -804,9 +839,18 @@ function DB:Search(text, filter, refine, inText)
     refine = nil
   end
 
+  local madeWith = nil
+  if refine ~= nil and refine.usedIn then
+    madeWith = hasQuery and self:GetMadeWith(query) or {}
+  end
+
   local function Matches(ref)
     if refine ~= nil and not self:MeetsRefinement(ref, refine) then
       return false
+    end
+
+    if madeWith ~= nil then
+      return madeWith[ref] ~= nil
     end
 
     if not hasQuery or self:GetLowerName(ref):find(query, 1, true) ~= nil then
@@ -876,6 +920,12 @@ function DB:Search(text, filter, refine, inText)
 
       if class ~= nil and class >= low and class <= high and Matches(itemId) then
         results[#results + 1] = itemId
+      end
+    end
+  elseif madeWith ~= nil then
+    for ref in pairs(madeWith) do
+      if Matches(ref) then
+        results[#results + 1] = ref
       end
     end
   elseif hasQuery or refine ~= nil then
