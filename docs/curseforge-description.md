@@ -29,6 +29,7 @@ Hover an item in your bags, at the auction house, at a vendor or in chat, and th
 
 - for a recipe: **do you know it already?** Or can you learn it now, or at which skill? The same for your alts on the realm,
 - the profession and skill that make it, with its reagents,
+- with [Auctionator](https://www.curseforge.com/wow/addons/auctionator), **what crafting it costs** at the prices of your last scan, what is left to buy once your bags and bank are counted, and the profit of selling it after the auction house cut,
 - where to get the recipe, limited to vendors of your faction,
 - for a mage's undeciphered scroll, the scrolls it may turn into, and the other way around,
 - the quests that ask for it, those in your quest log first,

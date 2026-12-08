@@ -7,6 +7,7 @@
 Search every item in the game, see how it is crafted, what it is used for,
 which recipe teaches it and who sells that recipe, in a window of its own and
 in every item tooltip. No dependencies: the database ships with the addon.
+With Auctionator, tooltips also tell what crafting an item costs.
 
 ## Features
 
@@ -96,6 +97,25 @@ ItemInfo stays cautious and says nothing unless:
 Quests are only judged by their completion, so an item stays needed while
 a quest that uses it is merely out of reach. `/iteminfo questitems` turns
 this off.
+
+#### Crafting cost
+
+With [Auctionator](https://www.curseforge.com/wow/addons/auctionator)
+installed, the tooltip of a crafted item tells what crafting it costs at the
+prices of your last Auctionator scan:
+
+- each reagent is counted at the cheaper of its auction price and what a
+  vendor asks for it, as ItemInfo or Auctionator saw it at a vendor,
+- *To buy* is what is left to pay once the reagents in your bags and bank
+  are taken off, or *You have every reagent*,
+- the auction price of the item and the profit of selling it, after the 5%
+  the auction house keeps,
+- hold **Shift** for the price of each reagent and how many you have.
+
+The cost of an item made by several recipes is the cheapest one. Prices
+more than 3 days old are grayed out, and a reagent with no price makes the
+cost *at least* what the others add up to, with no profit. With no auction
+price for any reagent, or without Auctionator, the section stays empty.
 
 #### Choose what tooltips show
 
@@ -297,6 +317,9 @@ localized for the same languages. To add or fix a translation, edit
   recipes that are new in Forever.
 - What a vendor charges is not part of the shipped data, it is recorded when
   you open a vendor.
+- The crafting cost only knows the auction prices Auctionator has, and counts
+  one recipe at a time: a reagent that is itself crafted is counted at its
+  price, not at the cost of making it. The deposit is left out of the profit.
 - Drop chances are not part of the data, a creature's tooltip tells what it
   can drop, not how often. Creatures new in Forever are not known yet.
 - Which scroll a mage deciphers is up to the server. The scrolls listed are

@@ -277,7 +277,7 @@ do
   Settings.detailChecks[2].scripts.OnClick()
   assert(not Config:HasDetail('soldBy', 'coords'), 'detail unchecked')
   Settings.rows.droppedBy.up.scripts.OnClick()
-  assert(Config:GetOrder()[8] == 'droppedBy', 'moved from the window')
+  assert(Config:GetOrder()[9] == 'droppedBy', 'moved from the window')
   Settings.presetButtons.default.scripts.OnClick()
   assert(Config:GetPreset() == 'default' and Settings.rows.usedIn.show:GetText() == L['Always'], 'preset')
   for _ = 1, 3 do Settings.rows.creature.show.scripts.OnClick() end
@@ -287,6 +287,98 @@ do
   Settings:StepPreview(-1); assert(Settings:GetPreviewItem() == first, 'preview items')
   SlashCmdList.ITEMINFO('settings'); assert(not Settings.frame:IsShown(), 'closed')
   assert(table.concat(ShowItemTooltip(4305), '\n') == before, 'all back as before')
+end
+
+-- Crafting cost: each reagent at the cheaper of Auctionator's price and a
+-- vendor's, what is left to buy, and the profit
+do
+  local Config, L, Prices = ns.TooltipConfig, ns.L, ns.Prices
+  local function at(lines, text)
+    for index, line in ipairs(lines) do if line:find(text, 1, true) then return index end end
+  end
+  local function line(lines, text) local index = at(lines, text); return index and lines[index] end
+
+  assert(not Prices:IsAvailable() and not at(ShowItemTooltip(5764), L['Crafting cost']), 'no Auctionator, no cost')
+
+  local auction, ages = {}, {}
+  Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function(caller, id) assert(caller == 'ItemInfo'); return auction[id] end,
+    GetAuctionAgeByItemID = function(_, id) return ages[id] end,
+    GetVendorPriceByItemID = function() error('changed API') end,
+  } } }
+  assert(Prices:IsAvailable())
+  assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'a vendor price alone, no cost')
+
+  -- Green Silk Pack: 4 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread and
+  -- a Green Dye, which the vendor visited above sells for 50
+  auction[4305], auction[4234], auction[2321], auction[2605] = 1000, 500, 200, 80
+  for id in pairs(auction) do ages[id] = 0 end
+  local lines = ShowItemTooltip(5764)
+  for _, text in ipairs(lines) do print(text) end
+  assert(line(lines, L['Crafting cost']):find('[0g 61s 50c]', 1, true), 'cost, the dye from the vendor')
+  assert(not at(lines, L['To buy']) and not at(lines, L['Profit']), 'nothing owned, no auction price')
+  assert(ns.Tooltip.folded ~= nil, 'Shift lists the reagents')
+
+  auction[5764], ages[5764] = 10000, 1
+  lines = ShowItemTooltip(5764)
+  assert(line(lines, L['Auction price']):find('[1g 0s 0c]', 1, true), 'auction price')
+  assert(line(lines, L['Profit']):find('+|r0g 33s 50c', 1, true), 'profit after the cut: ' .. line(lines, L['Profit']))
+  auction[5764] = 5000
+  assert(line(ShowItemTooltip(5764), L['Profit']):find('-|r0g 14s 0c', 1, true), 'a loss')
+
+  -- What is owned is taken off what is left to buy, the bank too
+  ITEM_COUNTS[4305] = 4
+  assert(line(ShowItemTooltip(5764), L['To buy']):find('[0g 21s 50c]', 1, true), 'to buy')
+  BANK_COUNTS[4234], ITEM_COUNTS[2321], ITEM_COUNTS[2605] = 3, 5, 1
+  lines = ShowItemTooltip(5764)
+  assert(at(lines, L['You have every reagent']) and line(lines, L['Crafting cost']):find('[0g 61s 50c]', 1, true), 'all owned')
+  Config:SetDetail('cost', 'bank', false)
+  assert(line(ShowItemTooltip(5764), L['To buy']):find('[0g 15s 0c]', 1, true), 'without the bank')
+  Config:SetDetail('cost', 'owned', false)
+  lines = ShowItemTooltip(5764)
+  assert(not at(lines, L['To buy']) and not at(lines, L['You have every reagent']), 'owned left out')
+  Config:SetDetail('cost', 'bank', true); Config:SetDetail('cost', 'owned', true)
+
+  -- Shift lists each reagent, what is owned and where its price comes from
+  SHIFT = true; lines = ShowItemTooltip(5764); SHIFT = false
+  for _, text in ipairs(lines) do print(text) end
+  local reagent = line(lines, '(' .. L['have %d']:format(4) .. ')')
+  assert(reagent and reagent:find('4x ', 1, true) and reagent:find('[0g 40s 0c]', 1, true), 'reagent')
+  assert(line(lines, '(' .. L['have %d']:format(1) .. ')'):find(L['vendor'] .. '|r 0g 0s 50c', 1, true), 'from the vendor')
+
+  -- A reagent with no price: the cost is a floor and there is no profit
+  auction[2321] = nil
+  lines = ShowItemTooltip(5764)
+  assert(line(lines, L['Crafting cost']):find(L['at least %s']:format('0g 55s 50c'), 1, true), 'at least')
+  assert(not at(lines, L['Profit']), 'no profit without every price')
+  SHIFT = true; assert(at(ShowItemTooltip(5764), L['no price']), 'no price'); SHIFT = false
+  auction[2321] = 200
+
+  -- Old prices are grayed out
+  ages[4305] = 5
+  assert(line(ShowItemTooltip(5764), L['Crafting cost']):find('|cff909090', 1, true), 'stale')
+  ages[4305] = nil
+  assert(line(ShowItemTooltip(5764), L['Crafting cost']):find('|cff909090', 1, true), 'too old to tell')
+  ages[4305] = 0
+
+  -- Settings: profit off, the section off, and the reagents always listed
+  Config:SetDetail('cost', 'profit', false)
+  lines = ShowItemTooltip(5764)
+  assert(not at(lines, L['Profit']) and not at(lines, L['Auction price']), 'no profit')
+  Config:SetShow('cost', 'off'); assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'off')
+  Config:ApplyPreset('default'); Config:SetLimit('cost', 4)
+  lines = ShowItemTooltip(5764)
+  assert(at(lines, '(' .. L['have %d']:format(4) .. ')') and not at(lines, L['Hold Shift for more']), 'reagents without Shift')
+  Config:ApplyPreset('minimal')
+  assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'minimal keeps it for Shift')
+  Config:ApplyPreset('default')
+
+  -- An Auctionator that fails is ignored
+  Auctionator.API.v1.GetAuctionPriceByItemID = function() error('changed API') end
+  assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'a failing API shows nothing')
+
+  Auctionator = nil
+  ITEM_COUNTS[4305], ITEM_COUNTS[2321], ITEM_COUNTS[2605], BANK_COUNTS[4234] = nil, nil, nil, nil
 end
 
 -- A login with a complete database reports its state instead of scanning

@@ -1,8 +1,8 @@
 local _, ns = ...
 
 -- Adds information to item tooltips anywhere in the game: how the item is
--- made, where its recipe comes from, what it is used to make, which quests
--- reward it, who sells it and what drops it.
+-- made and what that costs, where its recipe comes from, what it is used to
+-- make, which quests reward it, who sells it and what drops it.
 --
 -- Creature tooltips gain the few items worth knowing that the creature drops.
 --
@@ -18,6 +18,7 @@ ns.Tooltip = Tooltip
 local GOLD = '|cffffd100'
 local GRAY = '|cff909090'
 local GREEN = '|cff40c040'
+local RED = '|cffff4040'
 
 -- What each section shows, how much of it and in which order is configured in
 -- TooltipConfig. Only a few small lists inside sections have limits of their
@@ -327,6 +328,86 @@ local function AddCreatedBy(tooltip, itemId)
   end
 
   return isFolded
+end
+
+-- Returns an amount of money as text, gray when its price is stale, and
+-- with its sign when 'signed'
+local function FormatPrice(copper, isStale, signed)
+  local text = ns.FormatMoney(math.abs(copper))
+
+  if signed then
+    text = (copper < 0 and RED .. '-' or GREEN .. '+') .. '|r' .. text
+  end
+
+  return isStale and GRAY .. text .. '|r' or text
+end
+
+-- Adds what crafting an item costs at the prices of the last auction house
+-- scan, what is left to buy of it, and the profit of selling it. Shift lists
+-- the price of each reagent. Returns whether some reagents were hidden.
+local function AddCost(tooltip, itemId)
+  local Prices = ns.Prices
+  local hasOwned = Config:HasDetail('cost', 'owned')
+  local craft = Prices:GetCheapestCraft(itemId, Config:HasDetail('cost', 'bank'))
+
+  if craft == nil then
+    return false
+  end
+
+  local title = GOLD .. L['Crafting cost'] .. '|r'
+  if craft.made > 1 then
+    title = title .. GRAY .. ' x' .. craft.made .. '|r'
+  end
+
+  -- With a reagent that has no price, the sums are only floors
+  local function Total(copper)
+    local text = FormatPrice(copper, craft.isStale)
+    return craft.isComplete and text or L['at least %s']:format(text)
+  end
+
+  AddSpace(tooltip)
+  tooltip:AddDoubleLine(title, Total(craft.cost), 1, 1, 1, 1, 1, 1)
+
+  if hasOwned and craft.hasAll then
+    tooltip:AddLine('  ' .. GREEN .. L['You have every reagent'] .. '|r')
+  elseif hasOwned and craft.toBuy < craft.cost then
+    tooltip:AddDoubleLine('  ' .. L['To buy'], Total(craft.toBuy), 1, 1, 1, 1, 1, 1)
+  end
+
+  if Config:HasDetail('cost', 'profit') and craft.isComplete then
+    local profit, price, isStale = Prices:GetProfit(itemId, craft)
+
+    if profit ~= nil then
+      tooltip:AddDoubleLine('  ' .. L['Auction price'], FormatPrice(price * craft.made, isStale), 1, 1, 1, 1, 1, 1)
+      tooltip:AddDoubleLine('  ' .. L['Profit'], FormatPrice(profit, isStale or craft.isStale, true),
+                            1, 1, 1, 1, 1, 1)
+    end
+  end
+
+  local reagents = craft.reagents
+  local limit, state = GetLimit('cost')
+
+  for index = 1, math.min(#reagents, limit) do
+    local reagent = reagents[index]
+    local text = '  ' .. reagent.count .. 'x ' .. DB:GetColoredName(reagent.itemId)
+    local price = RED .. L['no price'] .. '|r'
+
+    if hasOwned and reagent.owned > 0 then
+      text = text .. GRAY .. ' (' .. L['have %d']:format(reagent.owned) .. ')|r'
+    end
+
+    if reagent.price ~= nil then
+      price = FormatPrice(reagent.price * reagent.count, reagent.isStale)
+
+      if reagent.source == 'vendor' then
+        price = GRAY .. L['vendor'] .. '|r ' .. price
+      end
+    end
+
+    tooltip:AddDoubleLine(text, price, 1, 1, 1, 1, 1, 1)
+  end
+
+  return AddRest(tooltip, #reagents - math.min(#reagents, limit), limit, state)
 end
 
 -- Adds a list of NPCs under a title, those in the player's zone first, the
@@ -657,6 +738,7 @@ local SECTIONS = {
   finished = AddFinished,
   recipe = AddRecipeStatus,
   created = AddCreatedBy,
+  cost = AddCost,
   questNeeded = AddQuestObjectives,
   deciphered = AddDeciphered,
   usedIn = AddUsedIn,

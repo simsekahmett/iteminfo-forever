@@ -29,6 +29,10 @@ Config.SECTIONS = {
   { key = 'created', label = 'Created by',
     details = { { 'reagents', 'Reagents' }, { 'source', 'Where the recipe comes from' },
                 { 'status', 'Whether you know the recipe' }, { 'guild', 'Guild members' } } },
+  -- Needs Auctionator; its list is the price of each reagent
+  { key = 'cost', label = 'Crafting cost', limit = 0, expanded = 10,
+    details = { { 'owned', 'What you already have' }, { 'bank', 'Count the bank too' },
+                { 'profit', 'Auction price and profit' } } },
   { key = 'questNeeded', label = 'Needed for a quest', limit = 3, expanded = 15,
     details = { { 'zone', 'Zone and quest log' } } },
   { key = 'deciphered', label = 'Deciphering', limit = 5, expanded = 15 },
@@ -57,7 +61,7 @@ end
 -- The order the presets other than the default use: what can be bought or
 -- looted first, what an item is used for last
 local SHORT_ORDER = {
-  'finished', 'wishlist', 'soldBy', 'droppedBy', 'recipe', 'created', 'questNeeded', 'usedIn',
+  'finished', 'wishlist', 'soldBy', 'droppedBy', 'recipe', 'created', 'cost', 'questNeeded', 'usedIn',
   'questReward', 'deciphered', 'hint',
 }
 
@@ -89,6 +93,7 @@ Config.PRESETS = {
     sections = {
       recipe = { details = { alts = false, guild = false } },
       created = { show = 'shift', details = { guild = false } },
+      cost = { show = 'shift' },
       questNeeded = { limit = 1 },
       deciphered = { show = 'shift' },
       usedIn = { show = 'shift' },

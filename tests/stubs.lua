@@ -75,8 +75,8 @@ function UnitGUID(unit) return UNIT_GUIDS[unit] or 'Creature-0-1-2-3-99999-0000A
 function UnitClass() return 'Mage', 'MAGE', 8 end
 function UnitRace() return 'Orc', 'Orc', 2 end
 function time() return math.floor(NOW) end
-ITEM_COUNTS = {}
-function GetItemCount(id) return ITEM_COUNTS[id] or 0 end
+ITEM_COUNTS, BANK_COUNTS = {}, {}
+function GetItemCount(id, withBank) return (ITEM_COUNTS[id] or 0) + (withBank and BANK_COUNTS[id] or 0) end
 SKILL_LINES = { { 'Tailoring' } }
 function GetNumSkillLines() return #SKILL_LINES end
 function GetSkillLineInfo(i)

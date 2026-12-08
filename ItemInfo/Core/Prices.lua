@@ -1,0 +1,194 @@
+local _, ns = ...
+
+-- What crafting an item costs, from the auction house prices Auctionator
+-- keeps from its scans and the prices vendors ask.
+--
+-- Each reagent is counted at the cheaper of its auction price and its vendor
+-- price. What the player already has is taken off what is left to buy, but
+-- not off the cost: a reagent in the bags could be sold instead.
+--
+-- Only Auctionator's public API is used, every call guarded: without
+-- Auctionator, or should its API change, there are no prices and the
+-- tooltips show no cost.
+
+local DB = ns.DB
+
+local Prices = {}
+ns.Prices = Prices
+
+local CALLER = 'ItemInfo'
+
+-- The share of a sale the auction house keeps
+Prices.AUCTION_CUT = 0.05
+-- Auction prices older than this many days are shown as stale
+Prices.STALE_DAYS = 3
+
+local function GetApi()
+  local auctionator = _G.Auctionator
+  local api = type(auctionator) == 'table' and type(auctionator.API) == 'table' and auctionator.API.v1
+
+  if type(api) == 'table' and type(api.GetAuctionPriceByItemID) == 'function' then
+    return api
+  end
+end
+
+-- Returns a positive number an Auctionator function returns, or nil
+local function Call(api, name, itemId)
+  local call = api[name]
+
+  if type(call) ~= 'function' then
+    return nil
+  end
+
+  local success, value = pcall(call, CALLER, itemId)
+  if success and type(value) == 'number' and value == value and value > 0 and value < math.huge then
+    return value
+  end
+end
+
+-- Whether auction prices can be read
+function Prices:IsAvailable()
+  return GetApi() ~= nil
+end
+
+-- Returns the auction price of an item, and whether it is stale: seen more
+-- than STALE_DAYS ago, or so long ago that Auctionator no longer tells
+function Prices:GetAuctionPrice(itemId)
+  local api = GetApi()
+  local price = api and Call(api, 'GetAuctionPriceByItemID', itemId)
+
+  if price == nil then
+    return nil
+  end
+
+  local age
+
+  if type(api.GetAuctionAgeByItemID) == 'function' then
+    local success, days = pcall(api.GetAuctionAgeByItemID, CALLER, itemId)
+    age = success and type(days) == 'number' and days or nil
+  end
+
+  local isStale = age == nil or age > self.STALE_DAYS
+
+  return math.floor(price + 0.5), isStale
+end
+
+-- Returns the lowest price a vendor asks for an item, as seen by ItemInfo
+-- when visiting vendors or else by Auctionator
+function Prices:GetVendorPrice(itemId)
+  local _, prices = DB:GetVendors(itemId)
+  local lowest
+
+  for _, price in pairs(prices or {}) do
+    if price > 0 and (lowest == nil or price < lowest) then
+      lowest = price
+    end
+  end
+
+  if lowest == nil then
+    local api = GetApi()
+    lowest = api and Call(api, 'GetVendorPriceByItemID', itemId)
+  end
+
+  return lowest and math.floor(lowest + 0.5)
+end
+
+-- Returns the price one of an item is counted at, where it comes from
+-- ('auction' or 'vendor') and whether that price is stale
+function Prices:GetPrice(itemId)
+  local auction, isStale = self:GetAuctionPrice(itemId)
+  local vendor = self:GetVendorPrice(itemId)
+
+  if vendor ~= nil and (auction == nil or vendor <= auction) then
+    return vendor, 'vendor', false
+  elseif auction ~= nil then
+    return auction, 'auction', isStale
+  end
+end
+
+-- Returns how many of an item the player has, in the bags and, with
+-- 'withBank', in the bank as the game last saw it
+function Prices:GetOwned(itemId, withBank)
+  local getCount = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
+  local success, count = pcall(getCount or function() return 0 end, itemId, withBank)
+  return success and type(count) == 'number' and count or 0
+end
+
+-- Returns what one craft of a spell costs:
+--   cost       the reagents at their prices, those without one left out
+--   toBuy      the same for what the player is missing of them
+--   isComplete whether every reagent has a price
+--   hasAll     whether the player has every reagent
+--   isStale    whether a price counted is stale
+--   reagents   { itemId, count, owned, price (one), source, isStale } each
+-- or nil when no reagent has an auction price and some have no price at all
+function Prices:GetCraftCost(spellId, withBank)
+  local _, _, _, _, reagents = DB:GetSpell(spellId)
+
+  if reagents == nil or not self:IsAvailable() then
+    return nil
+  end
+
+  local result = { cost = 0, toBuy = 0, isComplete = true, hasAll = true, isStale = false, reagents = {} }
+  local hasAuction = false
+
+  for index = 1, #reagents, 2 do
+    local itemId, count = reagents[index], reagents[index + 1]
+    local price, source, isStale = self:GetPrice(itemId)
+    local owned = self:GetOwned(itemId, withBank)
+
+    result.hasAll = result.hasAll and owned >= count
+
+    result.reagents[#result.reagents + 1] = {
+      itemId = itemId, count = count, owned = owned, price = price, source = source, isStale = isStale,
+    }
+
+    if price ~= nil then
+      hasAuction = hasAuction or source == 'auction'
+      result.cost = result.cost + price * count
+      result.toBuy = result.toBuy + price * math.max(0, count - owned)
+      result.isStale = result.isStale or isStale
+    else
+      result.isComplete = false
+    end
+  end
+
+  -- A vendor price or two alone, the rest unknown, tells nothing
+  return (hasAuction or result.isComplete) and result or nil
+end
+
+-- Returns the cheapest way to craft an item with its spell ID, as
+-- GetCraftCost tells, preferring the recipes whose reagents all have a price
+function Prices:GetCheapestCraft(itemId, withBank)
+  local best, bestSpell
+
+  for _, spellId in ipairs(DB:GetCreatedBy(itemId) or {}) do
+    local craft = self:GetCraftCost(spellId, withBank)
+
+    if craft ~= nil then
+      local _, _, _, _, _, made = DB:GetSpell(spellId)
+      craft.made = made
+      craft.perItem = craft.cost / made
+
+      if best == nil or craft.isComplete and not best.isComplete
+        or craft.isComplete == best.isComplete and craft.perItem < best.perItem then
+        best, bestSpell = craft, spellId
+      end
+    end
+  end
+
+  return best, bestSpell
+end
+
+-- Returns what selling what one craft makes on the auction house brings
+-- after its cut, and the profit over the cost of the craft
+function Prices:GetProfit(itemId, craft)
+  local price, isStale = self:GetAuctionPrice(itemId)
+
+  if price == nil then
+    return nil
+  end
+
+  local revenue = math.floor(price * craft.made * (1 - self.AUCTION_CUT))
+  return revenue - craft.cost, price, isStale
+end

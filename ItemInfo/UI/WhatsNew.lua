@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.15.0',
+    sections = {
+      {
+        title = 'Crafting cost',
+        lines = {
+          'Crafted items tell in their tooltips what crafting them costs at the prices of your last Auctionator scan, each reagent at the cheaper of the auction house and a vendor.',
+          'What you already have in your bags and bank is taken off what is left to buy, and the profit after the auction house cut is shown beside the auction price.',
+          'Hold Shift for the price of each reagent. The tooltip settings place the section and choose what it shows, like the others.',
+        },
+      },
+    },
+  },
+  {
     version = '1.14.0',
     sections = {
       {
