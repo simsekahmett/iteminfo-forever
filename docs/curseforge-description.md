@@ -4,7 +4,7 @@
 
 Ever held a stack of Mystery Meat and wondered what it's good for? Or wanted to know at which Tailoring skill you can make a bag, and who sells the pattern? ItemInfo answers that without leaving the game: in a searchable window, and right in the item's tooltip.
 
-It has **no dependencies**. The database ships with the addon.
+It has **no dependencies**. The database ships with the addon. With [Auctionator](https://www.curseforge.com/wow/addons/auctionator) installed, tooltips also tell what crafting an item costs and what it would earn.
 
 ## What it does
 
@@ -55,6 +55,15 @@ The creatures that drop an item:
 Holding **Shift** unfolds the full list:
 
 ![Holding Shift unfolds the full list](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-shift.png)
+
+**Is it worth crafting?** With Auctionator, a crafted item's tooltip adds a **Crafting cost** section, from the prices of your last Auctionator scan:
+
+- each reagent is counted at the cheaper of its auction price and what a vendor asks for it,
+- **To buy** is what you still have to pay once the reagents in your bags and bank are taken off, or it tells you have every reagent,
+- the item's auction price and the **profit** of selling it, after the 5% the auction house keeps, in green or red,
+- hold **Shift** for the price of each reagent and how many you have.
+
+An item made by several recipes shows the cheapest. Prices older than 3 days are grayed out, and a reagent with no price makes the cost *at least* what the others add up to. Like every other section, it can be moved, kept for Shift or turned off in the tooltip settings.
 
 A quest item that no quest needs anymore says **No longer needed for quests**, with the quests you completed, so you can free its bag slot. ItemInfo stays cautious: it only says so when every quest using the item is completed by your character, and never for items that can be traded, are rare or better, or are used in a recipe. `/iteminfo questitems` turns this off.
 
@@ -138,6 +147,7 @@ Item, spell, profession and zone names always appear in your client's language. 
 - Items that are hidden until they first drop on your server can't be scanned yet. `/iteminfo update` looks for them again.
 - Enchants are listed by their spell, since they create no item.
 - Vendor buy prices are recorded when you open a vendor; they are not part of the shipped data.
+- The crafting cost only knows the auction prices Auctionator has from your scans. A reagent that is itself crafted is counted at its price, not at the cost of making it, and the auction deposit is left out of the profit.
 - Drop chances are not part of the data: a creature's tooltip tells what it can drop, not how often. A map star marks one spawn point of a creature, roughly where it is.
 - Which scroll a mage deciphers is up to the server: the scrolls listed are the possible ones, as gathered by players, and may be incomplete.
 - Replaces a separate profession tooltip addon. If you run one alongside, the same info shows twice.
