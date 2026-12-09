@@ -34,6 +34,7 @@ Hover an item in your bags, at the auction house, at a vendor or in chat, and th
 - for a mage's undeciphered scroll, the scrolls it may turn into, and the other way around,
 - the quests that ask for it, those in your quest log first,
 - the quests that reward it, with their level and zone,
+- for a Dungeon Set 2 (T0.5) piece, **the T0 piece its quest takes**, and for a T0 piece the T0.5 pieces it becomes; a piece Forever's quest offers for one role also names **the other roles' pieces**,
 - which vendors sell the item itself, the nearest first, with coordinates for those in your zone,
 - which creatures drop it, or that it is a world drop, with the drop rate of dungeon and raid bosses,
 - what it is used in, with the icons of the professions involved. Hold **Shift** to unfold a long list.

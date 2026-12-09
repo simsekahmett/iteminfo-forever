@@ -15,9 +15,10 @@ AtlasLoot Continued's `AtlasLootContinued_DungeonsAndRaids/droprate.lua`.
 
 `Data/Sets.lua` is generated from AtlasLoot Continued's item sets
 (`Data/ItemSet.lua`), the tier sets of its collections
-(`AtlasLootContinued_Collections/data.lua`) and the PvP class sets of
-Forever (`AtlasLootContinued_PvP/data-forever.lua`): the pieces of each set,
-and the tier, class and faction it belongs to.
+(`AtlasLootContinued_Collections/data.lua`, and `data-sod.lua` for the T0.5
+pieces offered for each role) and the PvP class sets of Forever
+(`AtlasLootContinued_PvP/data-forever.lua`): the pieces of each set, and the
+tier, class and faction it belongs to.
 
 ## QuestieDB / Questie
 

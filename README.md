@@ -35,7 +35,9 @@ With Auctionator, tooltips also tell what crafting an item costs.
   number of slots. Pick the same order again to reverse it.
 - **Tier sets.** The *Tier sets* button lists the pieces of the T0, T0.5,
   T1, T2, T2.5 and T3 sets, set by set, for your class or every class. The
-  rare and epic PvP class sets of Forever are there too, for either faction.
+  T0.5 pieces Forever's quests offer for each role are listed as *T0.5
+  roles*, and the rare and epic PvP class sets of Forever are there too, for
+  either faction.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it
@@ -63,6 +65,10 @@ tooltip gains:
   deciphered one, where it may come from,
 - the quests that ask for it, those in your quest log first,
 - the quests that reward it, with their level and zone,
+- for a piece of Dungeon Set 2 (T0.5), the Dungeon Set 1 (T0) piece its
+  quest takes, and for a T0 piece the T0.5 pieces it becomes, each with
+  whether you already have it; a T0.5 piece offered for a role also names
+  the other roles' pieces its quest offers in its place,
 - which vendors sell the item itself, the nearest first, with coordinates
   for those in your zone,
 - which creatures drop it, or that it is a world drop. Bosses of dungeons

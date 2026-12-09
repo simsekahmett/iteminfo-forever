@@ -424,9 +424,10 @@ end
 -- Quests
 ------------------------------------------
 
--- Returns the quests that reward an item
+-- Returns the quests that reward an item, those offering it as one role's
+-- choice included (DB:GetVariantQuests)
 function DB:GetQuestRewards(itemId)
-  return Data.questRewards and Data.questRewards[itemId] or nil
+  return Data.questRewards and Data.questRewards[itemId] or self:GetVariantQuests(itemId)
 end
 
 -- Returns a quest's name, level, required level, faction ('A', 'H' or ''),
@@ -707,6 +708,160 @@ function DB:GetSetName(setId)
   end
 
   return Data.sets[setId] and Data.sets[setId][1] or ('Set #' .. setId)
+end
+
+-- Returns where a piece of gear is worn, chest and robe alike
+local function GetSlot(itemId)
+  local equipLoc = select(4, GetItemInfoInstant(itemId))
+  return equipLoc and SLOT_ORDER[equipLoc] or nil
+end
+
+-- The pieces of one set a quest asks for and those of another it rewards,
+-- built once: [questId] = { asks = { itemId, ... }, gives = { itemId, ... } }.
+-- A set offering a piece per role (Data.setBases) is told apart: its quests
+-- take the pieces of its base set and hand out a box to choose from, which
+-- the data doesn't open (variantSet: [itemId] = setId; variantsOf: [itemId of
+-- a base piece] = { setId, ... }).
+local setQuests, variantSet, variantsOf
+
+local function GetSetQuests()
+  if setQuests ~= nil then
+    return setQuests
+  end
+
+  setQuests, variantSet, variantsOf = {}, {}, {}
+
+  local function Add(list, field, itemId)
+    for _, questId in ipairs(list and list[itemId] or {}) do
+      local quest = setQuests[questId] or { asks = {}, gives = {} }
+      setQuests[questId] = quest
+      quest[field][#quest[field] + 1] = itemId
+    end
+  end
+
+  for _, set in pairs(Data.sets) do
+    for _, itemId in ipairs(set[2]) do
+      Add(Data.questObjectives, 'asks', itemId)
+      Add(Data.questRewards, 'gives', itemId)
+    end
+  end
+
+  for setId, baseId in pairs(Data.setBases or {}) do
+    if Data.sets[setId] and Data.sets[baseId] then
+      for _, itemId in ipairs(Data.sets[setId][2]) do
+        variantSet[itemId] = setId
+      end
+
+      for _, itemId in ipairs(Data.sets[baseId][2]) do
+        variantsOf[itemId] = variantsOf[itemId] or {}
+        table.insert(variantsOf[itemId], setId)
+      end
+    end
+  end
+
+  return setQuests
+end
+
+-- Returns the pieces of set 'setId' worn where 'itemId' is, but for itself,
+-- in the order of their IDs; nil if none or the slot isn't known
+local function InSlot(setId, itemId)
+  local slot, found = GetSlot(itemId), {}
+
+  for _, other in ipairs(slot and Data.sets[setId][2] or {}) do
+    if other ~= itemId and GetSlot(other) == slot then
+      found[#found + 1] = other
+    end
+  end
+
+  table.sort(found)
+  return #found > 0 and found or nil
+end
+
+-- Returns the quests offering a piece of a set with one per role as a
+-- role's choice: those taking the base set's piece worn in the same place
+-- that give no other set's piece. Nil for any other item.
+function DB:GetVariantQuests(itemId)
+  local quests = GetSetQuests()
+  local setId = variantSet[itemId]
+  if setId == nil then
+    return nil
+  end
+
+  local found, seen = {}, {}
+  for _, baseItem in ipairs(InSlot(Data.setBases[setId], itemId) or {}) do
+    for _, questId in ipairs(Data.questObjectives and Data.questObjectives[baseItem] or {}) do
+      local quest = quests[questId]
+      if quest and #quest.gives == 0 and Data.quests[questId] and not seen[questId] then
+        seen[questId] = true
+        found[#found + 1] = questId
+      end
+    end
+  end
+
+  table.sort(found)
+  return #found > 0 and found or nil
+end
+
+-- Returns the pieces of the same set worn in the same place as one of a set
+-- with a piece per role: the other roles' choices, nil for any other item
+function DB:GetOtherChoices(itemId)
+  GetSetQuests()
+  local setId = variantSet[itemId]
+  return setId and InSlot(setId, itemId) or nil
+end
+
+-- Collects the pieces worn where 'itemId' is that the quests of 'list' have
+-- in 'field', in the order of their IDs
+local function SameSlot(itemId, list, field)
+  local slot = GetSlot(itemId)
+
+  if slot == nil or list == nil then
+    return nil
+  end
+
+  local quests, found, seen = GetSetQuests(), {}, {}
+
+  for _, questId in ipairs(list) do
+    local quest = quests[questId]
+
+    for _, other in ipairs(quest and quest[field] or {}) do
+      if other ~= itemId and not seen[other] and GetSlot(other) == slot then
+        seen[other] = true
+        found[#found + 1] = other
+      end
+    end
+  end
+
+  table.sort(found)
+  return #found > 0 and found or nil
+end
+
+-- Returns the set pieces a quest takes to give this one, worn in the same
+-- place: the Dungeon Set 1 piece a Dungeon Set 2 piece is upgraded from
+function DB:GetUpgradedFrom(itemId)
+  return SameSlot(itemId, self:GetQuestRewards(itemId), 'asks')
+end
+
+-- Returns the set pieces a quest gives for this one, worn in the same place:
+-- the Dungeon Set 2 pieces a Dungeon Set 1 piece is upgraded into
+function DB:GetUpgradedInto(itemId)
+  local found = SameSlot(itemId, Data.questObjectives and Data.questObjectives[itemId], 'gives') or {}
+
+  GetSetQuests()
+
+  -- and the roles' choices, offered for the base piece worn in their place
+  for _, setId in ipairs(variantsOf[itemId] or {}) do
+    local slot = GetSlot(itemId)
+
+    for _, other in ipairs(slot and Data.sets[setId][2] or {}) do
+      if GetSlot(other) == slot then
+        found[#found + 1] = other
+      end
+    end
+  end
+
+  table.sort(found)
+  return #found > 0 and found or nil
 end
 
 ------------------------------------------

@@ -543,6 +543,53 @@ local function AddQuestObjectives(tooltip, itemId)
   return AddRest(tooltip, #quests - math.min(#quests, limit), limit, state)
 end
 
+-- Returns whether the character has an item, worn, in the bags or the bank
+local function IsOwned(itemId)
+  if _G.IsEquippedItem and IsEquippedItem(itemId) then
+    return true
+  end
+
+  return ns.Wishlist:CountOf(itemId) > 0
+end
+
+-- Adds a line naming the set pieces of one side of an upgrade
+local function AddUpgradeLine(tooltip, title, items)
+  if items == nil then
+    return
+  end
+
+  local hasOwned = Config:HasDetail('upgrade', 'owned')
+  local names = {}
+
+  for index, itemId in ipairs(items) do
+    names[index] = DB:GetColoredName(itemId)
+
+    if hasOwned and IsOwned(itemId) then
+      names[index] = names[index] .. ' ' .. GREEN .. L['(you have it)'] .. '|r'
+    end
+  end
+
+  tooltip:AddLine(GOLD .. title .. ':|r ' .. table.concat(names, ', '), 1, 1, 1, true)
+end
+
+-- Adds the set piece a quest takes to give this one, those it gives for
+-- this one (Dungeon Set 1 and Dungeon Set 2), and the pieces the quest
+-- offers the other roles in its place
+local function AddUpgrade(tooltip, itemId)
+  local from, into = DB:GetUpgradedFrom(itemId), DB:GetUpgradedInto(itemId)
+  local choices = Config:HasDetail('upgrade', 'roles') and DB:GetOtherChoices(itemId) or nil
+
+  if from == nil and into == nil and choices == nil then
+    return false
+  end
+
+  AddSpace(tooltip)
+  AddUpgradeLine(tooltip, L['Upgraded from'], from)
+  AddUpgradeLine(tooltip, L['Upgrades into'], into)
+  AddUpgradeLine(tooltip, L['Other roles'], choices)
+  return false
+end
+
 -- Returns a quest's name, from ItemInfo's data or the game's
 local function GetQuestName(questId)
   local name = DB:GetQuest(questId)
@@ -706,6 +753,8 @@ local function HasInfo(itemId)
     or DB:GetVendors(itemId) ~= nil
     or DB:GetDrops(itemId) ~= nil
     or DB:GetDecipheredInto(itemId) ~= nil or DB:GetDecipheredFrom(itemId) ~= nil
+    or DB:GetUpgradedFrom(itemId) ~= nil or DB:GetUpgradedInto(itemId) ~= nil
+    or DB:GetOtherChoices(itemId) ~= nil
 end
 
 -- Adds the click that opens the item in the window, and that Shift shows
@@ -743,6 +792,7 @@ local SECTIONS = {
   deciphered = AddDeciphered,
   usedIn = AddUsedIn,
   questReward = AddQuestRewards,
+  upgrade = AddUpgrade,
   soldBy = AddSoldBy,
   droppedBy = AddDroppedBy,
   wishlist = AddWishlist,

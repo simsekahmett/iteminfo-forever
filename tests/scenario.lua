@@ -174,11 +174,11 @@ do
   -- Moving a section
   local lines = ShowItemTooltip(4305)
   assert(at(lines, L['Used in']) < at(lines, L['Dropped by']), 'default order')
-  for _ = 1, 3 do Config:Move('droppedBy', -1) end
+  for _ = 1, 4 do Config:Move('droppedBy', -1) end
   lines = ShowItemTooltip(4305)
   assert(at(lines, L['Dropped by']) < at(lines, L['Used in']) and ItemInfoDB.tooltip.order ~= nil, 'moved up')
   assert(not Config:Move(Config:GetOrder()[1], -1), 'the first cannot move up')
-  for _ = 1, 3 do Config:Move('droppedBy', 1) end
+  for _ = 1, 4 do Config:Move('droppedBy', 1) end
   assert(ItemInfoDB.tooltip.order == nil and Config:GetPreset() == 'default', 'moved back is the default')
 
   -- An order saved by an earlier version gains the sections added since,
@@ -277,7 +277,7 @@ do
   Settings.detailChecks[2].scripts.OnClick()
   assert(not Config:HasDetail('soldBy', 'coords'), 'detail unchecked')
   Settings.rows.droppedBy.up.scripts.OnClick()
-  assert(Config:GetOrder()[9] == 'droppedBy', 'moved from the window')
+  assert(Config:GetOrder()[10] == 'droppedBy', 'moved from the window')
   Settings.presetButtons.default.scripts.OnClick()
   assert(Config:GetPreset() == 'default' and Settings.rows.usedIn.show:GetText() == L['Always'], 'preset')
   for _ = 1, 3 do Settings.rows.creature.show.scripts.OnClick() end
@@ -1551,14 +1551,14 @@ end
 do
   local L = ns.L
   local tiers = DB:GetTiers()
-  assert(#tiers == 8 and tiers[2] == 'T0.5' and tiers[4] == 'T2' and tiers[8] == 'PvP Epic', 'tiers: ' .. table.concat(tiers, ' '))
-  assert(DB:GetLatestTier() == 6 and not DB:IsPvpTier(6) and DB:IsPvpTier(7), 'raid tiers, then PvP')
+  assert(#tiers == 9 and tiers[2] == 'T0.5' and tiers[3] == 'T0.5 roles' and tiers[5] == 'T2' and tiers[9] == 'PvP Epic', 'tiers: ' .. table.concat(tiers, ' '))
+  assert(DB:GetLatestTier() == 7 and not DB:IsPvpTier(7) and DB:IsPvpTier(8), 'raid tiers, then PvP')
   for index = 1, #tiers do
     local sets = DB:GetTierSets(index, nil, 'H')
     assert(#sets >= 9, tiers[index] .. ' has ' .. #sets .. ' sets')
     for _, set in ipairs(sets) do assert(#DB:GetSetItems(set.setId) >= 4, 'pieces of ' .. set.setId) end
   end
-  assert(DB:GetSetName(201) == 'Arcanist Regalia' and DB:GetTierSets(3, 'MAGE')[1].setId == 201, 'T1 mage')
+  assert(DB:GetSetName(201) == 'Arcanist Regalia' and DB:GetTierSets(4, 'MAGE')[1].setId == 201, 'T1 mage')
 
   -- Pieces go by where they are worn, those of unknown slots after
   ITEMS[16795] = { name = 'Arcanist Crown', class = 4, sub = 1, slot = 'INVTYPE_HEAD', quality = 4 }
@@ -1568,12 +1568,12 @@ do
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
   UI.setsButton.scripts.OnClick(UI.setsButton)
   assert(UI.setPanel:IsShown() and UI.selectedNode == 'tier', 'tier view opened')
-  assert(UI.filter.tier == 6 and UI.filter.class == 'MAGE' and UI.filter.faction == 'H', 'latest raid tier, own class and faction')
+  assert(UI.filter.tier == 7 and UI.filter.class == 'MAGE' and UI.filter.faction == 'H', 'latest raid tier, own class and faction')
   local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'tier' then node = nd end end
   assert(node and node.selected and node.text:find('T3', 1, true), 'tree node')
 
-  UI.tierChoices[3].scripts.OnClick(UI.tierChoices[3])
-  assert(UI.filter.tier == 3 and UI.filter.class == 'MAGE', 'T1, class kept')
+  UI.tierChoices[4].scripts.OnClick(UI.tierChoices[4])
+  assert(UI.filter.tier == 4 and UI.filter.class == 'MAGE', 'T1, class kept')
   assert(#UI.resultRefs == 8 and UI.resultRefs[1] == 16795 and UI.resultRefs[2] == 16796 and UI.resultRefs[3] == 16800, 'by slot')
   assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Arcanist Regalia', 1, true) == 1, 'set header')
   assert(UI.sortButton:GetText():find(L['Slot'], 1, true), UI.sortButton:GetText())
@@ -1582,7 +1582,7 @@ do
   for _, choice in ipairs(UI.classChoices) do
     if choice.class == false then choice.scripts.OnClick(choice) end
   end
-  assert(UI.filter.tier == 3 and UI.filter.class == nil, 'every class')
+  assert(UI.filter.tier == 4 and UI.filter.class == nil, 'every class')
   local headers = 0
   for _, row in ipairs(UI.resultRows) do if type(row) == 'table' then headers = headers + 1 end end
   assert(headers == 9 and #UI.resultRefs >= 72, 'groups: ' .. headers .. ', ' .. #UI.resultRefs)
@@ -1599,9 +1599,169 @@ do
   -- The tier and class are remembered
   UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search(); UI.setPanel:Hide()
   UI.setsButton.scripts.OnClick(UI.setsButton)
-  assert(UI.filter.tier == 3 and UI.filter.class == nil, 'remembered')
+  assert(UI.filter.tier == 4 and UI.filter.class == nil, 'remembered')
   UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
   print('sets> ok')
+end
+
+-- Set upgrades: the Dungeon Set 1 piece a Dungeon Set 2 piece's quest takes,
+-- worn in the same place, and the other way around
+do
+  local L, Config = ns.L, ns.TooltipConfig
+
+  -- Every T0.5 piece is rewarded by a quest that takes a piece of the same
+  -- class's T0 set
+  local t0 = {}
+  for _, set in ipairs(DB:GetTierSets(1)) do
+    for _, itemId in ipairs(ns.Data.sets[set.setId][2]) do t0[itemId] = set.class end
+  end
+  local pieces = 0
+  for _, set in ipairs(DB:GetTierSets(2)) do
+    for _, itemId in ipairs(ns.Data.sets[set.setId][2]) do
+      local found = false
+      for _, questId in ipairs(ns.Data.questRewards[itemId] or {}) do
+        for asked, quests in pairs(ns.Data.questObjectives) do
+          for _, other in ipairs(quests) do
+            if other == questId and t0[asked] == set.class then found = true end
+          end
+        end
+      end
+      assert(found, 'no T0 piece for ' .. itemId)
+      pieces = pieces + 1
+    end
+  end
+  assert(pieces == 72, 'T0.5 pieces: ' .. pieces)
+
+  -- Druid: bracers alone, belt and gloves together, a vest and a robe
+  local function piece(id, name, slot) ITEMS[id] = { name = name, class = 4, sub = 2, slot = slot, quality = 3 } end
+  piece(16714, 'Wildheart Bracers', 'INVTYPE_WRIST'); piece(22108, 'Feralheart Bracers', 'INVTYPE_WRIST')
+  piece(16716, 'Wildheart Belt', 'INVTYPE_WAIST'); piece(22106, 'Feralheart Belt', 'INVTYPE_WAIST')
+  piece(16717, 'Wildheart Gloves', 'INVTYPE_HAND'); piece(22110, 'Feralheart Gloves', 'INVTYPE_HAND')
+  piece(16706, 'Wildheart Vest', 'INVTYPE_CHEST'); piece(22113, 'Feralheart Vest', 'INVTYPE_ROBE')
+  -- Their names are asked for, and arrive
+  for _, id in ipairs({ 16714, 22108, 16716, 22106, 16717, 22110, 16706, 22113 }) do ns.GetItemInfo(id) end
+  Tick(1)
+
+  local function same(list, ...)
+    local want = { ... }
+    if list == nil then return #want == 0 end
+    if #list ~= #want then return false end
+    for index, id in ipairs(want) do if list[index] ~= id then return false end end
+    return true
+  end
+  assert(same(DB:GetUpgradedFrom(22108), 16714) and same(DB:GetUpgradedInto(16714), 22108), 'bracers')
+  assert(same(DB:GetUpgradedFrom(22110), 16717) and same(DB:GetUpgradedFrom(22106), 16716), 'belt and gloves apart')
+  assert(same(DB:GetUpgradedInto(16717), 22110), 'gloves into gloves')
+  assert(same(DB:GetUpgradedFrom(22113), 16706), 'chest and robe alike')
+  assert(DB:GetUpgradedFrom(4305) == nil and DB:GetUpgradedInto(4305) == nil, 'not a set piece')
+  -- A piece whose slot isn't known is not guessed
+  assert(DB:GetUpgradedFrom(22109) == nil, 'unknown slot')
+
+  local function lineWith(lines, text)
+    for _, line in ipairs(lines) do if line:find(text, 1, true) then return line end end
+  end
+  local line = lineWith(ShowItemTooltip(22108), L['Upgraded from'])
+  assert(line and line:find('Wildheart Bracers', 1, true) and not line:find(L['(you have it)'], 1, true), tostring(line))
+  ITEM_COUNTS[16714] = 1
+  line = lineWith(ShowItemTooltip(22108), L['Upgraded from'])
+  assert(line:find(L['(you have it)'], 1, true), 'owned: ' .. line)
+  Config:SetDetail('upgrade', 'owned', false)
+  assert(not lineWith(ShowItemTooltip(22108), L['(you have it)']), 'owned left out')
+  Config:SetDetail('upgrade', 'owned', true)
+  ITEM_COUNTS[16714] = nil
+  line = lineWith(ShowItemTooltip(16714), L['Upgrades into'])
+  assert(line and line:find('Feralheart Bracers', 1, true), tostring(line))
+  print('upgrade> ' .. line)
+
+  Config:SetShow('upgrade', 'off')
+  assert(not lineWith(ShowItemTooltip(22108), L['Upgraded from']), 'off')
+  Config:SetShow('upgrade', 'always')
+  assert(Config:GetPreset() == 'default', 'back to the default')
+end
+
+-- T0.5 roles: Forever's quests offer a Dungeon Set 2 piece for each role,
+-- from a box the data doesn't open, for the class's Dungeon Set 1 piece
+do
+  local L = ns.L
+
+  -- Every class has such a set, whose quests take its T0 set's pieces
+  local t0 = {}
+  for _, set in ipairs(DB:GetTierSets(1)) do t0[set.class] = set.setId end
+  for _, set in ipairs(DB:GetTierSets(3)) do
+    assert(ns.Data.setBases[set.setId] == t0[set.class], 'base of ' .. set.setId)
+    assert(DB:GetSetName(set.setId) ~= 'Set #' .. set.setId, 'name of ' .. set.setId)
+  end
+  assert(DB:GetSetName(1667) == 'Feralheart Raiment' and #ns.Data.sets[1667][2] == 32, 'druid: 4 roles of 8')
+
+  -- Druid legs, a choice of four for the Wildheart Kilt, and the bracers
+  local function piece(id, name, slot) ITEMS[id] = { name = name, class = 4, sub = 2, slot = slot, quality = 3 } end
+  piece(16719, 'Wildheart Kilt', 'INVTYPE_LEGS')
+  piece(226779, 'Feralheart Kilt', 'INVTYPE_LEGS'); piece(226787, 'Feralheart Pants', 'INVTYPE_LEGS')
+  piece(226791, 'Feralheart Trousers', 'INVTYPE_LEGS'); piece(226799, 'Feralheart Legguards', 'INVTYPE_LEGS')
+  piece(226775, 'Feralheart Wraps', 'INVTYPE_WRIST'); piece(226796, 'Feralheart Wristguards', 'INVTYPE_WRIST')
+  piece(226774, 'Feralheart Galoshes', 'INVTYPE_FEET')
+  for _, id in ipairs({ 16719, 226779, 226787, 226791, 226799, 226775, 226796, 226774 }) do ns.GetItemInfo(id) end
+  Tick(1)
+
+  local function same(list, ...)
+    local want = { ... }
+    if list == nil then return #want == 0 end
+    if #list ~= #want then return false end
+    for index, id in ipairs(want) do if list[index] ~= id then return false end end
+    return true
+  end
+  -- The quests taking the kilt, not those of the Classic chain
+  assert(same(DB:GetQuestRewards(226799), 84179, 84187), 'legs quests')
+  assert(same(DB:GetUsableQuestRewards(226799), 84187), 'the horde quest')
+  assert(same(DB:GetQuestRewards(226796), 84147, 84155), 'bracers quests')
+  -- Boots go with the same quest as the legs, but the base boots aren't
+  -- known to be boots here: nothing is guessed
+  assert(DB:GetQuestRewards(226774) == nil, 'unknown base slot')
+  assert(same(DB:GetUpgradedFrom(226799), 16719), 'from the kilt')
+  assert(same(DB:GetUpgradedFrom(226775), 16714), 'from the bracers')
+  local into = DB:GetUpgradedInto(16719)
+  for _, id in ipairs({ 226779, 226787, 226791, 226799 }) do assert(has(into, id), 'into ' .. id) end
+  assert(not has(into, 226775) and not has(into, 226774), 'other slots left out')
+  assert(same(DB:GetOtherChoices(226779), 226787, 226791, 226799), 'other roles')
+  assert(same(DB:GetOtherChoices(226775), 226796), 'other bracers')
+  assert(DB:GetOtherChoices(16719) == nil and DB:GetOtherChoices(22108) == nil, 'not a role choice')
+
+  local function lineWith(lines, text)
+    for _, line in ipairs(lines) do if line:find(text, 1, true) then return line end end
+  end
+  local lines = ShowItemTooltip(226779)
+  local line = lineWith(lines, L['Other roles'])
+  assert(line and line:find('Feralheart Legguards', 1, true) and not line:find('Feralheart Kilt', 1, true), tostring(line))
+  assert(lineWith(lines, (DB:GetQuest(84187))), 'the quest')
+  line = lineWith(lines, L['Upgraded from'])
+  assert(line and line:find('Wildheart Kilt', 1, true), tostring(line))
+  ITEM_COUNTS[226799] = 1
+  assert(lineWith(ShowItemTooltip(226779), L['Other roles']):find(L['(you have it)'], 1, true), 'owned choice')
+  ITEM_COUNTS[226799] = nil
+  line = lineWith(ShowItemTooltip(16719), L['Upgrades into'])
+  assert(line and line:find('Feralheart Legguards', 1, true), tostring(line))
+  print('roles> ' .. lineWith(ShowItemTooltip(226779), L['Other roles']))
+
+  -- The tooltip settings leave the other roles out, the rest staying
+  local Config = ns.TooltipConfig
+  Config:SetDetail('upgrade', 'roles', false)
+  lines = ShowItemTooltip(226779)
+  assert(not lineWith(lines, L['Other roles']) and lineWith(lines, L['Upgraded from']), 'roles left out')
+  Config:SetDetail('upgrade', 'roles', true)
+  Config:SetShow('upgrade', 'off')
+  assert(not lineWith(ShowItemTooltip(226779), L['Other roles']), 'section off')
+  Config:SetShow('upgrade', 'always')
+  assert(Config:GetPreset() == 'default', 'back to the default')
+
+  -- The window lists the four roles' pieces by slot
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.setsButton.scripts.OnClick(UI.setsButton)
+  UI.tierChoices[3].scripts.OnClick(UI.tierChoices[3])
+  for _, choice in ipairs(UI.classChoices) do if choice.class == 'DRUID' then choice.scripts.OnClick(choice) end end
+  assert(UI.filter.tier == 3 and UI.filter.class == 'DRUID' and #UI.resultRefs == 32, 'druid roles: ' .. #UI.resultRefs)
+  assert(UI.resultRows[1].header:find('Feralheart Raiment', 1, true) == 1, 'header')
+  assert(UI.tierChoices[3].name == L['T0.5 roles'], 'tier name')
+  UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
 end
 
 -- PvP sets: of the faction chosen, several for some classes
@@ -1615,7 +1775,7 @@ do
 
   -- Each class has a set of each faction, none of the other's
   for _, faction in ipairs({ 'A', 'H' }) do
-    for tier = 7, 8 do
+    for tier = 8, 9 do
       local classes = {}
       for _, set in ipairs(DB:GetTierSets(tier, nil, faction)) do
         assert(set.faction == faction, 'set of the other faction')
@@ -1629,9 +1789,9 @@ do
 
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
   UI.setsButton.scripts.OnClick(UI.setsButton)
-  UI.tierChoices[8].scripts.OnClick(UI.tierChoices[8])
+  UI.tierChoices[9].scripts.OnClick(UI.tierChoices[9])
   for _, choice in ipairs(UI.classChoices) do if choice.class == 'WARLOCK' then choice.scripts.OnClick(choice) end end
-  assert(UI.filter.tier == 8 and UI.filter.class == 'WARLOCK' and UI.filter.faction == 'H', 'Horde warlock, epic')
+  assert(UI.filter.tier == 9 and UI.filter.class == 'WARLOCK' and UI.filter.faction == 'H', 'Horde warlock, epic')
   local found = headers()
   assert(#found == 1 and found[1]:find("Warlord's Threads", 1, true) == 1, 'horde set: ' .. tostring(found[1]))
 
@@ -1646,7 +1806,7 @@ do
   assert(#headers() == 2, 'two priest sets: ' .. #headers())
 
   -- Raid tiers list the same whichever the faction
-  UI.tierChoices[3].scripts.OnClick(UI.tierChoices[3])
+  UI.tierChoices[4].scripts.OnClick(UI.tierChoices[4])
   assert(#headers() == 1 and headers()[1]:find('Vestments of Prophecy', 1, true) == 1, 'T1 priest for the alliance')
   UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
   print('pvp sets> ok')

@@ -7,7 +7,7 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
                                                             quest items
   * AtlasLootContinued_DungeonsAndRaids/droprate.lua     -> drop rates of bosses (GPL-2.0)
   * AtlasLootContinued/Data/ItemSet.lua,
-    AtlasLootContinued_Collections/data.lua,
+    AtlasLootContinued_Collections/data.lua, data-sod.lua,
     AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
 
 Usage: gen_data.py <AddOns dir> <output Data dir>
@@ -436,6 +436,31 @@ for heading, name in TIERS:
         raise SystemExit(f"tier {name}: {len(sets)} sets")
     tiers.append((name, sets))
 
+# Forever's own Dungeon Set 2 offers a piece per role for each class piece:
+# AtlasLoot's Season of Discovery sets hold them, the roles parted by 0s.
+# Their quests take the class's Dungeon Set 1 pieces (variant_bases), and
+# their name, which AtlasLoot leaves out, is that of the class's Classic set.
+VARIANT_TIER, VARIANT_HEADING = "T0.5 roles", "-- T0.5 / D2"
+sod_text = (addons / "AtlasLootContinued_Collections/data-sod.lua").read_text(encoding="utf-8")
+SET_ROW_RE = re.compile(r"^\s*\[(\d+)\]\s*=\s*\{\s*\{([^}]*)\}", re.M)
+all_sets = {int(m.group(1)): [i for i in ints(m.group(2)) if i]
+            for m in SET_ROW_RE.finditer(block(set_text, "ITEM_SET_DATA_RAW.CLASSIC = {"))}
+
+start = sod_text.index("{ " + VARIANT_HEADING + "\n")
+body = block(sod_text, sod_text[start:start + len(VARIANT_HEADING) + 3])
+tier_of = {name: {c: i for i, c, _ in sets} for name, sets in tiers}
+variant_sets, variant_bases = [], {}
+for set_id, cls in re.findall(r"\{\s*\d+,\s*(\d+)\s*\},\s*--\s*(\w+)", body):
+    set_id, cls = int(set_id), CLASSES[cls]
+    if set_id not in all_sets:
+        raise SystemExit(f"{VARIANT_TIER}: unknown set {set_id}")
+    item_sets[set_id] = {"items": all_sets[set_id], "name": item_sets[tier_of["T0.5"][cls]]["name"]}
+    variant_sets.append((set_id, cls, ""))
+    variant_bases[set_id] = tier_of["T0"][cls]
+if len(variant_sets) != len(CLASSES):
+    raise SystemExit(f"{VARIANT_TIER}: {len(variant_sets)} sets")
+tiers.insert([n for n, _ in tiers].index("T0.5") + 1, (VARIANT_TIER, variant_sets))
+
 # The PvP class sets of Forever, by quality, each class having one or more
 # per faction
 PVP_TIERS = [("-- Rare", "PvP Rare"), ("-- Epic", "PvP Epic")]
@@ -576,6 +601,10 @@ with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:
     for set_id in sorted({i for _, sets in tiers for i, _, _ in sets}):
         item_set = item_sets[set_id]
         f.write(f"[{set_id}]={{{lua_str(item_set['name'])},{{{','.join(map(str, item_set['items']))}}}}},\n")
+    f.write("}\n\n-- [setId] = setId of the pieces its quests take: a set offering a piece per\n"
+            "-- role, and the class's Dungeon Set 1\nns.Data.setBases = {\n")
+    for set_id in sorted(variant_bases):
+        f.write(f"[{set_id}]={variant_bases[set_id]},\n")
     f.write("}\n")
 
 print(f"tiers: {len(tiers)}, sets: {sum(len(sets) for _, sets in tiers)}")

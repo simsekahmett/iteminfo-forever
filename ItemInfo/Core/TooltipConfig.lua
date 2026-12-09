@@ -40,6 +40,9 @@ Config.SECTIONS = {
     details = { { 'skill', 'Profession and skill' }, { 'icons', 'Profession icons' } } },
   { key = 'questReward', label = 'Quest reward', limit = 3, expanded = 15,
     details = { { 'zone', 'Zone' } } },
+  -- Dungeon Set 1 and the Dungeon Set 2 piece its quest gives for it
+  { key = 'upgrade', label = 'Set upgrade',
+    details = { { 'owned', 'Whether you have it' }, { 'roles', "The other roles' pieces" } } },
   { key = 'soldBy', label = 'Sold by', limit = 3, expanded = 20,
     details = { { 'zone', 'Zone' }, { 'coords', 'Coordinates' }, { 'price', 'Price' } } },
   { key = 'droppedBy', label = 'Dropped by', limit = 3, expanded = 20,
@@ -62,7 +65,7 @@ end
 -- looted first, what an item is used for last
 local SHORT_ORDER = {
   'finished', 'wishlist', 'soldBy', 'droppedBy', 'recipe', 'created', 'cost', 'questNeeded', 'usedIn',
-  'questReward', 'deciphered', 'hint',
+  'questReward', 'upgrade', 'deciphered', 'hint',
 }
 
 -- The presets, as they differ from the defaults

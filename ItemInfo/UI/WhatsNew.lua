@@ -25,6 +25,25 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.17.0',
+    sections = {
+      {
+        title = 'Dungeon set upgrades',
+        lines = {
+          'The tooltip of a Dungeon Set 2 (T0.5) piece names the Dungeon Set 1 (T0) piece its quest takes, and a T0 piece names the T0.5 piece it becomes.',
+          'Both tell whether you already have that piece. The tooltip settings place the section or turn it off, like the others.',
+        },
+      },
+      {
+        title = 'T0.5 pieces for each role',
+        lines = {
+          "Forever's quests offer a T0.5 piece for each role. The Tier sets window lists them as T0.5 roles.",
+          'Their tooltip names the quest that offers them, the T0 piece it takes and the other roles\' pieces worn in the same place.',
+        },
+      },
+    },
+  },
+  {
     version = '1.16.0',
     sections = {
       {
