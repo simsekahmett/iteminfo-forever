@@ -38,6 +38,9 @@ With Auctionator, tooltips also tell what crafting an item costs.
   T0.5 pieces Forever's quests offer for each role are listed as *T0.5
   roles*, and the rare and epic PvP class sets of Forever are there too, for
   either faction.
+- **Raids.** The *Raids* category lists the loot of Hyjal Summit, Barrow Deeps
+  and Onyxia's Lair boss by boss. Loot the game keeps hidden until it has
+  dropped is found by its name all the same.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it

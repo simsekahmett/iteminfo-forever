@@ -6,6 +6,9 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
   * QuestieDB/QuestieDB_Forever.toc (or _Camelot)        -> vendors, drops, NPCs, quests,
                                                             quest items
   * AtlasLootContinued_DungeonsAndRaids/droprate.lua     -> drop rates of bosses (GPL-2.0)
+  * AtlasLootContinued_DungeonsAndRaids/data-forever.lua -> loot of Forever's raids and new
+                                                            dungeon loot, which QuestieDB does not
+                                                            know yet (GPL-2.0)
   * AtlasLootContinued/Data/ItemSet.lua,
     AtlasLootContinued_Collections/data.lua, data-sod.lua,
     AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
@@ -83,9 +86,12 @@ forever.update(parse_spells("PROFESSION_DATA.FOREVER_HEALING_POTIONS = {"))
 replaced = {s["item"] for s in forever.values() if s["item"]}
 spells = {k: v for k, v in classic.items() if v["item"] not in replaced}
 spells.update(forever)
+# Classic recipes Forever changed (reagents, skill levels, amount made): AtlasLoot
+# loads this table last, so its entries win over every other one
+spells.update(parse_spells("PROFESSION_DATA.FOREVER_CHANGED = {"))
 
 recipe_items = {}
-for marker in ("RECIPE_DATA.CLASSIC = {", "RECIPE_DATA.FOREVER = {"):
+for marker in ("RECIPE_DATA.CLASSIC = {", "RECIPE_DATA.FOREVER = {", "RECIPE_DATA.FOREVER_MOVED = {"):
     for m in RECIPE_RE.finditer(block(recipe_text, marker)):
         item, prof, rank, spell = map(int, m.groups())
         if spell and spell in spells:
@@ -155,6 +161,59 @@ for item in sorted(item_ids):
         dropped = sorted(n for n in dropped if n in npc_ids)
         if dropped:
             drops[item] = (dropped if len(dropped) <= MAX_DROPS else [], len(dropped))
+
+# Raid loot is unknown to QuestieDB until it has dropped, and so is the loot Forever
+# added to its dungeons. AtlasLoot lists what Wowhead Forever has seen drop, boss by
+# boss. Its raid and dungeon tables are read here:
+#   { -- Tag
+#       name = AL["Boss"], npcID = 123 or {123, 456},
+#       [NORMAL_DIFF] = { { slot, itemId }, { slot, AtlasLoot:GetRetByFaction(h, a) }, ... },
+raid_npcs = {}  # raid and dungeon bosses, npcId -> boss name, for the creatures QuestieDB does not know
+raids = []         # [(raid name, [(boss name, [itemId])])] of Forever's raids, in AtlasLoot's order
+hidden_names = {}  # itemId -> name, of loot the client may not know until it has dropped
+raid_file = addons / "AtlasLootContinued_DungeonsAndRaids/data-forever.lua"
+SLOT_RE = re.compile(
+    r"^\t\t\t\t\{ \d+,\s+(\d+|AtlasLoot:GetRetByFaction\(\d+, \d+\))[ ,}][^\n]*?(?:--\s*(.+?))?\s*$", re.M)
+if raid_file.exists():
+    raid_text = raid_file.read_text(encoding="utf-8-sig")
+    questie_drops = set(drops)  # what QuestieDB knows: dungeons only add what it does not
+    for page in re.finditer(r'^data\["\w+"\] = \{\n(.*?)^\}\n', raid_text, re.M | re.S):
+        kind = re.search(r"ContentType = (RAID|DUNGEON)_CONTENT", page.group(1))
+        if not kind:
+            continue
+        page_name = re.search(r'name = AL\["((?:[^"\\]|\\.)*)"\]', page.group(1))
+        bosses = []
+        for boss in re.split(r"^\t\t\{ -- ", page.group(1), flags=re.M)[1:]:
+            name = re.search(r'name = AL\["((?:[^"\\]|\\.)*)"\]', boss)
+            npc_field = re.search(r"npcID = (\{[^}]*\}|\d+)", boss)
+            loot = []
+            for slot in SLOT_RE.finditer(boss):
+                slot_ids = [int(i) for i in re.findall(r"\d+", slot.group(1))]
+                for item in slot_ids:
+                    if item not in loot:
+                        loot.append(item)
+                # The name of an item the client may not know, from the comment after it
+                if slot.group(2) and len(slot_ids) == 1 and slot_ids[0] not in item_ids:
+                    hidden_names[slot_ids[0]] = slot.group(2)
+            if name and loot and kind.group(1) == "RAID":
+                bosses.append((name.group(1).replace('\\"', '"'), loot))
+            # A chest is no creature: what it holds is not dropped by the npcs it lists
+            if not (name and npc_field) or "ObjectID" in boss:
+                continue
+            boss_npcs = [int(n) for n in re.findall(r"\d+", npc_field.group(1))]
+            for npc in boss_npcs:
+                if npc not in npc_ids:
+                    raid_npcs[npc] = name.group(1).replace('\\"', '"')
+            for item in loot:
+                if kind.group(1) == "DUNGEON" and item in questie_drops:
+                    continue
+                listed, total = drops.get(item, ([], 0))
+                if total > MAX_DROPS and not listed:
+                    continue  # a world drop, its creatures are not listed
+                merged = sorted(set(listed) | set(boss_npcs))
+                drops[item] = (merged if len(merged) <= MAX_DROPS else [], len(merged))
+        if kind.group(1) == "RAID" and page_name and bosses:
+            raids.append((page_name.group(1), bosses))
 
 # Quests rewarding an item, and what is shown of each quest
 ITEM_QUEST_REWARDS = 6
@@ -343,6 +402,8 @@ for npc in sorted(used_npcs):
     if points and isinstance(points[0], list) and points[0][0] is not None and points[0][0] >= 0:
         x, y = points[0][0], points[0][1]
     npcs[npc] = (txt(row.get(NPC_NAME)), zone or 0, x, y, txt(row.get(NPC_FRIENDLY)))
+    if npc in raid_npcs:  # not in QuestieDB: the name is AtlasLoot's, the place unknown
+        npcs[npc] = (raid_npcs[npc], 0, -1, -1, "")
     if npc in drop_npcs and points:
         spread = merge_points(points)
         if len(spread) > 1:
@@ -588,6 +649,22 @@ with open(out / "QuestItems.lua", "w", encoding="utf-8", newline="\n") as f:
             "--              nextQuestInChain (0: none) }\nns.Data.questRules = {\n")
     for quest in sorted(quest_rules):
         f.write(f"[{quest}]={{{','.join(map(str, quest_rules[quest]))}}},\n")
+    f.write("}\n")
+
+with open(out / "Raids.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Raid loot derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- { raid name (enUS), { { boss name (enUS), { itemId, ... } }, ... } }, in order\n"
+            "ns.Data.raids = {\n")
+    for raid, bosses in raids:
+        f.write(f"{{{lua_str(raid)},{{\n")
+        for boss, loot in bosses:
+            f.write(f"{{{lua_str(boss)},{{{','.join(map(str, loot))}}}}},\n")
+        f.write("}},\n")
+    f.write("}\n\n-- [itemId] = name (enUS) of loot that the game may not tell about until it has dropped\n"
+            "ns.Data.hiddenNames = {\n")
+    for item in sorted(hidden_names):
+        f.write(f"[{item}]={lua_str(hidden_names[item])},\n")
     f.write("}\n")
 
 with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:

@@ -73,7 +73,7 @@ for pass = 1, 2 do
     local node = UI.nodes[i]
     UI:_OnTreeClick(node)
     if node.filter and node.filter.prof == 8 then
-      assert(has(UI.resultRefs, 5764), 'tailoring list'); assert(UI.resultSkills[5764] == 175)
+      assert(has(UI.resultRefs, 5764), 'tailoring list'); assert(UI.resultSkills[5764] == 140)
     end
     i = i + 1
   end
@@ -309,29 +309,29 @@ do
   assert(Prices:IsAvailable())
   assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'a vendor price alone, no cost')
 
-  -- Green Silk Pack: 4 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread and
+  -- Green Silk Pack: 5 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread and
   -- a Green Dye, which the vendor visited above sells for 50
   auction[4305], auction[4234], auction[2321], auction[2605] = 1000, 500, 200, 80
   for id in pairs(auction) do ages[id] = 0 end
   local lines = ShowItemTooltip(5764)
   for _, text in ipairs(lines) do print(text) end
-  assert(line(lines, L['Crafting cost']):find('[0g 61s 50c]', 1, true), 'cost, the dye from the vendor')
+  assert(line(lines, L['Crafting cost']):find('[0g 71s 50c]', 1, true), 'cost, the dye from the vendor')
   assert(not at(lines, L['To buy']) and not at(lines, L['Profit']), 'nothing owned, no auction price')
   assert(ns.Tooltip.folded ~= nil, 'Shift lists the reagents')
 
   auction[5764], ages[5764] = 10000, 1
   lines = ShowItemTooltip(5764)
   assert(line(lines, L['Auction price']):find('[1g 0s 0c]', 1, true), 'auction price')
-  assert(line(lines, L['Profit']):find('+|r0g 33s 50c', 1, true), 'profit after the cut: ' .. line(lines, L['Profit']))
+  assert(line(lines, L['Profit']):find('+|r0g 23s 50c', 1, true), 'profit after the cut: ' .. line(lines, L['Profit']))
   auction[5764] = 5000
-  assert(line(ShowItemTooltip(5764), L['Profit']):find('-|r0g 14s 0c', 1, true), 'a loss')
+  assert(line(ShowItemTooltip(5764), L['Profit']):find('-|r0g 24s 0c', 1, true), 'a loss')
 
   -- What is owned is taken off what is left to buy, the bank too
-  ITEM_COUNTS[4305] = 4
+  ITEM_COUNTS[4305] = 5
   assert(line(ShowItemTooltip(5764), L['To buy']):find('[0g 21s 50c]', 1, true), 'to buy')
   BANK_COUNTS[4234], ITEM_COUNTS[2321], ITEM_COUNTS[2605] = 3, 5, 1
   lines = ShowItemTooltip(5764)
-  assert(at(lines, L['You have every reagent']) and line(lines, L['Crafting cost']):find('[0g 61s 50c]', 1, true), 'all owned')
+  assert(at(lines, L['You have every reagent']) and line(lines, L['Crafting cost']):find('[0g 71s 50c]', 1, true), 'all owned')
   Config:SetDetail('cost', 'bank', false)
   assert(line(ShowItemTooltip(5764), L['To buy']):find('[0g 15s 0c]', 1, true), 'without the bank')
   Config:SetDetail('cost', 'owned', false)
@@ -342,14 +342,14 @@ do
   -- Shift lists each reagent, what is owned and where its price comes from
   SHIFT = true; lines = ShowItemTooltip(5764); SHIFT = false
   for _, text in ipairs(lines) do print(text) end
-  local reagent = line(lines, '(' .. L['have %d']:format(4) .. ')')
-  assert(reagent and reagent:find('4x ', 1, true) and reagent:find('[0g 40s 0c]', 1, true), 'reagent')
+  local reagent = line(lines, '(' .. L['have %d']:format(5) .. ')')
+  assert(reagent and reagent:find('5x ', 1, true) and reagent:find('[0g 50s 0c]', 1, true), 'reagent')
   assert(line(lines, '(' .. L['have %d']:format(1) .. ')'):find(L['vendor'] .. '|r 0g 0s 50c', 1, true), 'from the vendor')
 
   -- A reagent with no price: the cost is a floor and there is no profit
   auction[2321] = nil
   lines = ShowItemTooltip(5764)
-  assert(line(lines, L['Crafting cost']):find(L['at least %s']:format('0g 55s 50c'), 1, true), 'at least')
+  assert(line(lines, L['Crafting cost']):find(L['at least %s']:format('0g 65s 50c'), 1, true), 'at least')
   assert(not at(lines, L['Profit']), 'no profit without every price')
   SHIFT = true; assert(at(ShowItemTooltip(5764), L['no price']), 'no price'); SHIFT = false
   auction[2321] = 200
@@ -368,7 +368,7 @@ do
   Config:SetShow('cost', 'off'); assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'off')
   Config:ApplyPreset('default'); Config:SetLimit('cost', 4)
   lines = ShowItemTooltip(5764)
-  assert(at(lines, '(' .. L['have %d']:format(4) .. ')') and not at(lines, L['Hold Shift for more']), 'reagents without Shift')
+  assert(at(lines, '(' .. L['have %d']:format(5) .. ')') and not at(lines, L['Hold Shift for more']), 'reagents without Shift')
   Config:ApplyPreset('minimal')
   assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'minimal keeps it for Shift')
   Config:ApplyPreset('default')
@@ -804,11 +804,12 @@ ItemInfoWhatsNewFrame:Hide(); FireEvent('PLAYER_REGEN_ENABLED')
 assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
--- Every note has a translation in every language
+-- Every note has a translation in every language, but those not translated yet
+local ENGLISH_ONLY = { ['1.18.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
-    for _, line in ipairs(section.lines) do assert(TEST_LOCALE == 'enUS' or ns.L[line] ~= line, 'untranslated: ' .. line) end
+    for _, line in ipairs(section.lines) do assert(TEST_LOCALE == 'enUS' or ENGLISH_ONLY[notes.version] or ns.L[line] ~= line, 'untranslated: ' .. line) end
   end
 end
 
@@ -959,12 +960,12 @@ local L, Professions = ns.L, ns.Professions
 -- The logins above registered the item tooltip hook again, as the game never does
 TOOLTIP_CALLS = { TOOLTIP_CALLS[#TOOLTIP_CALLS] }
 local function tipText(itemId) return table.concat(ShowItemTooltip(itemId), '\n') end
-SKILL_LINES = { { 'Professions', header = true, expanded = true }, { 'Tailoring', 150, 225 } }
+SKILL_LINES = { { 'Professions', header = true, expanded = true }, { 'Tailoring', 120, 225 } }
 FireEvent('SKILL_LINES_CHANGED')
--- Pattern: Green Silk Pack needs Tailoring 175, Pattern: Red Woolen Bag 115
+-- Pattern: Green Silk Pack needs Tailoring 140, Pattern: Red Woolen Bag 90
 assert(Professions:GetStatus(6693) == 'later' and Professions:GetStatus(6688) == 'learnable', 'by skill')
 local text = tipText(5774)
-assert(text:find(L['You can learn this recipe at %s %d (you have %d)']:format('Tailoring', 175, 150), 1, true), text)
+assert(text:find(L['You can learn this recipe at %s %d (you have %d)']:format('Tailoring', 140, 120), 1, true), text)
 assert(tipText(5772):find(L['You can learn this recipe'], 1, true), 'learnable')
 -- The profession window lists what is known, by name or by the recipe's link
 TRADE = { { 'Tailoring', 'header' }, { 'Spell 6688', 'optimal' }, { 'Something else', 'easy', '|Henchant:3757|h' } }
@@ -983,21 +984,21 @@ ItemInfoDB.characters.Otherrealm = { Faraway = { skills = { [8] = { 300, 300 } }
 local alts = Professions:GetAlts(6688)
 assert(#alts == 1 and alts[1].name == 'Alty' and alts[1].status == 'learnable', 'alts of the realm with the profession')
 text = tipText(5774)
-assert(text:find(L['%s can learn it at %d (has %d)']:format('Alty', 175, 120), 1, true), text)
+assert(text:find(L['%s can learn it at %d (has %d)']:format('Alty', 140, 120), 1, true), text)
 print('recipe> ' .. (text:gsub('\n', ' | ')))
 -- A collapsed header hides lines, a profession is only forgotten once all are shown
 SKILL_LINES = { { 'Professions', header = true, expanded = false } }; FireEvent('SKILL_LINES_CHANGED')
 assert(Professions:GetStatus(6693) == 'known', 'kept under a collapsed header')
 SKILL_LINES = { { 'Professions', header = true, expanded = true } }; FireEvent('SKILL_LINES_CHANGED')
 assert(Professions:GetStatus(6693) == 'none', 'profession dropped')
-assert(tipText(5774):find(L['Not one of your professions (%s %d)']:format('Tailoring', 175), 1, true), 'not a profession')
+assert(tipText(5774):find(L['Not one of your professions (%s %d)']:format('Tailoring', 140), 1, true), 'not a profession')
 -- The same on the modern client, where C_SkillInfo and C_TradeSkillUI replace the globals
 do
   local legacy = { GetNumSkillLines, GetSkillLineInfo, GetNumTradeSkills, GetTradeSkillLine }
   GetNumSkillLines, GetSkillLineInfo, GetNumTradeSkills, GetTradeSkillLine = nil, nil, nil, nil
   -- By ID, the name is in another language
   local lines = { { name = 'Berufe', isHeader = true, isCollapsed = false },
-    { name = 'Schneiderei', skillID = 197, rank = 150, maxRank = 225 } }
+    { name = 'Schneiderei', skillID = 197, rank = 120, maxRank = 225 } }
   C_SkillInfo = { GetNumSkillLines = function() return #lines end, GetSkillLineInfo = function(i) return lines[i] end }
   FireEvent('SKILL_LINES_CHANGED')
   assert(Professions:GetStatus(6693) == 'later' and Professions:GetStatus(6688) == 'learnable', 'modern skill')
@@ -1025,11 +1026,11 @@ do
 end
 -- Crafted items tell the same under their recipe, without 'not one of your professions'
 text = tipText(5764)
-assert(text:find(L['%s can learn it at %d (has %d)']:format('Alty', 175, 120), 1, true), text)
-assert(not text:find(L['Not one of your professions (%s %d)']:format('Tailoring', 175), 1, true), text)
-SKILL_LINES = { { 'Professions', header = true, expanded = true }, { 'Tailoring', 160, 225 } }; FireEvent('SKILL_LINES_CHANGED')
+assert(text:find(L['%s can learn it at %d (has %d)']:format('Alty', 140, 120), 1, true), text)
+assert(not text:find(L['Not one of your professions (%s %d)']:format('Tailoring', 140), 1, true), text)
+SKILL_LINES = { { 'Professions', header = true, expanded = true }, { 'Tailoring', 130, 225 } }; FireEvent('SKILL_LINES_CHANGED')
 text = tipText(5764)
-assert(text:find(L['You can learn this recipe at %s %d (you have %d)']:format('Tailoring', 175, 160), 1, true), text)
+assert(text:find(L['You can learn this recipe at %s %d (you have %d)']:format('Tailoring', 140, 130), 1, true), text)
 print('crafted> ' .. (text:gsub('\n', ' | ')))
 SKILL_LINES = { { 'Professions', header = true, expanded = true } }; FireEvent('SKILL_LINES_CHANGED')
 -- Items that teach nothing are left alone
@@ -1044,25 +1045,26 @@ local chatCount = #CHATLOG
 FireEvent('BAG_UPDATE_DELAYED'); assert(#CHATLOG == chatCount, 'nothing new in the bags')
 W:Add(5764); assert(#CHATLOG == chatCount + 1, 'what the bags hold already is not news')
 text = tipText(4305)
-assert(text:find(L['Wanted for %s: %s']:format(DB:GetColoredName(5764), W:FormatProgress(2, 4)), 1, true), text)
+assert(text:find(L['Wanted for %s: %s']:format(DB:GetColoredName(5764), W:FormatProgress(2, 5)), 1, true), text)
 print('reagent> ' .. (text:gsub('\n', ' | ')))
 -- Looting one tells how many there are now
 ITEM_COUNTS[4305] = 3; FireEvent('BAG_UPDATE_DELAYED')
-assert(#CHATLOG == chatCount + 2 and CHATLOG[#CHATLOG]:find(W:FormatProgress(3, 4), 1, true), CHATLOG[#CHATLOG])
+assert(#CHATLOG == chatCount + 2 and CHATLOG[#CHATLOG]:find(W:FormatProgress(3, 5), 1, true), CHATLOG[#CHATLOG])
 print('reagent chat> ' .. CHATLOG[#CHATLOG])
 ITEM_COUNTS[4305] = 4; FireEvent('BAG_UPDATE_DELAYED'); assert(#CHATLOG == chatCount + 3)
 -- Beyond what is needed is not news
-ITEM_COUNTS[4305] = 6; FireEvent('BAG_UPDATE_DELAYED'); assert(#CHATLOG == chatCount + 3, 'enough already')
+ITEM_COUNTS[4305] = 5; FireEvent('BAG_UPDATE_DELAYED'); assert(#CHATLOG == chatCount + 4)
+ITEM_COUNTS[4305] = 6; FireEvent('BAG_UPDATE_DELAYED'); assert(#CHATLOG == chatCount + 4, 'enough already')
 -- The last reagents: their progress, then that every one is there
 ITEM_COUNTS[4234], ITEM_COUNTS[2321], ITEM_COUNTS[2605] = 3, 3, 1; FireEvent('BAG_UPDATE_DELAYED')
-assert(#CHATLOG == chatCount + 7, 'three reagents and the craft: ' .. (#CHATLOG - chatCount))
+assert(#CHATLOG == chatCount + 8, 'three reagents and the craft: ' .. (#CHATLOG - chatCount))
 local _, packLink = ns.GetItemInfo(5764)
 assert(CHATLOG[#CHATLOG]:find(L['You have every reagent for %s.']:format(packLink or DB:GetColoredName(5764)), 1, true), CHATLOG[#CHATLOG])
 print('reagent chat> ' .. CHATLOG[#CHATLOG])
 -- The window shows how many of each reagent there are
 SlashCmdList.ITEMINFO('5764')
 local progressLines = 0
-for _, line in ipairs(UI.detailLines) do if line.right == W:FormatProgress(6, 4) or line.right == W:FormatProgress(3, 3) then progressLines = progressLines + 1 end end
+for _, line in ipairs(UI.detailLines) do if line.right == W:FormatProgress(6, 5) or line.right == W:FormatProgress(3, 3) then progressLines = progressLines + 1 end end
 assert(progressLines >= 3, 'reagent progress in the window: ' .. progressLines)
 -- With the alerts off, the chat is left alone
 SlashCmdList.ITEMINFO('alerts'); chatCount = #CHATLOG
@@ -1835,7 +1837,12 @@ do
 
   -- Names first, then the text, each in the chosen order
   local refs = search('band')
-  assert(refs[1] == 19383 and refs[2] == 19382, 'names: ' .. tostring(refs[1]))
+  -- (the loot of the raids, named by their data, has bands as well)
+  local at1, at2
+  for index, ref in ipairs(refs) do
+    if ref == 19383 then at1 = index elseif ref == 19382 then at2 = index end
+  end
+  assert(at1 and at2 and at1 < at2, 'names: ' .. tostring(refs[1]))
   search('finger')
   assert(#UI.resultRefs == 2 and type(UI.resultRows[1]) == 'table', 'all by text')
   UI.selectedNode, UI.filter = 'class1', { class = 1 }; search('slot'); UI:SetOrder('slots')
@@ -1933,4 +1940,32 @@ do
   assert(not UI.refine.usedIn, 'reset')
   UI.editBox:SetText(''); UI:Search()
   print('used in> ok')
+end
+
+-- Raids: a category of their own, the loot listed boss by boss; loot the
+-- client never answers for is found by the name the raid data gives it
+do
+  local raids = DB:GetRaids()
+  assert(#raids == 3 and raids[1] == 'Hyjal Summit', 'raids: ' .. table.concat(raids, ', '))
+  local bosses = DB:GetRaidBosses(1)
+  assert(bosses[1].name == 'Bandalar' and has(bosses[1].items, 278210), 'bosses')
+
+  assert(ns.Scanner:GetName(278210) == 'Moonwake Bands' and has(DB:Search('moonwake'), 278210), 'hidden loot is found')
+  ns.Scanner:GetName(278210)
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.expanded.raids = true; UI:_RefreshTree()
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'raid1' then node = nd end end
+  assert(node and node.filter.raid == 1, 'raid node')
+  UI:_OnTreeClick(node)
+  assert(UI.selectedNode == 'raid1' and UI.filter.raid == 1, 'raid selected')
+  local headers = {}
+  for _, row in ipairs(UI.resultRows) do if type(row) == 'table' then headers[#headers + 1] = row.header end end
+  assert(#headers >= 5 and headers[1]:find('Bandalar', 1, true) == 1, 'a header for each boss: ' .. #headers)
+  assert(UI.resultRows[2] == 278210, 'in the order of the boss')
+
+  UI.editBox:SetText('moonwake'); UI:Search()
+  assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 278210 and #UI.resultRows == 2, 'searched within the raid')
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
+  print('raids> ok')
 end

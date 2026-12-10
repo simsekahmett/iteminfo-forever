@@ -25,6 +25,26 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.18.0',
+    sections = {
+      {
+        title = 'The raids',
+        lines = {
+          "Raids is a new category: Hyjal Summit, Barrow Deeps and Onyxia's Lair, their loot listed boss by boss. Raid loot only becomes known once it has dropped, so more will follow.",
+          'Loot the game does not tell about yet can be searched by its name, e.g. Moonwake Bands.',
+          'The tooltip of raid loot, and of the new dungeon loot, names the creature that drops it.',
+        },
+      },
+      {
+        title = 'Recipes as Forever has them',
+        lines = {
+          'Reagents, required skill and the yellow and green levels of the recipes Forever changed now match the game, and six Blacksmithing plans are listed as the Leatherworking patterns they are.',
+          'The quests, creatures and sets are up to date as well.',
+        },
+      },
+    },
+  },
+  {
     version = '1.17.0',
     sections = {
       {

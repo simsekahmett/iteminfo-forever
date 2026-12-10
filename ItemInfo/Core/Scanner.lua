@@ -182,6 +182,15 @@ function Scanner:Init(saved)
   self.itemIds = {}
   self.listeners = {}
 
+  -- Loot the game keeps hidden until it has dropped is never answered by the
+  -- server. Its name is known from the raid data, so that it can be found;
+  -- the game's own details replace it once the client has the item.
+  for itemId, name in pairs(ns.Data.hiddenNames or {}) do
+    if db.names[itemId] == nil then
+      db.names[itemId] = name
+    end
+  end
+
   for itemId in pairs(db.names) do
     self.itemIds[#self.itemIds + 1] = itemId
   end
@@ -290,7 +299,20 @@ end
 
 -- Returns whether the database is empty, or a scan was left unfinished
 function Scanner:IsIncomplete()
-  return next(self.db.names) == nil or self.db.scan ~= nil
+  if self.db.scan ~= nil then
+    return true
+  end
+
+  -- The names given by the raid data do not count, only what the client told
+  local hidden = ns.Data.hiddenNames or {}
+
+  for itemId in pairs(self.db.names) do
+    if hidden[itemId] == nil or self.db.quality[itemId] ~= nil then
+      return false
+    end
+  end
+
+  return true
 end
 
 -- Returns whether the client was patched since the database was last updated
@@ -650,6 +672,12 @@ end
 -- levels, the slots of a bag, or the text of a tooltip
 function Scanner:_IsMissing(itemId)
   local db = self.db
+
+  -- Loot only known by the name of the raid data is not asked for, the server
+  -- does not answer until it has dropped. The client's own answer fills it.
+  if db.quality[itemId] == nil and ns.Data.hiddenNames and ns.Data.hiddenNames[itemId] then
+    return false
+  end
 
   if db.level[itemId] == nil or db.itemLevel[itemId] == nil then
     return true

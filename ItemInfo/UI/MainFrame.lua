@@ -583,6 +583,8 @@ local function DefaultOrderText(filter)
     return L['Recently added']
   elseif filter ~= nil and filter.tier ~= nil then
     return L['Slot']
+  elseif filter ~= nil and filter.raid ~= nil then
+    return L['Boss']
   end
 
   return L['Name']
@@ -593,7 +595,8 @@ function UI:_GetOrders()
   local filter = self.filter
   local orders = { { text = DefaultOrderText(filter) } }
 
-  if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil) then
+  if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
+                         filter.raid ~= nil) then
     orders[#orders + 1] = { key = 'name', text = L['Name'] }
   end
 
@@ -1334,6 +1337,19 @@ function UI:_RefreshTree()
     end
   end
 
+  nodes[#nodes + 1] = { key = 'raids', text = L['Raids'], expandable = true }
+
+  if self.expanded.raids then
+    for index, raid in ipairs(DB:GetRaids()) do
+      nodes[#nodes + 1] = {
+        key = 'raid' .. index,
+        text = L[raid],
+        indent = 1,
+        filter = { raid = index },
+      }
+    end
+  end
+
   nodes[#nodes + 1] = {
     key = 'professions',
     text = _G.TRADE_SKILLS or L['Professions'],
@@ -1448,6 +1464,8 @@ function UI:Search(keepOffset)
     self.resultRows = rows
   elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
     self.resultRows = self:_GroupBySet(self.resultRefs)
+  elseif self.filter ~= nil and self.filter.raid ~= nil and #self.resultRefs > 0 then
+    self.resultRows = self:_GroupByBoss(self.resultRefs)
   elseif #inText > 0 then
     local rows = {}
     for _, ref in ipairs(byName) do
@@ -1496,6 +1514,36 @@ function UI:_GroupBySet(refs)
       }
 
       for _, itemId in ipairs(items) do
+        rows[#rows + 1] = itemId
+      end
+    end
+  end
+
+  return rows
+end
+
+-- Lists the results of a raid under a header for each boss that drops them,
+-- the bosses in order. The results keep their order within a boss.
+function UI:_GroupByBoss(refs)
+  local rows = {}
+
+  for _, boss in ipairs(DB:GetRaidBosses(self.filter.raid)) do
+    local loot = {}
+    for _, itemId in ipairs(boss.items) do
+      loot[itemId] = true
+    end
+
+    local listed = {}
+    for _, ref in ipairs(refs) do
+      if loot[ref] then
+        listed[#listed + 1] = ref
+      end
+    end
+
+    if #listed > 0 then
+      rows[#rows + 1] = { header = L[boss.name] .. GRAY .. ' (' .. #listed .. ')' }
+
+      for _, itemId in ipairs(listed) do
         rows[#rows + 1] = itemId
       end
     end

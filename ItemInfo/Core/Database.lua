@@ -710,6 +710,33 @@ function DB:GetSetName(setId)
   return Data.sets[setId] and Data.sets[setId][1] or ('Set #' .. setId)
 end
 
+------------------------------------------
+-- Raids
+------------------------------------------
+
+-- Returns the names of the raids, in order
+function DB:GetRaids()
+  local names = {}
+
+  for index, raid in ipairs(Data.raids or {}) do
+    names[index] = raid[1]
+  end
+
+  return names
+end
+
+-- Returns the bosses of a raid as { name, items }, in order. Loot that two
+-- bosses share is listed under both.
+function DB:GetRaidBosses(raid)
+  local bosses = {}
+
+  for _, boss in ipairs(Data.raids and Data.raids[raid] and Data.raids[raid][2] or {}) do
+    bosses[#bosses + 1] = { name = boss[1], items = boss[2] }
+  end
+
+  return bosses
+end
+
 -- Returns where a piece of gear is worn, chest and robe alike
 local function GetSlot(itemId)
   local equipLoc = select(4, GetItemInfoInstant(itemId))
@@ -967,7 +994,8 @@ end
 --
 -- The filter narrows the search to an item class ('class' and optionally
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
--- ('wishlist'), to what a creature drops ('npc') or to the sets of a tier
+-- ('wishlist'), to what a creature drops ('npc'), to the loot of a raid ('raid',
+-- an index of DB:GetRaids) or to the sets of a tier
 -- ('tier', an index of DB:GetTiers, and optionally 'class', e.g. 'MAGE',
 -- and 'faction', 'A' or 'H').
 -- For a profession, the second return value holds the skill required for
@@ -1019,6 +1047,21 @@ function DB:Search(text, filter, refine, inText)
     end
 
     return false
+  end
+
+  if filter ~= nil and filter.raid ~= nil then
+    local seen = {}
+
+    for _, boss in ipairs(self:GetRaidBosses(filter.raid)) do
+      for _, itemId in ipairs(boss.items) do
+        if not seen[itemId] and Matches(itemId) then
+          seen[itemId] = true
+          results[#results + 1] = itemId
+        end
+      end
+    end
+
+    return results, nil, byText
   end
 
   if filter ~= nil and filter.tier ~= nil then
