@@ -737,6 +737,29 @@ function DB:GetRaidBosses(raid)
   return bosses
 end
 
+-- Returns the factions that have PvP gear, in order
+function DB:GetPvpFactions()
+  local names = {}
+
+  for index, faction in ipairs(Data.pvp or {}) do
+    names[index] = faction[1]
+  end
+
+  return names
+end
+
+-- Returns the sections of a faction's PvP gear as { name, items }, in order,
+-- named like the bosses of a raid
+function DB:GetPvpSections(faction)
+  local sections = {}
+
+  for _, section in ipairs(Data.pvp and Data.pvp[faction] and Data.pvp[faction][2] or {}) do
+    sections[#sections + 1] = { name = section[1], items = section[2] }
+  end
+
+  return sections
+end
+
 -- Returns where a piece of gear is worn, chest and robe alike
 local function GetSlot(itemId)
   local equipLoc = select(4, GetItemInfoInstant(itemId))
@@ -995,7 +1018,8 @@ end
 -- The filter narrows the search to an item class ('class' and optionally
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
 -- ('wishlist'), to what a creature drops ('npc'), to the loot of a raid ('raid',
--- an index of DB:GetRaids) or to the sets of a tier
+-- an index of DB:GetRaids), to the honor gear of a faction ('pvp', an index of
+-- DB:GetPvpFactions) or to the sets of a tier
 -- ('tier', an index of DB:GetTiers, and optionally 'class', e.g. 'MAGE',
 -- and 'faction', 'A' or 'H').
 -- For a profession, the second return value holds the skill required for
@@ -1049,10 +1073,11 @@ function DB:Search(text, filter, refine, inText)
     return false
   end
 
-  if filter ~= nil and filter.raid ~= nil then
+  if filter ~= nil and (filter.raid ~= nil or filter.pvp ~= nil) then
     local seen = {}
+    local groups = filter.raid ~= nil and self:GetRaidBosses(filter.raid) or self:GetPvpSections(filter.pvp)
 
-    for _, boss in ipairs(self:GetRaidBosses(filter.raid)) do
+    for _, boss in ipairs(groups) do
       for _, itemId in ipairs(boss.items) do
         if not seen[itemId] and Matches(itemId) then
           seen[itemId] = true

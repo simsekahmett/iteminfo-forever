@@ -620,6 +620,28 @@ for heading, name in PVP_TIERS:
             raise SystemExit(f"{name} ({faction}): a class is missing")
     tiers.append((name, sets))
 
+# The honor gear of Forever's PvP vendors (Premier weapons, armor, seals and
+# insignia), per faction. Nothing else lists these, Questie has no vendor for them.
+PVP_PAGES = ["WeaponsForever", "ArmorForever", "InsigniaForever"]
+PVP_SECTION_RE = re.compile(
+    r'name = AL\["([^"]+)"\],\s*\[ALLIANCE_DIFF\] = \{(.*?)\n\t\t\t\},\s*\[HORDE_DIFF\] = \{(.*?)\n\t\t\t\},',
+    re.S)
+PVP_ITEM_RE = re.compile(r"^\t\t\t\t\{ \d+,\s*(\d+) \},?\s*(?:--\s*(.+?))?\s*$", re.M)
+pvp = {"Alliance": [], "Horde": []}
+for page in PVP_PAGES:
+    for section, alliance, horde in PVP_SECTION_RE.findall(block(pvp_text, f'data["{page}"] = {{')):
+        for faction, body in (("Alliance", alliance), ("Horde", horde)):
+            loot = []
+            for item, item_name in PVP_ITEM_RE.findall(body):
+                loot.append(int(item))
+                if item_name and int(item) not in item_ids:
+                    hidden_names[int(item)] = item_name
+            pvp[faction].append((section, loot))
+if not all(pvp.values()):
+    raise SystemExit("no PvP gear found")
+print(f"PvP gear: {sum(len(l) for _, l in pvp['Alliance'])} Alliance and "
+      f"{sum(len(l) for _, l in pvp['Horde'])} Horde items")
+
 # ------------------------------------------------------------------ Output
 
 
@@ -737,6 +759,13 @@ with open(out / "Raids.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write(f"{{{lua_str(raid)},{{\n")
         for boss, loot in bosses:
             f.write(f"{{{lua_str(boss)},{{{','.join(map(str, loot))}}}}},\n")
+        f.write("}},\n")
+    f.write("}\n\n-- { faction (enUS), { { section (enUS), { itemId, ... } }, ... } }: the honor gear of the PvP vendors\n"
+            "ns.Data.pvp = {\n")
+    for faction, sections in pvp.items():
+        f.write(f"{{{lua_str(faction)},{{\n")
+        for section, loot in sections:
+            f.write(f"{{{lua_str(section)},{{{','.join(map(str, loot))}}}}},\n")
         f.write("}},\n")
     f.write("}\n\n-- [itemId] = name (enUS) of loot that the game may not tell about until it has dropped\n"
             "ns.Data.hiddenNames = {\n")

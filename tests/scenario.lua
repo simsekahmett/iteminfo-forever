@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -1968,6 +1968,31 @@ do
   assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 278210 and #UI.resultRows == 2, 'searched within the raid')
   UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
   print('raids> ok')
+end
+
+-- PvP gear: the honor gear of each faction, a header for each section
+do
+  assert(table.concat(DB:GetPvpFactions(), ',') == 'Alliance,Horde', 'pvp factions')
+  local sections = DB:GetPvpSections(1)
+  assert(sections[1].name == 'Premier Weapons' and has(sections[1].items, 272843), 'alliance weapons')
+  assert(has(DB:GetPvpSections(2)[1].items, 272681) and not has(DB:GetPvpSections(2)[1].items, 272843), 'horde weapons')
+  ITEMS[272843] = { name = 'Premier Grand Marshal\'s Dirk', class = 2 }
+  ITEMS[272681] = { name = 'Premier High Warlord\'s Battle Mace', class = 2 }
+  ns.Scanner:Add(272843); ns.Scanner:Add(272681); Tick(2)
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.expanded.pvp = true; UI:_RefreshTree()
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2' then node = nd end end
+  assert(node and node.filter.pvp == 2 and node.text == ns.L['Horde'], 'pvp node')
+  UI:_OnTreeClick(node)
+  assert(UI.selectedNode == 'pvp2' and UI.filter.pvp == 2, 'pvp selected')
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Premier Weapons', 1, true) == 1, 'a header for each section')
+  assert(UI.resultRows[2] == 272681, 'in the order of the section')
+
+  UI.editBox:SetText('battle mace'); UI:Search()
+  assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 272681, 'searched within the gear')
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
+  print('pvp> ok')
 end
 
 -- The recipe dump: the reagents of every recipe, as the game's tooltips tell

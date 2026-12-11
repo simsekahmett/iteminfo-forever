@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.21.0',
+    sections = {
+      {
+        title = 'PvP gear',
+        lines = {
+          "The new PvP gear category lists the honor gear of the PvP vendors for each faction: the Premier weapons, shields and tomes, the armor, cloaks and seals, and the insignia.",
+        },
+      },
+    },
+  },
+  {
     version = '1.20.1',
     sections = {
       {

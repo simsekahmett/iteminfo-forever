@@ -41,6 +41,9 @@ With Auctionator, tooltips also tell what crafting an item costs.
 - **Raids.** The *Raids* category lists the loot of Hyjal Summit, Barrow Deeps
   and Onyxia's Lair boss by boss. Loot the game keeps hidden until it has
   dropped is found by its name all the same.
+- **PvP gear.** The *PvP gear* category lists the honor gear of the PvP vendors
+  for each faction: the Premier weapons, shields and tomes, armor, cloaks,
+  seals and the insignia, by section.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it

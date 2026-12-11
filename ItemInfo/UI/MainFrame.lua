@@ -585,6 +585,8 @@ local function DefaultOrderText(filter)
     return L['Slot']
   elseif filter ~= nil and filter.raid ~= nil then
     return L['Boss']
+  elseif filter ~= nil and filter.pvp ~= nil then
+    return L['Section']
   end
 
   return L['Name']
@@ -596,7 +598,7 @@ function UI:_GetOrders()
   local orders = { { text = DefaultOrderText(filter) } }
 
   if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
-                         filter.raid ~= nil) then
+                         filter.raid ~= nil or filter.pvp ~= nil) then
     orders[#orders + 1] = { key = 'name', text = L['Name'] }
   end
 
@@ -1350,6 +1352,19 @@ function UI:_RefreshTree()
     end
   end
 
+  nodes[#nodes + 1] = { key = 'pvp', text = L['PvP gear'], expandable = true }
+
+  if self.expanded.pvp then
+    for index, faction in ipairs(DB:GetPvpFactions()) do
+      nodes[#nodes + 1] = {
+        key = 'pvp' .. index,
+        text = L[faction],
+        indent = 1,
+        filter = { pvp = index },
+      }
+    end
+  end
+
   nodes[#nodes + 1] = {
     key = 'professions',
     text = _G.TRADE_SKILLS or L['Professions'],
@@ -1464,7 +1479,7 @@ function UI:Search(keepOffset)
     self.resultRows = rows
   elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
     self.resultRows = self:_GroupBySet(self.resultRefs)
-  elseif self.filter ~= nil and self.filter.raid ~= nil and #self.resultRefs > 0 then
+  elseif self.filter ~= nil and (self.filter.raid ~= nil or self.filter.pvp ~= nil) and #self.resultRefs > 0 then
     self.resultRows = self:_GroupByBoss(self.resultRefs)
   elseif #inText > 0 then
     local rows = {}
@@ -1523,11 +1538,14 @@ function UI:_GroupBySet(refs)
 end
 
 -- Lists the results of a raid under a header for each boss that drops them,
--- the bosses in order. The results keep their order within a boss.
+-- the bosses in order, or those of a faction's PvP gear under a header for
+-- each section. The results keep their order within a boss.
 function UI:_GroupByBoss(refs)
   local rows = {}
+  local filter = self.filter
+  local groups = filter.raid ~= nil and DB:GetRaidBosses(filter.raid) or DB:GetPvpSections(filter.pvp)
 
-  for _, boss in ipairs(DB:GetRaidBosses(self.filter.raid)) do
+  for _, boss in ipairs(groups) do
     local loot = {}
     for _, itemId in ipairs(boss.items) do
       loot[itemId] = true
