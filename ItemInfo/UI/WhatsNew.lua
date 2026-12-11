@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.20.0',
+    sections = {
+      {
+        title = 'Recipes as the game has them',
+        lines = {
+          'The reagents of 363 recipes now follow the game itself, which had changed them since the data was made. Crafting costs are lower where a reagent was dropped, such as the dyes of the Runecloth Bag.',
+        },
+      },
+    },
+  },
+  {
     version = '1.19.0',
     sections = {
       {

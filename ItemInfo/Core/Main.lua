@@ -97,6 +97,9 @@ local function OnSlashCommand(message)
     else
       ns.Print(L['Nothing to compare yet. Add items with the Compare button beside the wishlist star.'])
     end
+  elseif command == 'dumprecipes' then
+    -- For the data tools, not listed in the help
+    ns.RecipeDump:Start()
   elseif command == 'help' or command == '?' then
     ns.Print('/iteminfo - ' .. L['open or close the window'])
     ns.Print('/iteminfo <' .. L['name, link or ID'] .. '> - ' .. L['look up an item'])

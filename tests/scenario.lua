@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -1968,4 +1968,54 @@ do
   assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 278210 and #UI.resultRows == 2, 'searched within the raid')
   UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
   print('raids> ok')
+end
+
+-- The recipe dump: the reagents of every recipe, as the game's tooltips tell
+do
+  ITEMS[14048] = ITEMS[14048] or { name = 'Bolt of Runecloth', class = 7 }
+  ITEMS[8170] = ITEMS[8170] or { name = 'Rugged Leather', class = 7 }
+  ITEMS[14341] = ITEMS[14341] or { name = 'Rune Thread', class = 7 }
+  ITEMS[500001] = { name = 'Twin Item', class = 7 }
+  ITEMS[500002] = { name = 'Twin Item', class = 7 }
+  ITEMS[500003] = { name = 'Plain, Comma', class = 7 }
+  for _, id in ipairs({ 14048, 8170, 14341, 500001, 500002, 500003 }) do ns.Scanner:Add(id) end
+  Tick(2)  -- the server answers
+  for _, id in ipairs({ 14048, 8170, 14341, 500001, 500002, 500003 }) do assert(ns.Scanner:Add(id), 'known ' .. id) end
+  SPELL_REAGENTS = 'Reagents: %s'
+
+  local old = C_TooltipInfo.GetSpellByID
+  C_TooltipInfo.GetSpellByID = function(spellId)
+    if spellId == 18405 then
+      return { lines = { { leftText = 'Runecloth Bag' },
+        { leftText = '|cffffffffReagents:|nBolt of Runecloth (5), Rugged Leather (2), Rune Thread|r' } } }
+    elseif spellId == 3813 then
+      return { lines = { { leftText = 'Heavy Silk' }, { leftText = 'Requires Tailoring' } } }
+    elseif spellId == 6693 then
+      return { lines = { { leftText = 'Pack' }, { leftText = 'Reagents: Twin Item (2), Plain, Comma (3), Unheard Of' } } }
+    end
+  end
+
+  ns.RecipeDump:Start()
+  assert(ns.RecipeDump:IsRunning(), 'dump started')
+  for _ = 1, 400 do Tick(0.1) end
+  assert(not ns.RecipeDump:IsRunning(), 'dump finished')
+
+  local dump = ItemInfoDB.recipeDump
+  assert(dump and dump.locale and dump.spells, 'dump saved')
+  local bag = dump.spells[18405]
+  assert(bag.raw == 'Bolt of Runecloth (5), Rugged Leather (2), Rune Thread', 'raw: ' .. tostring(bag.raw))
+  assert(table.concat(bag.r, ',') == '14048,5,8170,2,14341,1' and bag.miss == nil, 'reagents: ' .. table.concat(bag.r, ','))
+  assert(dump.spells[3813] and #dump.spells[3813].r == 0 and dump.spells[3813].raw == '', 'a spell without reagents')
+  assert(dump.spells[2149] == nil, 'a spell without a tooltip is left out')
+
+  -- Names of two items stay told apart only by what the recipe had, a name
+  -- with a comma is read whole, a name unknown is kept
+  local pack = dump.spells[6693]
+  assert(pack.miss and pack.miss[#pack.miss] == 'Unheard Of', 'unknown name kept')
+  local commaIndex
+  for index = 1, #pack.r, 2 do if pack.r[index] == 500003 then commaIndex = index end end
+  assert(commaIndex and pack.r[commaIndex + 1] == 3, 'a comma in a name: ')
+
+  C_TooltipInfo.GetSpellByID = old
+  print('recipe dump> ok')
 end

@@ -24,6 +24,7 @@ Data\Raids.lua
 
 Core\Scanner.lua
 Core\Database.lua
+Core\RecipeDump.lua
 Core\QuestItems.lua
 Core\Creature.lua
 Core\Wishlist.lua

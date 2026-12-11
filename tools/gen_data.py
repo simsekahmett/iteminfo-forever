@@ -13,8 +13,8 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
     AtlasLootContinued_Collections/data.lua, data-sod.lua,
     AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
 
-Usage: gen_data.py <AddOns dir> <output Data dir>
-Requires: pip install cbor2
+Usage: gen_data.py <AddOns dir> <output Data dir> [ItemInfo saved variables]
+Requires: pip install cbor2 (lupa as well, to read the recipes dumped in game)
 """
 import base64
 import re
@@ -89,6 +89,72 @@ spells.update(forever)
 # Classic recipes Forever changed (reagents, skill levels, amount made): AtlasLoot
 # loads this table last, so its entries win over every other one
 spells.update(parse_spells("PROFESSION_DATA.FOREVER_CHANGED = {"))
+
+# The reagents the game itself tells, read in game by /iteminfo dumprecipes and
+# kept in ItemInfo's saved variables: they win over AtlasLoot's, which lags
+# behind when Forever changes a recipe. The last file written is read, or the
+# one given as the third argument.
+def read_recipe_dump():
+    candidates = [Path(sys.argv[3])] if len(sys.argv) > 3 else sorted(
+        (addons.parent.parent / "WTF").glob("Account/*/SavedVariables/ItemInfo.lua"),
+        key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in candidates:
+        if not path.exists():
+            continue
+        try:
+            from lupa import LuaRuntime
+        except ImportError:
+            print("recipe dump: pip install lupa to read it")
+            return None
+        lua = LuaRuntime(unpack_returned_tuples=True)
+        env = lua.eval("function(src) local env = {} local f = load(src, 'saved', 't', env) f() return env end")
+        saved = env(path.read_text(encoding="utf-8", errors="replace")).ItemInfoDB
+        dump = saved.recipeDump if saved is not None else None
+        if dump is not None:
+            return path, dump, saved
+    return None
+
+
+found = read_recipe_dump()
+if found is not None:
+    path, dump, saved_db = found
+    # What the game lists is the truth for a recipe Forever made itself (spell
+    # ids from 200000), and wherever a recipe gained or changed a reagent or
+    # lost only a dye. A classic recipe that loses other reagents is left as
+    # AtlasLoot has it: those are mostly crafts of items Forever does not have
+    # yet (Molten Core), whose reagents the client leaves out of the tooltip.
+    saved_names = {}
+    try:
+        saved_names = {int(k): v for k, v in saved_db["items"][dump.locale]["names"].items()}
+    except (AttributeError, KeyError, TypeError):
+        pass
+    dyes = {i for i, n in saved_names.items() if n.endswith(" Dye") and not n.startswith("Recipe")}
+    changed = kept = skipped = 0
+    kept_ids = []
+    for spell_id, entry in dump.spells.items():
+        spell = spells.get(int(spell_id))
+        if spell is None or entry.miss is not None or len(entry.r) == 0:
+            skipped += entry.miss is not None
+            continue
+        flat = list(entry.r.values())
+        reagents = [(int(i), int(c)) for i, c in zip(flat[::2], flat[1::2])]
+        if reagents == spell["reagents"]:
+            continue
+        lost = {i for i, _ in spell["reagents"]} - {i for i, _ in reagents}
+        if int(spell_id) < 200000 and not lost <= dyes:
+            kept += 1
+            kept_ids.append(int(spell_id))
+            continue
+        spell["reagents"] = reagents
+        changed += 1
+    print(f"recipe dump {path.name} (build {dump.build}, {dump.locale}): "
+          f"{changed} recipes changed, {kept} classic ones that lost reagents and {skipped} "
+          f"with a name not told were left")
+    if not dump.settled:
+        print("  WARNING: the dump had not settled, a reagent the client had not loaded may be missing; "
+              "run /iteminfo dumprecipes again")
+else:
+    print("recipe dump: none found, AtlasLoot's reagents are used")
 
 recipe_items = {}
 for marker in ("RECIPE_DATA.CLASSIC = {", "RECIPE_DATA.FOREVER = {", "RECIPE_DATA.FOREVER_MOVED = {"):
