@@ -25,6 +25,23 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.19.0',
+    sections = {
+      {
+        title = 'Forever tier sets',
+        lines = {
+          "The Tier sets window lists Forever's own Tier 1: 18 class sets of item level 65. They take the place of Classic's T1, T2, T2.5 and T3, which the game does not have.",
+        },
+      },
+      {
+        title = 'More raid loot',
+        lines = {
+          'Hyjal Summit and Barrow Deeps list the loot seen since: new bosses such as the Wild King and Elder Tangleclaw, and the trash of both raids.',
+        },
+      },
+    },
+  },
+  {
     version = '1.18.0',
     sections = {
       {

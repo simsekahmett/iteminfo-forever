@@ -33,8 +33,8 @@ With Auctionator, tooltips also tell what crafting an item costs.
 - **Sort the results.** The *Sort* button orders them by name, quality,
   required level, item level or sell price, and bags and quivers by their
   number of slots. Pick the same order again to reverse it.
-- **Tier sets.** The *Tier sets* button lists the pieces of the T0, T0.5,
-  T1, T2, T2.5 and T3 sets, set by set, for your class or every class. The
+- **Tier sets.** The *Tier sets* button lists the pieces of the T0, T0.5
+  and Forever's T1 sets, set by set, for your class or every class. The
   T0.5 pieces Forever's quests offer for each role are listed as *T0.5
   roles*, and the rare and epic PvP class sets of Forever are there too, for
   either faction.

@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -1553,31 +1553,31 @@ end
 do
   local L = ns.L
   local tiers = DB:GetTiers()
-  assert(#tiers == 9 and tiers[2] == 'T0.5' and tiers[3] == 'T0.5 roles' and tiers[5] == 'T2' and tiers[9] == 'PvP Epic', 'tiers: ' .. table.concat(tiers, ' '))
-  assert(DB:GetLatestTier() == 7 and not DB:IsPvpTier(7) and DB:IsPvpTier(8), 'raid tiers, then PvP')
+  assert(#tiers == 6 and tiers[2] == 'T0.5' and tiers[3] == 'T0.5 roles' and tiers[4] == 'T1' and tiers[6] == 'PvP Epic', 'tiers: ' .. table.concat(tiers, ' '))
+  assert(DB:GetLatestTier() == 4 and not DB:IsPvpTier(4) and DB:IsPvpTier(5), 'raid tiers, then PvP')
   for index = 1, #tiers do
     local sets = DB:GetTierSets(index, nil, 'H')
     assert(#sets >= 9, tiers[index] .. ' has ' .. #sets .. ' sets')
     for _, set in ipairs(sets) do assert(#DB:GetSetItems(set.setId) >= 4, 'pieces of ' .. set.setId) end
   end
-  assert(DB:GetSetName(201) == 'Arcanist Regalia' and DB:GetTierSets(4, 'MAGE')[1].setId == 201, 'T1 mage')
+  assert(DB:GetSetName(2098) == 'Manaflare Regalia' and DB:GetTierSets(4, 'MAGE')[1].setId == 2098, 'T1 mage')
 
   -- Pieces go by where they are worn, those of unknown slots after
-  ITEMS[16795] = { name = 'Arcanist Crown', class = 4, sub = 1, slot = 'INVTYPE_HEAD', quality = 4 }
-  ITEMS[16796] = { name = 'Arcanist Leggings', class = 4, sub = 1, slot = 'INVTYPE_LEGS', quality = 4 }
-  ITEMS[16800] = { name = 'Arcanist Boots', class = 4, sub = 1, slot = 'INVTYPE_FEET', quality = 4 }
+  ITEMS[280455] = { name = 'Manaflare Crown', class = 4, sub = 1, slot = 'INVTYPE_HEAD', quality = 4 }
+  ITEMS[280454] = { name = 'Manaflare Leggings', class = 4, sub = 1, slot = 'INVTYPE_LEGS', quality = 4 }
+  ITEMS[280450] = { name = 'Manaflare Boots', class = 4, sub = 1, slot = 'INVTYPE_FEET', quality = 4 }
 
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
   UI.setsButton.scripts.OnClick(UI.setsButton)
   assert(UI.setPanel:IsShown() and UI.selectedNode == 'tier', 'tier view opened')
-  assert(UI.filter.tier == 7 and UI.filter.class == 'MAGE' and UI.filter.faction == 'H', 'latest raid tier, own class and faction')
+  assert(UI.filter.tier == 4 and UI.filter.class == 'MAGE' and UI.filter.faction == 'H', 'latest raid tier, own class and faction')
   local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'tier' then node = nd end end
-  assert(node and node.selected and node.text:find('T3', 1, true), 'tree node')
+  assert(node and node.selected and node.text:find('T1', 1, true), 'tree node')
 
   UI.tierChoices[4].scripts.OnClick(UI.tierChoices[4])
   assert(UI.filter.tier == 4 and UI.filter.class == 'MAGE', 'T1, class kept')
-  assert(#UI.resultRefs == 8 and UI.resultRefs[1] == 16795 and UI.resultRefs[2] == 16796 and UI.resultRefs[3] == 16800, 'by slot')
-  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Arcanist Regalia', 1, true) == 1, 'set header')
+  assert(#UI.resultRefs == 6 and UI.resultRefs[1] == 280455 and UI.resultRefs[2] == 280454 and UI.resultRefs[3] == 280450, 'by slot')
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Manaflare Regalia', 1, true) == 1, 'set header')
   assert(UI.sortButton:GetText():find(L['Slot'], 1, true), UI.sortButton:GetText())
 
   -- Every class: a group for each
@@ -1587,15 +1587,15 @@ do
   assert(UI.filter.tier == 4 and UI.filter.class == nil, 'every class')
   local headers = 0
   for _, row in ipairs(UI.resultRows) do if type(row) == 'table' then headers = headers + 1 end end
-  assert(headers == 9 and #UI.resultRefs >= 72, 'groups: ' .. headers .. ', ' .. #UI.resultRefs)
+  assert(headers == 18 and #UI.resultRefs >= 108, 'groups: ' .. headers .. ', ' .. #UI.resultRefs)
 
   -- Searching within the sets, once the names arrived
   Tick(1)
-  UI.editBox:SetText('arcanist'); UI:Search()
+  UI.editBox:SetText('manaflare'); UI:Search()
   assert(#UI.resultRefs == 3 and #UI.resultRows == 4, 'searched: ' .. #UI.resultRefs)
   -- Orders and filters apply as anywhere
   UI:SetOrder('name')
-  assert(UI.resultRefs[1] == 16800 and UI.resultRefs[2] == 16795 and UI.resultRefs[3] == 16796, 'by name')
+  assert(UI.resultRefs[1] == 280450 and UI.resultRefs[2] == 280455 and UI.resultRefs[3] == 280454, 'by name')
   UI:SetOrder(nil)
 
   -- The tier and class are remembered
@@ -1777,7 +1777,7 @@ do
 
   -- Each class has a set of each faction, none of the other's
   for _, faction in ipairs({ 'A', 'H' }) do
-    for tier = 8, 9 do
+    for tier = 5, 6 do
       local classes = {}
       for _, set in ipairs(DB:GetTierSets(tier, nil, faction)) do
         assert(set.faction == faction, 'set of the other faction')
@@ -1791,9 +1791,9 @@ do
 
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
   UI.setsButton.scripts.OnClick(UI.setsButton)
-  UI.tierChoices[9].scripts.OnClick(UI.tierChoices[9])
+  UI.tierChoices[6].scripts.OnClick(UI.tierChoices[6])
   for _, choice in ipairs(UI.classChoices) do if choice.class == 'WARLOCK' then choice.scripts.OnClick(choice) end end
-  assert(UI.filter.tier == 9 and UI.filter.class == 'WARLOCK' and UI.filter.faction == 'H', 'Horde warlock, epic')
+  assert(UI.filter.tier == 6 and UI.filter.class == 'WARLOCK' and UI.filter.faction == 'H', 'Horde warlock, epic')
   local found = headers()
   assert(#found == 1 and found[1]:find("Warlord's Threads", 1, true) == 1, 'horde set: ' .. tostring(found[1]))
 
@@ -1809,7 +1809,7 @@ do
 
   -- Raid tiers list the same whichever the faction
   UI.tierChoices[4].scripts.OnClick(UI.tierChoices[4])
-  assert(#headers() == 1 and headers()[1]:find('Vestments of Prophecy', 1, true) == 1, 'T1 priest for the alliance')
+  assert(#headers() == 2 and headers()[1]:find('Vestments of Conviction', 1, true) == 1, 'T1 priest for the alliance')
   UI.setPanel:Hide(); UI.selectedNode, UI.filter = 'all', nil; UI:Search()
   print('pvp sets> ok')
 end

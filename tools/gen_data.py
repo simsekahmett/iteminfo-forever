@@ -463,10 +463,6 @@ if rate_file.exists():
 TIERS = [
     ("-- T0 / D1", "T0"),
     ("-- T0.5 / D2", "T0.5"),
-    ("-- T1", "T1"),
-    ("-- T2", "T2"),
-    ("-- T2.5", "T2.5"),
-    ("-- T3", "T3"),
 ]
 CLASSES = {
     "Warrior": "WARRIOR", "Paladin": "PALADIN", "Hunter": "HUNTER", "Rogue": "ROGUE",
@@ -521,6 +517,21 @@ for set_id, cls in re.findall(r"\{\s*\d+,\s*(\d+)\s*\},\s*--\s*(\w+)", body):
 if len(variant_sets) != len(CLASSES):
     raise SystemExit(f"{VARIANT_TIER}: {len(variant_sets)} sets")
 tiers.insert([n for n, _ in tiers].index("T0.5") + 1, (VARIANT_TIER, variant_sets))
+
+# Forever has Tier 1 sets of its own, of the first raids (item level 65), which
+# take the place of Classic's T1, T2, T2.5 and T3 on AtlasLoot's page. A class
+# may have several, one for each role or race.
+forever_text = (addons / "AtlasLootContinued_Collections/data-forever.lua").read_text(encoding="utf-8")
+forever_body = block(forever_text[forever_text.index('data["TierSets"].items = {'):], 'data["TierSets"].items = {')
+t1_sets = []
+for set_id, cls in re.findall(r"\{\s*\d+,\s*(\d+)\s*\},\s*--\s*(\w+)", forever_body):
+    set_id = int(set_id)
+    if set_id not in item_sets:
+        raise SystemExit(f"T1: unknown set {set_id}")
+    t1_sets.append((set_id, CLASSES[cls], ""))
+if {c for _, c, _ in t1_sets} != set(CLASSES.values()):
+    raise SystemExit("T1: a class is missing")
+tiers.insert([n for n, _ in tiers].index(VARIANT_TIER) + 1, ("T1", t1_sets))
 
 # The PvP class sets of Forever, by quality, each class having one or more
 # per faction
