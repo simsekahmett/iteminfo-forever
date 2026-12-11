@@ -501,6 +501,26 @@ function UI:_CreateFilterPanel(anchor)
   self.textCheck = textCheck
   y = y - 28
 
+  -- The types of weapons and armor to keep, chosen in a panel of their own
+  local typeButton = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+  typeButton:SetSize(FILTER_WIDTH - PADDING * 2, 22)
+  typeButton:SetPoint('TOPLEFT', PADDING, y)
+  typeButton:SetScript('OnClick', function()
+    self:_RefreshTypePanel()
+    self.typePanel:SetShown(not self.typePanel:IsShown())
+  end)
+  typeButton:SetScript('OnEnter', function()
+    GameTooltip:SetOwner(typeButton, 'ANCHOR_RIGHT')
+    GameTooltip:SetText(L['Item type'])
+    GameTooltip:AddLine(L['Keeps the weapons and armor of the types you pick, e.g. daggers or cloth.'], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  typeButton:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+  self.typeButton = typeButton
+  y = y - 28
+
   local reset = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
   reset:SetSize(90, 22)
   reset:SetPoint('TOPLEFT', PADDING, y)
@@ -511,7 +531,85 @@ function UI:_CreateFilterPanel(anchor)
   y = y - 22 - PADDING
 
   panel:SetSize(FILTER_WIDTH, -y)
+  panel:SetScript('OnHide', function()
+    if self.typePanel ~= nil then
+      self.typePanel:Hide()
+    end
+  end)
   self.filterPanel = panel
+  self:_CreateTypePanel(panel)
+end
+
+local TYPE_COLUMN = 150
+
+-- The panel beside the filters lists the types of weapons and of armor, each
+-- to keep or not. The rows are made once the items are sorted into types.
+function UI:_CreateTypePanel(anchor)
+  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  panel:SetPoint('TOPRIGHT', anchor, 'TOPLEFT', -2, 0)
+  panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
+  panel:EnableMouse(true)
+  panel:Hide()
+
+  if panel.SetBackdrop then
+    panel:SetBackdrop({
+      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 16,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+  end
+
+  panel.titles, panel.checks = {}, {}
+  self.typePanel = panel
+end
+
+function UI:_RefreshTypePanel()
+  local panel = self.typePanel
+  local choices = DB:GetTypeChoices()
+  local height = 0
+
+  for column, choice in ipairs(choices) do
+    local left = PADDING + (column - 1) * TYPE_COLUMN
+    local title = panel.titles[column]
+
+    if title == nil then
+      title = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+      panel.titles[column] = title
+    end
+
+    title:SetPoint('TOPLEFT', left, -PADDING)
+    title:SetText(choice.name)
+
+    for index, kind in ipairs(choice.types) do
+      local check = panel.checks[kind.key]
+
+      if check == nil then
+        check = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+        check:SetSize(22, 22)
+        check.label = check:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+        check.label:SetPoint('LEFT', check, 'RIGHT', 1, 0)
+        check:SetScript('OnClick', function()
+          self.refine.types = self.refine.types or {}
+          self.refine.types[kind.key] = not self.refine.types[kind.key] or nil
+          self:_OnFilterChanged(true)
+        end)
+        panel.checks[kind.key] = check
+      end
+
+      local top = PADDING + 18 + (index - 1) * 22
+      check:SetPoint('TOPLEFT', left - 4, -top)
+      check.label:SetText(kind.name)
+      check:SetChecked(self.refine.types ~= nil and self.refine.types[kind.key] == true)
+      check:Show()
+      height = math.max(height, top + 22)
+    end
+  end
+
+  panel:SetSize(math.max(#choices, 1) * TYPE_COLUMN + PADDING, height + PADDING)
 end
 
 -- Searches again for a changed filter, at once or once the typing pauses
@@ -540,6 +638,16 @@ function UI:_RefreshFilterButton()
   end
 
   self.usedInCheck:SetChecked(self.refine.usedIn == true)
+
+  local typeCount = 0
+  for _ in pairs(self.refine.types or {}) do
+    typeCount = typeCount + 1
+  end
+  self.typeButton:SetText(L['Item type'] .. (typeCount > 0 and ' (' .. typeCount .. ')' or ''))
+
+  if self.typePanel ~= nil and self.typePanel:IsShown() then
+    self:_RefreshTypePanel()
+  end
 end
 
 -- Returns whether the results depend on details an older database may still
@@ -553,7 +661,7 @@ end
 
 -- Clears the item qualities and levels the results are narrowed to
 function UI:ResetFilters()
-  self.refine = { qualities = {} }
+  self.refine = { qualities = {}, types = {} }
 
   if self.frame == nil then
     return
@@ -583,7 +691,7 @@ local function DefaultOrderText(filter)
     return L['Recently added']
   elseif filter ~= nil and filter.tier ~= nil then
     return L['Slot']
-  elseif filter ~= nil and filter.raid ~= nil then
+  elseif filter ~= nil and (filter.raid ~= nil or filter.dungeon ~= nil) then
     return L['Boss']
   elseif filter ~= nil and filter.pvp ~= nil then
     return L['Section']
@@ -598,7 +706,7 @@ function UI:_GetOrders()
   local orders = { { text = DefaultOrderText(filter) } }
 
   if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
-                         filter.raid ~= nil or filter.pvp ~= nil) then
+                         filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil) then
     orders[#orders + 1] = { key = 'name', text = L['Name'] }
   end
 
@@ -1308,6 +1416,8 @@ function UI:_RefreshTree()
     nodes[#nodes + 1] = { key = 'tier', text = text, filter = self.filter, indent = 1 }
   end
 
+  nodes[#nodes + 1] = { key = 'separatorItems', text = L['Items'], separator = true, static = true }
+
   for _, class in ipairs(classes) do
     local subs = {}
     for _, sub in pairs(class.subs) do
@@ -1339,6 +1449,7 @@ function UI:_RefreshTree()
     end
   end
 
+  nodes[#nodes + 1] = { key = 'separatorLoot', text = L['Loot'], separator = true, static = true }
   nodes[#nodes + 1] = { key = 'raids', text = L['Raids'], expandable = true }
 
   if self.expanded.raids then
@@ -1348,6 +1459,19 @@ function UI:_RefreshTree()
         text = L[raid],
         indent = 1,
         filter = { raid = index },
+      }
+    end
+  end
+
+  nodes[#nodes + 1] = { key = 'dungeons', text = L['Dungeons'], expandable = true }
+
+  if self.expanded.dungeons then
+    for index, dungeon in ipairs(DB:GetDungeons()) do
+      nodes[#nodes + 1] = {
+        key = 'dungeon' .. index,
+        text = L[dungeon],
+        indent = 1,
+        filter = { dungeon = index },
       }
     end
   end
@@ -1365,6 +1489,7 @@ function UI:_RefreshTree()
     end
   end
 
+  nodes[#nodes + 1] = { key = 'separatorCrafting', text = L['Crafting'], separator = true, static = true }
   nodes[#nodes + 1] = {
     key = 'professions',
     text = _G.TRADE_SKILLS or L['Professions'],
@@ -1479,7 +1604,8 @@ function UI:Search(keepOffset)
     self.resultRows = rows
   elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
     self.resultRows = self:_GroupBySet(self.resultRefs)
-  elseif self.filter ~= nil and (self.filter.raid ~= nil or self.filter.pvp ~= nil) and #self.resultRefs > 0 then
+  elseif self.filter ~= nil and (self.filter.raid ~= nil or self.filter.dungeon ~= nil or self.filter.pvp ~= nil) and
+           #self.resultRefs > 0 then
     self.resultRows = self:_GroupByBoss(self.resultRefs)
   elseif #inText > 0 then
     local rows = {}
@@ -1542,10 +1668,8 @@ end
 -- each section. The results keep their order within a boss.
 function UI:_GroupByBoss(refs)
   local rows = {}
-  local filter = self.filter
-  local groups = filter.raid ~= nil and DB:GetRaidBosses(filter.raid) or DB:GetPvpSections(filter.pvp)
 
-  for _, boss in ipairs(groups) do
+  for _, boss in ipairs(DB:GetGroups(self.filter)) do
     local loot = {}
     for _, itemId in ipairs(boss.items) do
       loot[itemId] = true

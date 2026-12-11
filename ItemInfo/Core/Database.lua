@@ -600,6 +600,37 @@ function DB:GetCategories()
   return classes
 end
 
+-- The classes whose types can be chosen in the filter: weapons and armor
+DB.TYPE_CLASSES = { 2, 4 }
+
+-- Returns the types of weapons and of armor the items come in, as
+-- { { name, types = { { key, name }, ... } }, ... } by their names: a type's
+-- key is the class and subclass in one number, as refine.types holds it
+function DB:GetTypeChoices()
+  local classes = self:GetCategories()
+  local choices = {}
+
+  for _, classId in ipairs(DB.TYPE_CLASSES) do
+    local class = classes[classId]
+
+    if class ~= nil then
+      local types = {}
+
+      for _, sub in pairs(class.subs) do
+        types[#types + 1] = { key = classId * 1000 + sub.id, name = sub.name }
+      end
+
+      table.sort(types, function(a, b)
+        return a.name < b.name
+      end)
+
+      choices[#choices + 1] = { name = class.name, types = types }
+    end
+  end
+
+  return choices
+end
+
 ------------------------------------------
 -- Tier sets
 ------------------------------------------
@@ -735,6 +766,40 @@ function DB:GetRaidBosses(raid)
   end
 
   return bosses
+end
+
+-- Returns the names of the dungeons, in order
+function DB:GetDungeons()
+  local names = {}
+
+  for index, dungeon in ipairs(Data.dungeons or {}) do
+    names[index] = dungeon[1]
+  end
+
+  return names
+end
+
+-- Returns the bosses of a dungeon as { name, items }, in order
+function DB:GetDungeonBosses(dungeon)
+  local bosses = {}
+
+  for _, boss in ipairs(Data.dungeons and Data.dungeons[dungeon] and Data.dungeons[dungeon][2] or {}) do
+    bosses[#bosses + 1] = { name = boss[1], items = boss[2] }
+  end
+
+  return bosses
+end
+
+-- Returns the groups a category lists its loot under, each as { name, items }:
+-- the bosses of a raid or a dungeon, or the sections of a faction's PvP gear
+function DB:GetGroups(filter)
+  if filter.raid ~= nil then
+    return self:GetRaidBosses(filter.raid)
+  elseif filter.dungeon ~= nil then
+    return self:GetDungeonBosses(filter.dungeon)
+  end
+
+  return self:GetPvpSections(filter.pvp)
 end
 
 -- Returns the factions that have PvP gear, in order
@@ -940,6 +1005,10 @@ function DB:CountRefinement(refine)
     count = count + 1
   end
 
+  if refine.types ~= nil and next(refine.types) ~= nil then
+    count = count + 1
+  end
+
   return count
 end
 
@@ -993,6 +1062,18 @@ function DB:MeetsRefinement(ref, refine)
     end
   end
 
+  local types = refine.types
+  if types ~= nil and next(types) ~= nil then
+    if ref < 0 then
+      return false
+    end
+
+    local _, _, _, _, _, classId, subClassId = GetItemInfoInstant(ref)
+    if classId == nil or not types[classId * 1000 + (subClassId or 0)] then
+      return false
+    end
+  end
+
   if refine.minLevel ~= nil or refine.maxLevel ~= nil then
     if ref < 0 then
       return false
@@ -1018,7 +1099,8 @@ end
 -- The filter narrows the search to an item class ('class' and optionally
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
 -- ('wishlist'), to what a creature drops ('npc'), to the loot of a raid ('raid',
--- an index of DB:GetRaids), to the honor gear of a faction ('pvp', an index of
+-- an index of DB:GetRaids), to the loot of a dungeon ('dungeon', an index of
+-- DB:GetDungeons), to the honor gear of a faction ('pvp', an index of
 -- DB:GetPvpFactions) or to the sets of a tier
 -- ('tier', an index of DB:GetTiers, and optionally 'class', e.g. 'MAGE',
 -- and 'faction', 'A' or 'H').
@@ -1028,7 +1110,8 @@ end
 --
 -- The refinement applies to any of those: the item qualities to keep
 -- ('qualities', a set) and the range of the level required to use an item
--- ('minLevel', 'maxLevel'). With a refinement, every item may be listed
+-- ('minLevel', 'maxLevel') and the types of weapons and armor ('types', a set
+-- of keys of DB:GetTypeChoices). With a refinement, every item may be listed
 -- without a text. With 'usedIn', the text names a reagent and what is made
 -- with it is listed instead, see DB:GetMadeWith.
 --
@@ -1073,11 +1156,10 @@ function DB:Search(text, filter, refine, inText)
     return false
   end
 
-  if filter ~= nil and (filter.raid ~= nil or filter.pvp ~= nil) then
+  if filter ~= nil and (filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil) then
     local seen = {}
-    local groups = filter.raid ~= nil and self:GetRaidBosses(filter.raid) or self:GetPvpSections(filter.pvp)
 
-    for _, boss in ipairs(groups) do
+    for _, boss in ipairs(self:GetGroups(filter)) do
       for _, itemId in ipairs(boss.items) do
         if not seen[itemId] and Matches(itemId) then
           seen[itemId] = true

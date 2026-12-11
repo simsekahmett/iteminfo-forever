@@ -21,6 +21,9 @@ Data\QuestItems.lua
 Data\Scrolls.lua
 Data\Sets.lua
 Data\Raids.lua
+Data\Dungeons.lua
+Data\PvP.lua
+Data\HiddenNames.lua
 
 Core\Scanner.lua
 Core\Database.lua

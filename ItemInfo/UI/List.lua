@@ -9,6 +9,7 @@ local _, ns = ...
 --   ref          An item ID, or a negated spell ID, shown as a tooltip
 --   tooltip      A text shown as a tooltip, in place of 'ref'
 --   header       Whether the entry is a section header
+--   separator    Whether the entry is a line with a small title, between groups
 --   selected     Whether the entry is highlighted
 --   static       Whether the entry ignores clicks
 --   whisper      A character a click opens a whisper to
@@ -115,6 +116,14 @@ function List:_CreateRow(index, width)
   local highlight = row:CreateTexture(nil, 'HIGHLIGHT')
   highlight:SetAllPoints()
   highlight:SetColorTexture(1, 1, 1, 0.12)
+  row.highlight = highlight
+
+  row.line = row:CreateTexture(nil, 'ARTWORK')
+  row.line:SetPoint('TOPLEFT', 0, -1)
+  row.line:SetPoint('TOPRIGHT', 0, -1)
+  row.line:SetHeight(1)
+  row.line:SetColorTexture(0.6, 0.6, 0.6, 0.45)
+  row.line:Hide()
 
   row.selection = row:CreateTexture(nil, 'BACKGROUND')
   row.selection:SetAllPoints()
@@ -234,9 +243,12 @@ function List:Refresh()
 
       row.right:SetText(entry.right or '')
       row.text:ClearAllPoints()
-      row.text:SetPoint('LEFT', left, 0)
+      row.text:SetPoint('LEFT', left, entry.separator and -2 or 0)
       row.text:SetPoint('RIGHT', row.right, 'LEFT', -4 - (entry.rightInset or 0), 0)
-      row.text:SetFontObject(entry.header and GameFontNormal or GameFontHighlightSmall)
+      row.text:SetFontObject(entry.header and GameFontNormal or
+                               (entry.separator and GameFontDisableSmall or GameFontHighlightSmall))
+      row.line:SetShown(entry.separator == true)
+      row.highlight:SetAlpha(entry.separator and 0 or 1)
       row.text:SetText(entry.text or '')
       row.selection:SetShown(entry.selected == true)
       row:Show()

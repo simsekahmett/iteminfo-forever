@@ -25,6 +25,29 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.22.0',
+    sections = {
+      {
+        title = 'Dungeons',
+        lines = {
+          'The new Dungeons category lists the loot of every dungeon boss by boss, with what Forever added to them, such as the Tooth of the Matriarch.',
+        },
+      },
+      {
+        title = 'Filter by item type',
+        lines = {
+          'The Filter has an Item type button: keep only daggers, cloth, shields and the other types of weapons and armor, in any category.',
+        },
+      },
+      {
+        title = 'A tidier category list',
+        lines = {
+          'The categories are told in groups, Items, Loot and Crafting, by a line with a title.',
+        },
+      },
+    },
+  },
+  {
     version = '1.21.0',
     sections = {
       {

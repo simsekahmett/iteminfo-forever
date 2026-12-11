@@ -24,7 +24,8 @@ With Auctionator, tooltips also tell what crafting an item costs.
 - **Browse by category.** A tree of the game's own item classes and
   subclasses, plus every profession with its recipes ordered by skill.
 - **Filter the results.** The *Filter* button narrows any search or category
-  to item qualities and a range of required levels. With a filter on, no name
+  to item qualities, a range of required levels and the types of weapons and
+  armor (daggers, cloth and so on). With a filter on, no name
   is needed: tick *Epic*, enter 50 to 60, and every such item is listed.
 - **Search by reagent.** Tick *Used in* in the *Filter* panel and search for
   a reagent: `wool cloth` lists everything made with Wool Cloth, in any
@@ -41,6 +42,8 @@ With Auctionator, tooltips also tell what crafting an item costs.
 - **Raids.** The *Raids* category lists the loot of Hyjal Summit, Barrow Deeps
   and Onyxia's Lair boss by boss. Loot the game keeps hidden until it has
   dropped is found by its name all the same.
+- **Dungeons.** The *Dungeons* category lists the loot of each dungeon boss
+  by boss, the loot Forever added to them included.
 - **PvP gear.** The *PvP gear* category lists the honor gear of the PvP vendors
   for each faction: the Premier weapons, shields and tomes, armor, cloaks,
   seals and the insignia, by section.

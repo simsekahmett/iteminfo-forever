@@ -236,6 +236,23 @@ for item in sorted(item_ids):
 #       [NORMAL_DIFF] = { { slot, itemId }, { slot, AtlasLoot:GetRetByFaction(h, a) }, ... },
 raid_npcs = {}  # raid and dungeon bosses, npcId -> boss name, for the creatures QuestieDB does not know
 raids = []         # [(raid name, [(boss name, [itemId])])] of Forever's raids, in AtlasLoot's order
+dungeons = []      # the same of its dungeons
+# The dungeons of Classic have no name in AtlasLoot's data, the game tells it by their map
+DUNGEON_NAMES = {
+    "RagefireForever": "Ragefire Chasm", "WailingCavernsForever": "Wailing Caverns",
+    "TheDeadminesForever": "The Deadmines", "ShadowfangKeepForever": "Shadowfang Keep",
+    "BlackfathomDeepsForever": "Blackfathom Deeps", "TheStockadeForever": "The Stockade",
+    "GnomereganForever": "Gnomeregan", "RazorfenKraulForever": "Razorfen Kraul",
+    "RazorfenDownsForever": "Razorfen Downs", "UldamanForever": "Uldaman",
+    "MaraudonForever": "Maraudon", "BlackrockDepthsForever": "Blackrock Depths",
+    "LowerBlackrockSpireForever": "Lower Blackrock Spire", "UpperBlackrockSpireForever": "Upper Blackrock Spire",
+    "ScholomanceForever": "Scholomance",
+    "ScarletMonasteryGraveyardForever": "Scarlet Monastery: Graveyard",
+    "ScarletMonasteryLibraryForever": "Scarlet Monastery: Library",
+    "ScarletMonasteryArmoryForever": "Scarlet Monastery: Armory",
+    "ScarletMonasteryCathedralForever": "Scarlet Monastery: Cathedral",
+    "StratholmeLivingForever": "Stratholme: Living", "StratholmeUndeadForever": "Stratholme: Undead",
+}
 hidden_names = {}  # itemId -> name, of loot the client may not know until it has dropped
 raid_file = addons / "AtlasLootContinued_DungeonsAndRaids/data-forever.lua"
 SLOT_RE = re.compile(
@@ -247,7 +264,14 @@ if raid_file.exists():
         kind = re.search(r"ContentType = (RAID|DUNGEON)_CONTENT", page.group(1))
         if not kind:
             continue
-        page_name = re.search(r'name = AL\["((?:[^"\\]|\\.)*)"\]', page.group(1))
+        # The name of the page itself is the one before its items
+        page_name = re.search(r'^\tname = AL\["((?:[^"\\]|\\.)*)"\]', page.group(1).split("\titems = {")[0], re.M)
+        if not page_name and page.group(0).startswith('data["'):
+            key = re.match(r'data\["(\w+)"\]', page.group(0)).group(1)
+            if kind.group(1) == "DUNGEON":
+                if key not in DUNGEON_NAMES:
+                    raise SystemExit(f"dungeon {key} has no name, add it to DUNGEON_NAMES")
+                page_name = re.match("(.*)", DUNGEON_NAMES[key])
         bosses = []
         for boss in re.split(r"^\t\t\{ -- ", page.group(1), flags=re.M)[1:]:
             name = re.search(r'name = AL\["((?:[^"\\]|\\.)*)"\]', boss)
@@ -261,7 +285,7 @@ if raid_file.exists():
                 # The name of an item the client may not know, from the comment after it
                 if slot.group(2) and len(slot_ids) == 1 and slot_ids[0] not in item_ids:
                     hidden_names[slot_ids[0]] = slot.group(2)
-            if name and loot and kind.group(1) == "RAID":
+            if name and loot:
                 bosses.append((name.group(1).replace('\\"', '"'), loot))
             # A chest is no creature: what it holds is not dropped by the npcs it lists
             if not (name and npc_field) or "ObjectID" in boss:
@@ -278,8 +302,8 @@ if raid_file.exists():
                     continue  # a world drop, its creatures are not listed
                 merged = sorted(set(listed) | set(boss_npcs))
                 drops[item] = (merged if len(merged) <= MAX_DROPS else [], len(merged))
-        if kind.group(1) == "RAID" and page_name and bosses:
-            raids.append((page_name.group(1), bosses))
+        if page_name and bosses:
+            (raids if kind.group(1) == "RAID" else dungeons).append((page_name.group(1), bosses))
 
 # Quests rewarding an item, and what is shown of each quest
 ITEM_QUEST_REWARDS = 6
@@ -760,17 +784,39 @@ with open(out / "Raids.lua", "w", encoding="utf-8", newline="\n") as f:
         for boss, loot in bosses:
             f.write(f"{{{lua_str(boss)},{{{','.join(map(str, loot))}}}}},\n")
         f.write("}},\n")
-    f.write("}\n\n-- { faction (enUS), { { section (enUS), { itemId, ... } }, ... } }: the honor gear of the PvP vendors\n"
+    f.write("}\n")
+
+with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- PvP gear derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- { faction (enUS), { { section (enUS), { itemId, ... } }, ... } }: the honor gear of the PvP vendors\n"
             "ns.Data.pvp = {\n")
     for faction, sections in pvp.items():
         f.write(f"{{{lua_str(faction)},{{\n")
         for section, loot in sections:
             f.write(f"{{{lua_str(section)},{{{','.join(map(str, loot))}}}}},\n")
         f.write("}},\n")
-    f.write("}\n\n-- [itemId] = name (enUS) of loot that the game may not tell about until it has dropped\n"
+    f.write("}\n")
+
+with open(out / "HiddenNames.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Item names derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- [itemId] = name (enUS) of loot that the game may not tell about until it has dropped\n"
             "ns.Data.hiddenNames = {\n")
     for item in sorted(hidden_names):
         f.write(f"[{item}]={lua_str(hidden_names[item])},\n")
+    f.write("}\n")
+
+with open(out / "Dungeons.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Dungeon loot derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- { dungeon name (enUS), { { boss name (enUS), { itemId, ... } }, ... } }, in order\n"
+            "ns.Data.dungeons = {\n")
+    for dungeon, bosses in dungeons:
+        f.write(f"{{{lua_str(dungeon)},{{\n")
+        for boss, loot in bosses:
+            f.write(f"{{{lua_str(boss)},{{{','.join(map(str, loot))}}}}},\n")
+        f.write("}},\n")
     f.write("}\n")
 
 with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:

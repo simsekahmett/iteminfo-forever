@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -1970,6 +1970,101 @@ do
   print('raids> ok')
 end
 
+-- The filter by the type of weapon or armor: daggers, cloth and the like, in
+-- every category
+do
+  ITEMS[600001] = { name = 'Typed Dirk', class = 2, sub = 15 }
+  ITEMS[600002] = { name = 'Typed Robe', class = 4, sub = 1 }
+  ITEMS[600003] = { name = 'Typed Wand', class = 2, sub = 19 }
+  for _, id in ipairs({ 600001, 600002, 600003 }) do ns.Scanner:Add(id) end
+  Tick(2)
+
+  assert(#DB:Search('typed') == 3, 'three typed items')
+  local daggers = DB:Search('typed', nil, { qualities = {}, types = { [2015] = true } })
+  assert(#daggers == 1 and daggers[1] == 600001, 'daggers only')
+  assert(#DB:Search('typed', nil, { qualities = {}, types = { [2015] = true, [4001] = true } }) == 2, 'daggers and cloth')
+  assert(#DB:Search('typed', nil, { qualities = {}, types = {} }) == 3, 'no type keeps all')
+  assert(DB:CountRefinement({ qualities = {}, types = { [2015] = true } }) == 1, 'a type is a filter')
+
+  local choices = DB:GetTypeChoices()
+  assert(#choices == 2 and choices[1].types[1] ~= nil, 'weapons and armor to choose from')
+  local keys = {}
+  for _, choice in ipairs(choices) do for _, kind in ipairs(choice.types) do keys[kind.key] = true end end
+  assert(keys[2015] and keys[4001], 'the types of the items')
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI:_RefreshTypePanel()
+  local check = UI.typePanel.checks[2015]
+  assert(check, 'a row for daggers')
+  check.scripts.OnClick(check)
+  assert(UI.refine.types[2015] and UI.filterButton:GetText():find('(1)', 1, true), 'the filter is counted')
+  UI.editBox:SetText('typed'); UI:Search()
+  assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 600001, 'listed by type')
+
+  -- Within a category too
+  UI.editBox:SetText(''); UI.expanded.pvp = true; UI:_RefreshTree()
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2' then node = nd end end
+  UI:_OnTreeClick(node)
+  for _, ref in ipairs(UI.resultRefs) do assert(ref == 600001 or false, 'only daggers in the PvP gear') end
+
+  UI:ResetFilters()
+  assert(next(UI.refine.types) == nil and UI.typeButton:GetText() == ns.L['Item type'], 'reset')
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
+  print('types> ok')
+end
+
+-- The tree is told in groups by lines with a title
+do
+  UI:Show(); UI:ResetFilters(); UI:_RefreshTree()
+  local order, seen = {}, {}
+  for index, node in ipairs(UI.nodes) do
+    if node.separator then
+      assert(node.static and node.text ~= '', 'a separator is static and titled')
+      order[#order + 1] = node.key
+      seen[node.key] = index
+    end
+  end
+  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorCrafting', 'separators: ' .. table.concat(order, ','))
+  local function IndexOf(key) for index, node in ipairs(UI.nodes) do if node.key == key then return index end end end
+  assert(IndexOf('all') < seen.separatorItems and IndexOf('wishlist') < seen.separatorItems, 'the lists lead')
+  assert(seen.separatorItems < IndexOf('class2') and IndexOf('class2') < seen.separatorLoot, 'items before the loot')
+  assert(seen.separatorLoot < IndexOf('raids') and IndexOf('pvp') < seen.separatorCrafting, 'loot before the crafting')
+  assert(seen.separatorCrafting < IndexOf('professions'), 'crafting last')
+  local before = UI.selectedNode
+  UI.tree:SetOffset(0)
+  local row
+  for _, candidate in ipairs(UI.tree.rows) do if candidate.entry and candidate.entry.key == 'separatorItems' then row = candidate end end
+  assert(row, 'the separator is shown')
+  row.scripts.OnClick(row)
+  assert(UI.selectedNode == before, 'a separator ignores clicks: ' .. tostring(UI.selectedNode) .. ' vs ' .. tostring(before))
+  print('separators> ok')
+end
+
+-- Dungeons: the loot of each, boss by boss, the new loot among it
+do
+  local dungeons = DB:GetDungeons()
+  local index
+  for i, name in ipairs(dungeons) do if name == 'Ragefire Chasm' then index = i end end
+  assert(#dungeons >= 30 and index, 'dungeons: ' .. #dungeons)
+  local bosses = DB:GetDungeonBosses(index)
+  assert(bosses[1].name == 'Oggleflint' and has(bosses[1].items, 272999), 'dungeon bosses')
+  local tooth
+  for i = 1, #dungeons do
+    for _, boss in ipairs(DB:GetDungeonBosses(i)) do if has(boss.items, 280021) then tooth = true end end
+  end
+  assert(tooth, 'the Tooth of the Matriarch is listed')
+
+  UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
+  UI.expanded.dungeons = true; UI:_RefreshTree()
+  local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'dungeon' .. index then node = nd end end
+  assert(node and node.filter.dungeon == index, 'dungeon node')
+  UI:_OnTreeClick(node)
+  assert(UI.selectedNode == 'dungeon' .. index and UI.filter.dungeon == index, 'dungeon selected')
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Oggleflint', 1, true) == 1, 'a header for each boss')
+  UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
+  print('dungeons> ok')
+end
+
 -- PvP gear: the honor gear of each faction, a header for each section
 do
   assert(table.concat(DB:GetPvpFactions(), ',') == 'Alliance,Horde', 'pvp factions')
@@ -2004,7 +2099,9 @@ do
   ITEMS[500002] = { name = 'Twin Item', class = 7 }
   ITEMS[500003] = { name = 'Plain, Comma', class = 7 }
   for _, id in ipairs({ 14048, 8170, 14341, 500001, 500002, 500003 }) do ns.Scanner:Add(id) end
-  Tick(2)  -- the server answers
+  Tick(6)  -- the server answers, but drops some queries
+  for _, id in ipairs({ 14048, 8170, 14341, 500001, 500002, 500003 }) do ns.Scanner:Add(id) end
+  Tick(6)
   for _, id in ipairs({ 14048, 8170, 14341, 500001, 500002, 500003 }) do assert(ns.Scanner:Add(id), 'known ' .. id) end
   SPELL_REAGENTS = 'Reagents: %s'
 
