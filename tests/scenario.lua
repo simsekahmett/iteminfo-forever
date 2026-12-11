@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)

@@ -25,7 +25,7 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
-    version = '1.20.0',
+    version = '1.20.1',
     sections = {
       {
         title = 'Recipes as the game has them',
