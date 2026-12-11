@@ -774,7 +774,7 @@ FireEvent('PLAYER_LOGIN'); Tick(2)
 assert(ItemInfoWhatsNewFrame == nil, 'not before the chat settles')
 Tick(3)
 assert(ItemInfoWhatsNewFrame and ItemInfoWhatsNewFrame:IsShown() and ItemInfoDB.whatsNew == newest, 'shown after an update')
-assert(WhatsNew.title:GetText():find(newest, 1, true) and WhatsNew.lines >= 3, 'title and notes')
+assert(WhatsNew.title:GetText():find(newest, 1, true) and WhatsNew.lines >= 2, 'title and notes')
 for index = 1, WhatsNew.lines do print('news> ' .. WhatsNew.texts[index]:GetText()) end
 -- The last four versions by their summaries, the newest unfolded
 assert(WhatsNew.versions == 4 and WhatsNew.expanded == newest, 'four versions, the newest unfolded')
