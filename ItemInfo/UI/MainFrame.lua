@@ -292,6 +292,7 @@ local function BuildItemDetails(lines, itemId)
       AddText(lines, (_G.ITEM_MIN_LEVEL or 'Requires Level %d'):format(minLevel))
     end
 
+    ns.Scanner:RefreshPrice(itemId)
     AddText(lines, L['Sell price'] .. ':',
             (sellPrice or 0) > 0 and ns.FormatMoney(sellPrice) or GRAY .. L['Cannot be sold'] .. '|r')
   end

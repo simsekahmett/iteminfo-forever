@@ -8,7 +8,8 @@ ItemInfo is licensed under the GNU General Public License, version 2 (see
 `Data/Recipes.lua` is generated from the profession and recipe tables of
 AtlasLootClassic / AtlasLoot Continued (`Data/Profession.lua`,
 `Data/Recipe.lua`): which spell creates which item, the skill it requires, its
-reagents, and the recipe item that teaches it.
+reagents, and the recipe item that teaches it. The reagents are those of the
+client's `SpellReagents` table, hotfixes included, as published by wago.tools.
 
 The drop rates of dungeon and raid bosses in `Data/Sources.lua` come from
 AtlasLoot Continued's `AtlasLootContinued_DungeonsAndRaids/droprate.lua`.

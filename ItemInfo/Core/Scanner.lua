@@ -381,6 +381,16 @@ function Scanner:Add(itemId)
   return true
 end
 
+-- Takes over the price the game now tells for a known item. A hotfix changes
+-- prices without a new build, so one scanned earlier may be out of date.
+function Scanner:RefreshPrice(itemId)
+  local name, _, _, _, _, _, _, _, _, _, sellPrice = GetItemInfo(itemId)
+
+  if name ~= nil and self.db.names[itemId] ~= nil then
+    self.db.price[itemId] = (sellPrice or 0) > 0 and sellPrice or nil
+  end
+end
+
 -- Starts scanning in the background. Only items missing from the database
 -- are queried, unless it's rebuilt. With 'recheck', items the server did not
 -- answer before are queried again regardless of when they last were.
@@ -513,9 +523,14 @@ end
 function Scanner:_OnItemInfoReceived(itemId, success)
   if self.pending[itemId] == nil then
     -- The client also receives the info of items encountered in the world.
-    -- Those already known are left alone, reading a tooltip takes a while.
-    if success and (self.db.names[itemId] == nil or self:_IsMissing(itemId)) then
-      self:Add(itemId)
+    -- Of those already known only the price is taken over, reading a tooltip
+    -- takes a while.
+    if success then
+      if self.db.names[itemId] == nil or self:_IsMissing(itemId) then
+        self:Add(itemId)
+      else
+        self:RefreshPrice(itemId)
+      end
     end
     return
   end

@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.23.1',
+    sections = {
+      {
+        title = 'Reagents put right',
+        lines = {
+          "The reagents now come from the game's own tables, hotfixes included. Some recipes had lost a reagent, such as the fish of the Plated Armorfish or the Black Lotus of the flasks, and Forever has lowered what some potions and flasks take.",
+          "Sell prices changed by the game are now taken over as items are seen. To bring all of them up to date at once, for ordering a search by sell price, type /iteminfo rebuild.",
+        },
+      },
+    },
+  },
+  {
     version = '1.23.0',
     sections = {
       {

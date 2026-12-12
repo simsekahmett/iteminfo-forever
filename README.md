@@ -361,7 +361,13 @@ tests/           offline test harness
 that holds AtlasLootContinued (with its DungeonsAndRaids module, for the
 drop rates) and QuestieDB. `tests/harness.py` loads the
 addon in Lua 5.1 against a stubbed WoW API with a simulated item server, and
-runs a scenario over the scan, the search, the window and the tooltips:
+runs a scenario over the scan, the search, the window and the tooltips.
+
+The reagents come from the client's `SpellReagents` table with the server's
+hotfixes, saved as `tools/cache/SpellReagents.csv` (not committed). Get the
+current build's from
+`https://wago.tools/db2/SpellReagents/csv?build=<build>&useHotfixes=true`;
+without it AtlasLoot's reagents are used.
 
 ```sh
 pip install cbor2 lupa
