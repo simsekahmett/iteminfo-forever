@@ -121,6 +121,23 @@ ns.Data.sets = {
 [2115]={"Grovekeeper Ferocity",{280992,280993,280994,280997,280995,280996}},
 }
 
+-- [itemId of a Tier 1 token] = { where its piece is worn (1 head, 3 shoulders,
+-- 5 chest, 10 feet), { classToken, ... } }
+ns.Data.tokens = {
+[279024]={5,{"HUNTER","MAGE","DRUID"}},
+[279025]={5,{"PALADIN","ROGUE","PRIEST"}},
+[279026]={5,{"WARRIOR","SHAMAN","WARLOCK"}},
+[279028]={3,{"HUNTER","MAGE","DRUID"}},
+[279029]={3,{"PALADIN","ROGUE","PRIEST"}},
+[279030]={3,{"WARRIOR","SHAMAN","WARLOCK"}},
+[279031]={1,{"HUNTER","MAGE","DRUID"}},
+[279032]={1,{"PALADIN","ROGUE","PRIEST"}},
+[279033]={1,{"WARRIOR","SHAMAN","WARLOCK"}},
+[279040]={10,{"HUNTER","MAGE","DRUID"}},
+[279041]={10,{"PALADIN","ROGUE","PRIEST"}},
+[279042]={10,{"WARRIOR","SHAMAN","WARLOCK"}},
+}
+
 -- [setId] = setId of the pieces its quests take: a set offering a piece per
 -- role, and the class's Dungeon Set 1
 ns.Data.setBases = {

@@ -322,6 +322,9 @@ local function BuildItemDetails(lines, itemId)
 
   AddScrolls(lines, L['May be deciphered into one of'], DB:GetDecipheredInto(itemId))
   AddScrolls(lines, L['May be deciphered from'], DB:GetDecipheredFrom(itemId))
+  -- A tier token and the piece it becomes, or a set piece and its upgrade
+  AddScrolls(lines, L['Upgraded from'], DB:GetUpgradedFrom(itemId))
+  AddScrolls(lines, L['Upgrades into'], DB:GetUpgradedInto(itemId))
 
   local usedIn = DB:GetUsedIn(itemId)
   if usedIn ~= nil then

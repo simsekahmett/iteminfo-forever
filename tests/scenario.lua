@@ -805,7 +805,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -2038,6 +2038,43 @@ do
   row.scripts.OnClick(row)
   assert(UI.selectedNode == before, 'a separator ignores clicks: ' .. tostring(UI.selectedNode) .. ' vs ' .. tostring(before))
   print('separators> ok')
+end
+
+-- The tokens of the new Tier 1 upgrade into the set pieces worn where they
+-- belong, those of the player's class
+do
+  -- Mage, Hunter and Druid heads of the Tier 1 sets, and a shoulder of the Mage
+  ITEMS[280455] = { name = 'Mage Hood', class = 4, sub = 1, slot = 'INVTYPE_HEAD' }
+  ITEMS[280898] = { name = 'Wildstalker Helm', class = 4, sub = 3, slot = 'INVTYPE_HEAD' }
+  ITEMS[280977] = { name = 'Grovekeeper Cover', class = 4, sub = 2, slot = 'INVTYPE_HEAD' }
+  ITEMS[280454] = { name = 'Mage Mantle', class = 4, sub = 1, slot = 'INVTYPE_SHOULDER' }
+  ITEMS[279031] = { name = 'Corrupted Helm of the Warden', class = 12 }
+  for _, id in ipairs({ 279031, 280455, 280898, 280977, 280454 }) do ns.Scanner:Add(id) end
+  Tick(6)
+  DB.tokenPieces = nil
+
+  local oldClass = UnitClass
+  UnitClass = function() return 'Mage', 'MAGE' end
+  local into = DB:GetUpgradedInto(279031)
+  assert(into and #into == 1 and into[1] == 280455, 'a mage gets the mage head')
+  assert(DB:GetUpgradedFrom(280455)[1] == 279031, 'and the head is had for the token')
+
+  UnitClass = function() return 'Rogue', 'ROGUE' end
+  into = DB:GetUpgradedInto(279031)
+  assert(has(into, 280455) and has(into, 280898) and has(into, 280977) and not has(into, 280454),
+    'another class sees every head the token becomes')
+  -- The window shows it beside the drop, as the tooltip does
+  UnitClass = function() return 'Mage', 'MAGE' end
+  DB.tokenPieces = nil
+  UI:ShowItem(279031)
+  local listed
+  for index, line in ipairs(UI.detailLines) do
+    if line.header and line.text:find(ns.L['Upgrades into'], 1, true) then listed = index end
+  end
+  assert(listed and UI.detailLines[listed + 1].ref == 280455, 'the window lists what the token becomes')
+  UnitClass = oldClass
+  DB.tokenPieces = nil
+  print('tokens> ok')
 end
 
 -- Dungeons: the loot of each, boss by boss, the new loot among it

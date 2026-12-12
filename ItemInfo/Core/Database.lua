@@ -951,15 +951,98 @@ local function SameSlot(itemId, list, field)
   return #found > 0 and found or nil
 end
 
+-- Returns the Tier 1 sets' pieces by token, built once. The sets are those of
+-- the tier named T1.
+local function GetTokenTables()
+  if DB.tokenPieces ~= nil then
+    return DB.tokenPieces
+  end
+
+  local tokenPieces = { byToken = {}, byPiece = {} }
+  DB.tokenPieces = tokenPieces
+
+  local tier
+  for index, entry in ipairs(Data.tiers) do
+    if entry[1] == 'T1' then
+      tier = index
+    end
+  end
+
+  for tokenId, token in pairs(Data.tokens or {}) do
+    local slot, byClass = token[1], {}
+
+    for _, class in ipairs(token[2]) do
+      local pieces = {}
+
+      for _, set in ipairs(tier and DB:GetTierSets(tier, class) or {}) do
+        for _, itemId in ipairs(Data.sets[set.setId][2]) do
+          if GetSlot(itemId) == slot then
+            pieces[#pieces + 1] = itemId
+            tokenPieces.byPiece[itemId] = tokenId
+          end
+        end
+      end
+
+      byClass[class] = pieces
+    end
+
+    tokenPieces.byToken[tokenId] = byClass
+  end
+
+  return tokenPieces
+end
+
+-- Returns the pieces a Tier 1 token becomes: those of the player's class, or
+-- of every class it is for where the player's is not one of them. Nil for an
+-- item that is no token.
+function DB:GetTokenPieces(itemId)
+  local token = Data.tokens and Data.tokens[itemId]
+
+  if token == nil then
+    return nil
+  end
+
+  local byClass = GetTokenTables().byToken[itemId]
+  local own = select(2, UnitClass('player'))
+  local found = {}
+
+  for _, class in ipairs(token[2]) do
+    if byClass[own] == nil or class == own then
+      for _, pieceId in ipairs(byClass[class]) do
+        found[#found + 1] = pieceId
+      end
+    end
+  end
+
+  return #found > 0 and found or nil
+end
+
+-- Returns the token a Tier 1 piece is had for, or nil
+function DB:GetTokenOfPiece(itemId)
+  return GetTokenTables().byPiece[itemId]
+end
+
 -- Returns the set pieces a quest takes to give this one, worn in the same
 -- place: the Dungeon Set 1 piece a Dungeon Set 2 piece is upgraded from
 function DB:GetUpgradedFrom(itemId)
+  local token = self:GetTokenOfPiece(itemId)
+
+  if token ~= nil then
+    return { token }
+  end
+
   return SameSlot(itemId, self:GetQuestRewards(itemId), 'asks')
 end
 
 -- Returns the set pieces a quest gives for this one, worn in the same place:
 -- the Dungeon Set 2 pieces a Dungeon Set 1 piece is upgraded into
 function DB:GetUpgradedInto(itemId)
+  local pieces = self:GetTokenPieces(itemId)
+
+  if pieces ~= nil then
+    return pieces
+  end
+
   local found = SameSlot(itemId, Data.questObjectives and Data.questObjectives[itemId], 'gives') or {}
 
   GetSetQuests()

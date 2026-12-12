@@ -666,6 +666,24 @@ if not all(pvp.values()):
 print(f"PvP gear: {sum(len(l) for _, l in pvp['Alliance'])} Alliance and "
       f"{sum(len(l) for _, l in pvp['Horde'])} Horde items")
 
+# The tokens of the new Tier 1: which classes one is for (AtlasLoot's class
+# restrictions) and where the piece it becomes is worn (from its name). The
+# pieces themselves are those of the Tier 1 sets worn there.
+TOKEN_SLOTS = {"Helm": 1, "Pauldrons": 3, "Chestguard": 5, "Boots": 10}
+CLASS_BITS = {1: "WARRIOR", 2: "PALADIN", 4: "HUNTER", 8: "ROGUE", 16: "PRIEST", 64: "SHAMAN",
+              128: "MAGE", 256: "WARLOCK", 1024: "DRUID"}
+requirements = (addons / "AtlasLootContinued/Data/Requirements-forever.lua").read_text(encoding="utf-8-sig")
+tokens = {}  # itemId -> (slot, [class])
+for item, name in re.findall(r"\{ \d+,\s+(\d+) \}, -- (Corrupted \w+ of the \w+)", raid_text):
+    slot = TOKEN_SLOTS.get(name.split()[1])
+    mask = re.search(rf"\[{item}\] = \{{ (\d+) \}}", requirements)
+    if slot and mask:
+        classes = [c for bit, c in CLASS_BITS.items() if int(mask.group(1)) & bit]
+        tokens[int(item)] = (slot, classes)
+if not tokens:
+    raise SystemExit("no tier tokens found")
+print(f"tier tokens: {len(tokens)}")
+
 # ------------------------------------------------------------------ Output
 
 
@@ -830,6 +848,11 @@ with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:
     for set_id in sorted({i for _, sets in tiers for i, _, _ in sets}):
         item_set = item_sets[set_id]
         f.write(f"[{set_id}]={{{lua_str(item_set['name'])},{{{','.join(map(str, item_set['items']))}}}}},\n")
+    f.write("}\n\n-- [itemId of a Tier 1 token] = { where its piece is worn (1 head, 3 shoulders,\n"
+            "-- 5 chest, 10 feet), { classToken, ... } }\nns.Data.tokens = {\n")
+    for item in sorted(tokens):
+        slot, classes = tokens[item]
+        f.write(f"[{item}]={{{slot},{{{','.join(map(lua_str, classes))}}}}},\n")
     f.write("}\n\n-- [setId] = setId of the pieces its quests take: a set offering a piece per\n"
             "-- role, and the class's Dungeon Set 1\nns.Data.setBases = {\n")
     for set_id in sorted(variant_bases):

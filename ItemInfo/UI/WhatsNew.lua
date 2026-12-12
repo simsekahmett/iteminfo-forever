@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.23.0',
+    sections = {
+      {
+        title = 'Tier 1 tokens',
+        lines = {
+          "The tooltip of a Corrupted Helm, Pauldrons, Chestguard or Boots token says what it upgrades into: your class's new Tier 1 piece worn there.",
+          'A Tier 1 piece names the token it is upgraded from.',
+        },
+      },
+    },
+  },
+  {
     version = '1.22.1',
     sections = {
       {
