@@ -189,7 +189,10 @@ function GameTooltip:IsShown() return true end
 
 -- Addon messages
 SENT = {}
+-- Chat messages, which the game refuses over 255 bytes
+SAID = {}
 C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,
+  SendChatMessage = function(text, chatType, _, target) assert(#text <= 255, #text); SAID[#SAID + 1] = { text, chatType, target } end,
   SendAddonMessage = function(prefix, text, channel, target) assert(#text <= 255); SENT[#SENT + 1] = { prefix, text, channel, target } end }
 IN_GUILD = true
 function IsInGuild() return IN_GUILD end

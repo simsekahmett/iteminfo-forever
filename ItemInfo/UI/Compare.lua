@@ -99,10 +99,27 @@ function CompareFrame:_Create()
   end)
   self.clearButton = clear
 
+  local share = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  share:SetSize(70, 20)
+  share:SetPoint('RIGHT', clear, 'LEFT', -4, 0)
+  share:SetText(L['Share'])
+  share:SetScript('OnClick', function()
+    self:ToggleShareMenu()
+  end)
+  share:SetScript('OnEnter', function()
+    GameTooltip:SetOwner(share, 'ANCHOR_TOP')
+    GameTooltip:SetText(L['Share this comparison in chat, for players without the addon too.'], nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  share:SetScript('OnLeave', function()
+    GameTooltip:Hide()
+  end)
+  self.shareButton = share
+
   -- Pages through the columns after the reference, when they don't all fit
   local nextButton = CreateFrame('Button', nil, frame)
   nextButton:SetSize(24, 24)
-  nextButton:SetPoint('RIGHT', clear, 'LEFT', -6, 0)
+  nextButton:SetPoint('RIGHT', share, 'LEFT', -6, 0)
   nextButton:SetNormalTexture('Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up')
   nextButton:SetPushedTexture('Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down')
   nextButton:SetDisabledTexture('Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled')
@@ -282,6 +299,119 @@ local function CreateText(parent, template, width)
   text:SetJustifyH('LEFT')
   text:SetJustifyV('TOP')
   return text
+end
+
+------------------------------------------
+-- Sharing
+------------------------------------------
+
+-- Returns the name of the player targeted, to whisper to, or an empty text
+local function GetTargetName()
+  if _G.UnitIsPlayer == nil or not UnitIsPlayer('target') then
+    return ''
+  end
+
+  local name, realm = UnitName('target')
+
+  if realm ~= nil and realm ~= '' then
+    name = name .. '-' .. realm
+  end
+
+  return name or ''
+end
+
+-- The menu under the Share button: a button for each channel, and a name to
+-- whisper to
+function CompareFrame:_CreateShareMenu()
+  local menu = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  menu:SetSize(150, 136)
+  menu:SetPoint('TOPRIGHT', self.shareButton, 'BOTTOMRIGHT', 0, -2)
+  menu:SetFrameStrata('DIALOG')
+  menu:EnableMouse(true)
+  menu:Hide()
+
+  if menu.SetBackdrop then
+    menu:SetBackdrop({
+      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
+      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+      tile = true,
+      tileSize = 32,
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+  end
+
+  local function Share(channel, target)
+    if ns.Share:Send(channel, target) then
+      menu:Hide()
+    end
+  end
+
+  local function AddButton(text, y)
+    local button = CreateFrame('Button', nil, menu, 'UIPanelButtonTemplate')
+    button:SetSize(134, 22)
+    button:SetPoint('TOP', 0, y)
+    button:SetText(text)
+    return button
+  end
+
+  menu.buttons = {}
+
+  -- The client names the channels in its own language
+  local channels = {
+    { 'party', _G.PARTY or 'Party' },
+    { 'raid', _G.RAID or 'Raid' },
+    { 'guild', _G.GUILD or 'Guild' },
+  }
+
+  for index, channel in ipairs(channels) do
+    local button = AddButton(channel[2], -8 - (index - 1) * 24)
+    button:SetScript('OnClick', function()
+      Share(channel[1])
+    end)
+    menu.buttons[channel[1]] = button
+  end
+
+  local name = CreateFrame('EditBox', nil, menu, 'InputBoxTemplate')
+  name:SetSize(124, 20)
+  name:SetPoint('TOP', 2, -82)
+  name:SetAutoFocus(false)
+  name:SetScript('OnEnterPressed', function()
+    Share('whisper', ns.Trim(name:GetText()))
+  end)
+  name:SetScript('OnEscapePressed', function()
+    name:ClearFocus()
+  end)
+  menu.name = name
+
+  local whisper = AddButton(_G.WHISPER or 'Whisper', -106)
+  whisper:SetScript('OnClick', function()
+    Share('whisper', ns.Trim(name:GetText()))
+  end)
+  menu.buttons.whisper = whisper
+
+  self.shareMenu = menu
+  return menu
+end
+
+function CompareFrame:ToggleShareMenu()
+  local menu = self.shareMenu or self:_CreateShareMenu()
+
+  if menu:IsShown() then
+    menu:Hide()
+    return
+  end
+
+  for _, channel in ipairs(ns.Share.CHANNELS) do
+    menu.buttons[channel]:SetEnabled(ns.Share:IsAvailable(channel))
+  end
+
+  local target = GetTargetName()
+  if target ~= '' then
+    menu.name:SetText(target)
+  end
+
+  menu:Show()
 end
 
 ------------------------------------------
@@ -475,6 +605,12 @@ function CompareFrame:Refresh()
 
   self.title:SetText(L['Compare'] .. ' (' .. #items .. ')')
 
+  -- There is nothing to share about a single item
+  self.shareButton:SetShown(#items > 1)
+  if #items < 2 and self.shareMenu ~= nil then
+    self.shareMenu:Hide()
+  end
+
   local hasMore = #items > maxColumns
   self.previousButton:SetShown(hasMore)
   self.nextButton:SetShown(hasMore)
@@ -497,6 +633,11 @@ end
 function CompareFrame:Show()
   if self.frame == nil then
     self:_Create()
+  end
+
+  -- A window opened again starts with the menu closed
+  if not self.frame:IsShown() and self.shareMenu ~= nil then
+    self.shareMenu:Hide()
   end
 
   self.frame:Show()

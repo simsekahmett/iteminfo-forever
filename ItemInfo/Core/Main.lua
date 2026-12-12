@@ -17,6 +17,14 @@ local function StartScan(rebuild, recheck)
   end
 end
 
+-- The words of '/iteminfo compare share'
+local SHARE_CHANNELS = {
+  party = 'party', p = 'party',
+  raid = 'raid', r = 'raid',
+  guild = 'guild', g = 'guild',
+  whisper = 'whisper', w = 'whisper',
+}
+
 -- Handles '/iteminfo', followed by nothing, an item's name, link or ID, or a
 -- command
 local function OnSlashCommand(message)
@@ -91,6 +99,16 @@ local function OnSlashCommand(message)
     else
       ns.Print(L['Compare click: %s']:format(ns.Lookup:GetCompareModifierText()))
     end
+  elseif command == 'compare share' or command:match('^compare share%s') then
+    -- The name is taken as typed
+    local channel, target = ns.Trim(text:sub(14)):match('^(%S*)%s*(%S*)')
+    channel = SHARE_CHANNELS[channel:lower()]
+
+    if channel == nil then
+      ns.Print('/iteminfo compare share party|raid|guild|w <' .. L['name'] .. '>')
+    else
+      ns.Share:Send(channel, target)
+    end
   elseif command == 'compare' then
     if ns.Compare:GetCount() > 0 then
       ns.CompareFrame:Toggle()
@@ -113,6 +131,8 @@ local function OnSlashCommand(message)
     ns.Print('/iteminfo target - ' .. L['list what your target drops'])
     ns.Print('/iteminfo wishlist - ' .. L['open your wishlist'])
     ns.Print('/iteminfo compare - ' .. L['open or close the comparison'])
+    ns.Print('/iteminfo compare share party|raid|guild|w <' .. L['name'] .. '> - ' ..
+               L['share the comparison in chat'])
     ns.Print('/iteminfo compareclick ' .. table.concat(ns.Lookup.MODIFIERS, '|') .. ' - ' ..
                L['the click that adds an item to compare'])
     ns.Print('/iteminfo alerts - ' .. L['turn the wishlist alerts on or off'])

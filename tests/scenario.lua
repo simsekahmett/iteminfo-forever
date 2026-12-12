@@ -617,6 +617,63 @@ assert(CompareFrame:GetCellText(hit, 2):find('|cffff4040-10|r', 1, true), 'again
 CompareFrame.headers[1].scripts.OnClick(CompareFrame.headers[1], 'LeftButton')
 assert(UI.selected == 19382, 'a click shows the item')
 
+-- Sharing the comparison in chat
+do
+  local Share = ns.Share
+  local before = {}
+  for index, itemId in ipairs(Compare:GetItems()) do before[index] = itemId end
+
+  Compare:Clear()
+  ITEMS[900900] = { name = 'Old Belt', class = 4, ilvl = 20, lines = { '30 Armor', '+3 Agility', '+2 Stamina', 'Equip: Improves your chance to hit by 1%.', 'Speed 2.60' } }
+  ITEMS[900901] = { name = 'New Belt', class = 4, ilvl = 23, lines = { '41 Armor', '+3 Stamina', '+4 Strength', 'Use: Restores 70 to 90 health.', 'Speed 2.90' } }
+  -- The stub server drops some queries, ask until answered
+  for _ = 1, 5 do ns.GetItemInfo(900900); ns.GetItemInfo(900901); Tick(1) end
+
+  Compare:Add(900900)
+  assert(not Share:Send('guild') and #SAID == 0, 'one item is not shared')
+  Compare:Add(900901)
+  assert(CompareFrame.shareButton:IsShown(), 'share button')
+
+  local messages = Share:BuildMessages(Compare:GetItems())
+  for _, message in ipairs(messages) do print('share> ' .. message) end
+  assert(#messages == 2 and messages[1]:find('Old Belt', 1, true), 'the reference, then the other')
+  for _, part in ipairs({ 'New Belt', '+3 ' .. ns.L['Item level'], '+11 Armor', '+1 Stamina', '-3 Agility', '+4 Strength',
+                          '+0.3 Speed', '- Improves your chance to hit by 1%', '+ Restores 70 to 90 health' }) do
+    assert(messages[2]:find(part, 1, true), 'told: ' .. part)
+  end
+
+  assert(not Share:Send('party') and not Share:Send('raid') and not Share:Send('whisper', ''), 'no channel')
+  IN_GUILD = false; assert(not Share:Send('guild'), 'no guild'); IN_GUILD = true
+  assert(#SAID == 0)
+
+  SlashCmdList.ITEMINFO('compare share g')
+  assert(#SAID == 2 and SAID[1][2] == 'GUILD', 'shared with the guild')
+  assert(not Share:Send('guild') and #SAID == 2, 'not twice in a row')
+  Tick(6)
+  SlashCmdList.ITEMINFO('compare share w Friend-Realm')
+  assert(#SAID == 4 and SAID[3][2] == 'WHISPER' and SAID[3][3] == 'Friend-Realm', 'whispered, the name as typed')
+  SlashCmdList.ITEMINFO('compare share'); assert(#SAID == 4, 'usage')
+
+  -- The menu of the button
+  Tick(6)
+  CompareFrame.shareButton.scripts.OnClick(CompareFrame.shareButton)
+  assert(CompareFrame.shareMenu:IsShown(), 'menu')
+  CompareFrame.shareMenu.buttons.guild.scripts.OnClick()
+  assert(#SAID == 6 and not CompareFrame.shareMenu:IsShown(), 'shared from the menu')
+
+  -- Many items and long lines are split to fit a message, five items at most
+  local lines = {}
+  for index = 1, 30 do lines[index] = '+' .. index .. ' Resistance to the school number ' .. string.rep('x', index) end
+  ITEMS[900902] = { name = 'Long Belt', class = 4, lines = lines }
+  for _ = 1, 5 do ns.GetItemInfo(900902); Tick(1) end
+  local many = Share:BuildMessages({ 900900, 900902, 900901, 900901, 900901, 900901, 900901 })
+  for _, message in ipairs(many) do assert(#message <= 255, #message) end
+  assert(#many > 6 and many[#many]:find(ns.L['%d more items not shown']:format(2), 1, true), 'split and capped')
+
+  Compare:Clear()
+  for _, itemId in ipairs(before) do Compare:Add(itemId) end
+end
+
 -- A compare click in the window's lists adds too
 SlashCmdList.ITEMINFO('Linen Bag')
 ALT, CTRL = true, true; UI.results.rows[1].scripts.OnClick(UI.results.rows[1]); ALT, CTRL = false, false

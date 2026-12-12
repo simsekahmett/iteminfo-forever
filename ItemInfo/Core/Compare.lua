@@ -372,6 +372,15 @@ function Compare:BuildRows(items)
   return rows, isLoading
 end
 
+-- Returns a difference with its sign: '+10', '-42', '+0.3'
+function Compare.FormatNumber(difference)
+  if difference == math.floor(difference) then
+    return string.format('%+d', difference)
+  end
+
+  return (string.format('%+.2f', difference):gsub('0+$', ''))
+end
+
 -- Returns the difference of an item's cell to the reference's, the first
 -- item, as a colored text, or nil when there's none to tell. A stat only one
 -- of them has tells none, its number says it all.
@@ -388,8 +397,7 @@ function Compare:FormatDifference(row, index)
     return nil
   end
 
-  local text = difference == math.floor(difference) and string.format('%+d', difference)
-                 or string.format('%+.2f', difference):gsub('0+$', '')
+  local text = Compare.FormatNumber(difference)
 
   local color = '|cff909090'
   if row.isHigherBetter ~= nil then

@@ -245,6 +245,10 @@ stars.
   item's name to make it the reference.
 - **Ctrl-Alt-click** an item anywhere, bags or chat links included, to add
   it. Pick another modifier, or turn it off, with `/iteminfo compareclick`.
+- **Share it.** The *Share* button sends the comparison to party, raid or
+  guild chat, or in a whisper, so players without ItemInfo can compare too:
+  the reference's link, then each other item's link with how its stats differ,
+  such as `+11 Armor, -3 Agility`. Up to five items are shared.
 
 ### Look up any item in one click
 
@@ -303,6 +307,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo minimap` | Show or hide the minimap button |
 | `/iteminfo click <modifier>` | The modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off` |
 | `/iteminfo compare` | Open or close the comparison |
+| `/iteminfo compare share <channel>` | Tell the comparison in chat: `party`, `raid`, `guild` or `w <name>` |
 | `/iteminfo compareclick <modifier>` | The modifier of a click that adds an item to the comparison: `ctrl-alt` (default), `alt`, `shift-alt` or `off` |
 | `/iteminfo creature <mode>` | What creature tooltips show: `all` (default), `wishlist` or `off` |
 | `/iteminfo target` | List every item your target drops |

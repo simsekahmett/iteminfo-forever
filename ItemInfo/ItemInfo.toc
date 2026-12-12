@@ -31,6 +31,7 @@ Core\QuestItems.lua
 Core\Creature.lua
 Core\Wishlist.lua
 Core\Compare.lua
+Core\Share.lua
 Core\Professions.lua
 Core\Guild.lua
 Core\Merchant.lua

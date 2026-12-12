@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.24.0',
+    sections = {
+      {
+        title = 'Sharing a comparison',
+        lines = {
+          'The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.',
+          "Each item comes with its link and how its stats differ from the reference's. /iteminfo compare share does the same.",
+        },
+      },
+    },
+  },
+  {
     version = '1.23.1',
     sections = {
       {

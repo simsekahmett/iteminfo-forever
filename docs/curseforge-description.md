@@ -102,6 +102,8 @@ The item's tooltip tells it is on your wishlist:
 
 Click **Compare** beside the wishlist star, on as many items as you like: they open side by side in a window of their own. Their stats line up row by row, and each item tells how much it differs from the first one, in green when it's better. Right-click an item's name to compare the others against it. **Ctrl-Alt-click** an item in your bags or a chat link to add it (`/iteminfo compareclick` changes the click).
 
+**Share** sends the comparison to party, raid or guild chat, or in a whisper, so players without ItemInfo can compare too: each item's link with how its stats differ from the first one's.
+
 ### Look up any item in one click
 
 Found an ingredient and want to know what it makes, or how to get its recipe? No need to type its name:
@@ -131,6 +133,7 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo minimap` - show or hide the minimap button
 - `/iteminfo click <modifier>` - the modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off`
 - `/iteminfo compare` - open or close the comparison
+- `/iteminfo compare share <channel>` - tell the comparison in chat: `party`, `raid`, `guild` or `w <name>`
 - `/iteminfo compareclick <modifier>` - the modifier of a click that adds an item to the comparison: `ctrl-alt` (default), `alt`, `shift-alt` or `off`
 - `/iteminfo creature <mode>` - what creature tooltips show: `all` (default), `wishlist` or `off`
 - `/iteminfo target` - list every item your target drops
