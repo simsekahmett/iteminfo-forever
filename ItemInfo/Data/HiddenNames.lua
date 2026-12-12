@@ -5,7 +5,6 @@ local _, ns = ...
 -- [itemId] = name (enUS) of loot that the game may not tell about until it has dropped
 ns.Data.hiddenNames = {
 [13247]="Quartermaster Zigris' Footlocker",
-[18316]="Obsidian Bauble",
 [228162]="Deceit",
 [228165]="Dragonslayer's Javelin",
 [228166]="Key to the Kingdom",
