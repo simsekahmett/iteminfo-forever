@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.22.1',
+    sections = {
+      {
+        title = 'More raid loot',
+        lines = {
+          'Hyjal Summit, Barrow Deeps and Onyxia list the loot seen since the last update, such as more of Sylvestris Dusksong and the Well of Sorrow.',
+        },
+      },
+    },
+  },
+  {
     version = '1.22.0',
     sections = {
       {
