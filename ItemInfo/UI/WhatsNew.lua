@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.26.1',
+    sections = {
+      {
+        title = 'PvP gear',
+        lines = {
+          'PvP gear has a heading of its own in the categories, apart from the loot, with its lists right under it.',
+        },
+      },
+    },
+  },
+  {
     version = '1.26.0',
     sections = {
       {

@@ -1490,28 +1490,24 @@ function UI:_RefreshTree()
     end
   end
 
-  nodes[#nodes + 1] = { key = 'pvp', text = L['PvP gear'], expandable = true }
+  nodes[#nodes + 1] = { key = 'separatorPvp', text = L['PvP gear'], separator = true, static = true }
+  for index, faction in ipairs(DB:GetPvpFactions()) do
+    local key = 'pvp' .. index
+    local battlegrounds = DB:GetPvpBattlegrounds(index)
+    nodes[#nodes + 1] = {
+      key = key,
+      text = L[faction],
+      filter = { pvp = index },
+      expandable = #battlegrounds > 0 or nil,
+    }
 
-  if self.expanded.pvp then
-    for index, faction in ipairs(DB:GetPvpFactions()) do
-      local key = 'pvp' .. index
-      local battlegrounds = DB:GetPvpBattlegrounds(index)
+    for _, battleground in ipairs(self.expanded[key] and battlegrounds or {}) do
       nodes[#nodes + 1] = {
-        key = key,
-        text = L[faction],
+        key = key .. '-' .. battleground.factionId,
+        text = L[battleground.name],
         indent = 1,
-        filter = { pvp = index },
-        expandable = #battlegrounds > 0 or nil,
+        filter = { pvp = index, battleground = battleground.factionId },
       }
-
-      for _, battleground in ipairs(self.expanded[key] and battlegrounds or {}) do
-        nodes[#nodes + 1] = {
-          key = key .. '-' .. battleground.factionId,
-          text = L[battleground.name],
-          indent = 2,
-          filter = { pvp = index, battleground = battleground.factionId },
-        }
-      end
     end
   end
 

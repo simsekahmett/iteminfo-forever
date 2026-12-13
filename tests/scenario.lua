@@ -862,7 +862,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true, ['1.26.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true, ['1.26.0'] = true, ['1.26.1'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -2067,7 +2067,7 @@ do
   assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 600001, 'listed by type')
 
   -- Within a category too
-  UI.editBox:SetText(''); UI.expanded.pvp = true; UI:_RefreshTree()
+  UI.editBox:SetText(''); UI:_RefreshTree()
   local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2' then node = nd end end
   UI:_OnTreeClick(node)
   for _, ref in ipairs(UI.resultRefs) do assert(ref == 600001 or false, 'only daggers in the PvP gear') end
@@ -2089,11 +2089,12 @@ do
       seen[node.key] = index
     end
   end
-  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorCrafting', 'separators: ' .. table.concat(order, ','))
+  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorCrafting', 'separators: ' .. table.concat(order, ','))
   local function IndexOf(key) for index, node in ipairs(UI.nodes) do if node.key == key then return index end end end
   assert(IndexOf('all') < seen.separatorItems and IndexOf('wishlist') < seen.separatorItems, 'the lists lead')
   assert(seen.separatorItems < IndexOf('class2') and IndexOf('class2') < seen.separatorLoot, 'items before the loot')
-  assert(seen.separatorLoot < IndexOf('raids') and IndexOf('pvp') < seen.separatorCrafting, 'loot before the crafting')
+  assert(seen.separatorLoot < IndexOf('raids') and IndexOf('dungeons') < seen.separatorPvp, 'loot before the PvP')
+  assert(seen.separatorPvp < IndexOf('pvp1') and IndexOf('pvp4') < seen.separatorCrafting, 'PvP before the crafting')
   assert(seen.separatorCrafting < IndexOf('professions'), 'crafting last')
   local before = UI.selectedNode
   UI.tree:SetOffset(0)
@@ -2232,7 +2233,7 @@ do
   assert(#grounds == 4 and grounds[1].factionId == 729 and grounds[1].name == 'Zone2597' and grounds[4].name == 'Darkspear Islands', 'battlegrounds')
   assert(#DB:GetPvpBattlegrounds(1) == 0, 'none for the honor gear')
   assert(#DB:GetPvpSections(4, 889) == 4 and DB:GetPvpSections(4, 889)[1].title:find('Warsong', 1, true) == 1, 'one faction')
-  UI:Show(); UI.expanded.pvp = true; UI:_RefreshTree()
+  UI:Show(); UI:_RefreshTree()
   local function find(key) for _, nd in ipairs(UI.nodes) do if nd.key == key then return nd end end end
   UI:_OnTreeClick(find('pvp4'))
   assert(find('pvp4-729') and find('pvp4-889'), 'the group unfolds its battlegrounds')
@@ -2248,7 +2249,7 @@ do
   ns.Scanner:Add(272843); ns.Scanner:Add(272681); Tick(2)
 
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
-  UI.expanded.pvp = true; UI:_RefreshTree()
+  UI:_RefreshTree()
   local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2' then node = nd end end
   assert(node and node.filter.pvp == 2 and node.text == ns.L['Horde'], 'pvp node')
   UI:_OnTreeClick(node)
