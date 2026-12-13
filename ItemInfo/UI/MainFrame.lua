@@ -1494,12 +1494,24 @@ function UI:_RefreshTree()
 
   if self.expanded.pvp then
     for index, faction in ipairs(DB:GetPvpFactions()) do
+      local key = 'pvp' .. index
+      local battlegrounds = DB:GetPvpBattlegrounds(index)
       nodes[#nodes + 1] = {
-        key = 'pvp' .. index,
+        key = key,
         text = L[faction],
         indent = 1,
         filter = { pvp = index },
+        expandable = #battlegrounds > 0 or nil,
       }
+
+      for _, battleground in ipairs(self.expanded[key] and battlegrounds or {}) do
+        nodes[#nodes + 1] = {
+          key = key .. '-' .. battleground.factionId,
+          text = L[battleground.name],
+          indent = 2,
+          filter = { pvp = index, battleground = battleground.factionId },
+        }
+      end
     end
   end
 
@@ -1697,7 +1709,7 @@ function UI:_GroupByBoss(refs)
     end
 
     if #listed > 0 then
-      rows[#rows + 1] = { header = L[boss.name] .. GRAY .. ' (' .. #listed .. ')' }
+      rows[#rows + 1] = { header = (boss.title or L[boss.name]) .. GRAY .. ' (' .. #listed .. ')' }
 
       for _, itemId in ipairs(listed) do
         rows[#rows + 1] = itemId

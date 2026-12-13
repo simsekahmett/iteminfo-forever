@@ -763,6 +763,36 @@ with open(out / "Raids.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write("}},\n")
     f.write("}\n")
 
+# What the battleground factions sell for reputation, by faction and standing.
+# AtlasLoot heads each list with "f<factionId>rep<standing>".
+REP_PAGES = ["AlteracValleyForever", "WarsongGulchForever", "ArathiBasinForever", "DarkspearIslandsForever"]
+REP_FACTIONS = {730: "Stormpike Guard", 890: "Silverwing Sentinels", 509: "The League of Arathor",
+                2799: "Theramore Expeditionary Force", 729: "Frostwolf Clan", 889: "Warsong Outriders",
+                510: "The Defilers", 2798: "Darkspear Raiders"}
+for side, marker in (("Alliance", "[ALLIANCE_DIFF]"), ("Horde", "[HORDE_DIFF]")):
+    listed = {}  # (factionId, standing) -> [itemId], in page order
+    for page in REP_PAGES:
+        current = None
+        ours = False
+        for line in block(pvp_text, f'data["{page}"] = {{').splitlines():
+            if "_DIFF] = {" in line:
+                ours, current = marker in line, None
+            elif ours and (found := re.search(r'"f(\d+)rep(\d)"', line)):
+                current = (int(found[1]), int(found[2]))
+                listed.setdefault(current, [])
+            elif ours and current and (found := PVP_ITEM_RE.match(line)):
+                item = int(found[1])
+                if item not in listed[current]:
+                    listed[current].append(item)
+                if found[2] and item not in item_ids:
+                    hidden_names[item] = re.sub(r"\s*\(item level \d+\)$", "", found[2])
+    if not listed:
+        raise SystemExit(f"no reputation rewards found for {side}")
+    pages = list(dict.fromkeys(faction for faction, _ in listed))
+    pvp[side + " reputation"] = [(REP_FACTIONS[faction], listed[faction, standing], faction, standing)
+                                 for faction in pages for standing in (8, 7, 6, 5) if listed.get((faction, standing))]
+    print(f"{side} reputation: {sum(len(s[1]) for s in pvp[side + ' reputation'])} items")
+
 # The Premier Emboldened Seals turn a rare piece of the PvP vendors into its
 # epic one. Only Dungeon Journal lists which becomes which, and the PvP rank
 # and Honor a seal takes.
@@ -788,12 +818,14 @@ with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
     f.write("-- PvP gear derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
     f.write("-- What the Emboldened Seals upgrade is as Dungeon Journal lists it.\n")
-    f.write("local _, ns = ...\n\n-- { faction (enUS), { { section (enUS), { itemId, ... } }, ... } }: the honor gear of the PvP vendors\n"
+    f.write("local _, ns = ...\n\n-- { group (enUS), { { section (enUS), { itemId, ... }[, factionId, standing] }, ... } }: the honor gear of\n"
+            "-- the PvP vendors, and what the battleground factions sell for reputation (a section per faction and standing)\n"
             "ns.Data.pvp = {\n")
     for faction, sections in pvp.items():
         f.write(f"{{{lua_str(faction)},{{\n")
-        for section, loot in sections:
-            f.write(f"{{{lua_str(section)},{{{','.join(map(str, loot))}}}}},\n")
+        for section, loot, *standing in sections:
+            rep = "".join(f",{value}" for value in standing)
+            f.write(f"{{{lua_str(section)},{{{','.join(map(str, loot))}}}{rep}}},\n")
         f.write("}},\n")
     f.write("}\n")
     f.write("\n-- [sealId] = { PvP rank, Honor, { class, faction, rare itemId, epic itemId, ... } }\n"

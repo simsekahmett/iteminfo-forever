@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.26.0',
+    sections = {
+      {
+        title = 'Reputation rewards',
+        lines = {
+          'PvP gear now lists what the battleground factions sell for reputation, under a header for each faction and standing. Pick a battleground under it to see only its own.',
+        },
+      },
+    },
+  },
+  {
     version = '1.25.0',
     sections = {
       {

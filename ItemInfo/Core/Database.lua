@@ -799,7 +799,7 @@ function DB:GetGroups(filter)
     return self:GetDungeonBosses(filter.dungeon)
   end
 
-  return self:GetPvpSections(filter.pvp)
+  return self:GetPvpSections(filter.pvp, filter.battleground)
 end
 
 -- Returns the factions that have PvP gear, in order
@@ -813,13 +813,60 @@ function DB:GetPvpFactions()
   return names
 end
 
+local STANDINGS = { [5] = 'Friendly', [6] = 'Honored', [7] = 'Revered', [8] = 'Exalted' }
+
+-- Returns "faction: standing" as the game names them, the data's English
+-- where it does not
+local function GetStandingTitle(name, factionId, standing)
+  local info = C_Reputation and C_Reputation.GetFactionDataByID and C_Reputation.GetFactionDataByID(factionId)
+  local own = info and info.name or _G.GetFactionInfoByID and _G.GetFactionInfoByID(factionId)
+
+  return (own or name) .. ': ' .. (_G['FACTION_STANDING_LABEL' .. standing] or STANDINGS[standing])
+end
+
+-- The battleground of each faction selling for reputation: its area and
+-- English name. The game has no area for the Darkspear Islands' two.
+local BATTLEGROUNDS = {
+  [729] = { 2597, 'Alterac Valley' }, [730] = { 2597, 'Alterac Valley' },
+  [889] = { 3277, 'Warsong Gulch' }, [890] = { 3277, 'Warsong Gulch' },
+  [509] = { 3358, 'Arathi Basin' }, [510] = { 3358, 'Arathi Basin' },
+  [2798] = { nil, 'Darkspear Islands' }, [2799] = { nil, 'Darkspear Islands' },
+}
+
+-- Returns the battlegrounds of a group of reputation rewards as
+-- { factionId, name }, in order, and none for other PvP gear
+function DB:GetPvpBattlegrounds(group)
+  local found, listed = {}, {}
+
+  for _, section in ipairs(Data.pvp and Data.pvp[group] and Data.pvp[group][2] or {}) do
+    local factionId = section[3]
+    local battleground = BATTLEGROUNDS[factionId]
+
+    if battleground ~= nil and not listed[factionId] then
+      listed[factionId] = true
+      local area, name = battleground[1], battleground[2]
+      local own = area and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(area)
+      found[#found + 1] = { factionId = factionId, name = own or name }
+    end
+  end
+
+  return found
+end
+
 -- Returns the sections of a faction's PvP gear as { name, items }, in order,
--- named like the bosses of a raid
-function DB:GetPvpSections(faction)
+-- named like the bosses of a raid. Those of reputation rewards have a title
+-- of the faction and the standing it takes.
+function DB:GetPvpSections(faction, factionId)
   local sections = {}
 
   for _, section in ipairs(Data.pvp and Data.pvp[faction] and Data.pvp[faction][2] or {}) do
-    sections[#sections + 1] = { name = section[1], items = section[2] }
+    if factionId == nil or section[3] == factionId then
+      sections[#sections + 1] = {
+        name = section[1],
+        items = section[2],
+        title = section[3] and GetStandingTitle(section[1], section[3], section[4]) or nil,
+      }
+    end
   end
 
   return sections

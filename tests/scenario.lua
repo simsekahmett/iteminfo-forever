@@ -862,7 +862,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true, ['1.26.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -2223,7 +2223,23 @@ end
 
 -- PvP gear: the honor gear of each faction, a header for each section
 do
-  assert(table.concat(DB:GetPvpFactions(), ',') == 'Alliance,Horde', 'pvp factions')
+  assert(table.concat(DB:GetPvpFactions(), ',') == 'Alliance,Horde,Alliance reputation,Horde reputation',
+    'pvp factions')
+  local rep = DB:GetPvpSections(4)
+  assert(rep[1].title == 'Frostwolf Clan: Exalted' and has(rep[1].items, 19029), 'reputation: ' .. tostring(rep[1].title))
+  -- A battleground of a reputation group lists its own standings only
+  local grounds = DB:GetPvpBattlegrounds(4)
+  assert(#grounds == 4 and grounds[1].factionId == 729 and grounds[1].name == 'Zone2597' and grounds[4].name == 'Darkspear Islands', 'battlegrounds')
+  assert(#DB:GetPvpBattlegrounds(1) == 0, 'none for the honor gear')
+  assert(#DB:GetPvpSections(4, 889) == 4 and DB:GetPvpSections(4, 889)[1].title:find('Warsong', 1, true) == 1, 'one faction')
+  UI:Show(); UI.expanded.pvp = true; UI:_RefreshTree()
+  local function find(key) for _, nd in ipairs(UI.nodes) do if nd.key == key then return nd end end end
+  UI:_OnTreeClick(find('pvp4'))
+  assert(find('pvp4-729') and find('pvp4-889'), 'the group unfolds its battlegrounds')
+  UI:_OnTreeClick(find('pvp4-889'))
+  assert(UI.filter.battleground == 889 and UI.selectedNode == 'pvp4-889', 'battleground chosen')
+  UI:_OnTreeClick(find('pvp4'))
+  UI.expanded.pvp4 = nil; UI:_RefreshTree()
   local sections = DB:GetPvpSections(1)
   assert(sections[1].name == 'Premier Weapons' and has(sections[1].items, 272843), 'alliance weapons')
   assert(has(DB:GetPvpSections(2)[1].items, 272681) and not has(DB:GetPvpSections(2)[1].items, 272843), 'horde weapons')
