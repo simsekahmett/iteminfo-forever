@@ -327,6 +327,16 @@ local function BuildItemDetails(lines, itemId)
   AddScrolls(lines, L['Upgraded from'], DB:GetUpgradedFrom(itemId))
   AddScrolls(lines, L['Upgrades into'], DB:GetUpgradedInto(itemId))
 
+  local rank, honor = DB:GetSealCost(itemId)
+  if rank ~= nil then
+    AddText(lines, L['Seal: PvP rank %d, %d Honor']:format(rank, honor))
+  end
+
+  local weaponRank = DB:GetWeaponRank(itemId)
+  if weaponRank ~= nil then
+    AddText(lines, L['PvP rank %d']:format(weaponRank))
+  end
+
   local usedIn = DB:GetUsedIn(itemId)
   if usedIn ~= nil then
     AddHeader(lines, L['Used in'] .. ' (' .. #usedIn .. ') ' .. DB:GetProfessionIcons(usedIn))

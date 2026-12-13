@@ -1022,9 +1022,95 @@ function DB:GetTokenOfPiece(itemId)
   return GetTokenTables().byPiece[itemId]
 end
 
+-- Returns the Emboldened Seals' upgrades by the piece, built once
+local function GetSealTables()
+  if DB.sealPieces ~= nil then
+    return DB.sealPieces
+  end
+
+  local sealPieces = { byRare = {}, byEpic = {} }
+  DB.sealPieces = sealPieces
+
+  for sealId, seal in pairs(Data.seals or {}) do
+    local list = seal[3]
+
+    for index = 1, #list, 4 do
+      local rare, epic = list[index + 2], list[index + 3]
+      sealPieces.byRare[rare] = { seal = sealId, piece = epic }
+      sealPieces.byEpic[epic] = { seal = sealId, piece = rare }
+    end
+  end
+
+  return sealPieces
+end
+
+-- Returns the epic pieces an Emboldened Seal gives: those of the player's
+-- class and faction. Nil for an item that is no seal.
+function DB:GetSealPieces(itemId)
+  local seal = Data.seals and Data.seals[itemId]
+
+  if seal == nil then
+    return nil
+  end
+
+  local class = select(2, UnitClass('player'))
+  local faction = UnitFactionGroup('player') == 'Horde' and 'H' or 'A'
+  local list, found = seal[3], {}
+
+  for index = 1, #list, 4 do
+    if list[index] == class and list[index + 1] == faction then
+      found[#found + 1] = list[index + 3]
+    end
+  end
+
+  return #found > 0 and found or nil
+end
+
+-- Returns the PvP rank and Honor the seal takes that an item is, or that it
+-- is upgraded with or by, or nil
+function DB:GetSealCost(itemId)
+  local tables = GetSealTables()
+  local entry = tables.byRare[itemId] or tables.byEpic[itemId]
+  local seal = Data.seals and Data.seals[entry and entry.seal or itemId]
+
+  if seal ~= nil then
+    return seal[1], seal[2]
+  end
+end
+
+-- The PvP rank the vendors ask for their epic weapons, shields and tomes.
+-- Neither the client nor the data tools tell it.
+local WEAPON_RANK = 14
+
+-- Returns the PvP rank it takes to buy an item of the PvP vendors' weapons,
+-- or nil
+function DB:GetWeaponRank(itemId)
+  if self.pvpWeapons == nil then
+    self.pvpWeapons = {}
+
+    for _, faction in ipairs(Data.pvp or {}) do
+      for _, section in ipairs(faction[2]) do
+        if section[1] == 'Premier Weapons' then
+          for _, weaponId in ipairs(section[2]) do
+            self.pvpWeapons[weaponId] = WEAPON_RANK
+          end
+        end
+      end
+    end
+  end
+
+  return self.pvpWeapons[itemId]
+end
+
 -- Returns the set pieces a quest takes to give this one, worn in the same
 -- place: the Dungeon Set 1 piece a Dungeon Set 2 piece is upgraded from
 function DB:GetUpgradedFrom(itemId)
+  local sealed = GetSealTables().byEpic[itemId]
+
+  if sealed ~= nil then
+    return { sealed.piece, sealed.seal }
+  end
+
   local token = self:GetTokenOfPiece(itemId)
 
   if token ~= nil then
@@ -1037,7 +1123,13 @@ end
 -- Returns the set pieces a quest gives for this one, worn in the same place:
 -- the Dungeon Set 2 pieces a Dungeon Set 1 piece is upgraded into
 function DB:GetUpgradedInto(itemId)
-  local pieces = self:GetTokenPieces(itemId)
+  local sealed = GetSealTables().byRare[itemId]
+
+  if sealed ~= nil then
+    return { sealed.piece }
+  end
+
+  local pieces = self:GetTokenPieces(itemId) or self:GetSealPieces(itemId)
 
   if pieces ~= nil then
     return pieces

@@ -763,9 +763,31 @@ with open(out / "Raids.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write("}},\n")
     f.write("}\n")
 
+# The Premier Emboldened Seals turn a rare piece of the PvP vendors into its
+# epic one. Only Dungeon Journal lists which becomes which, and the PvP rank
+# and Honor a seal takes.
+journal = (addons / "ForeverDungeonJournal/Data/PvPRewards.lua").read_text(encoding="utf-8")
+seals = {int(seal): (int(rank), int(honor), int(slot)) for slot, seal, rank, honor in
+         re.findall(r"\[(\d+)\] = \{ (\d+), (\d+), (\d+) \}", block(journal, "seals = {"))}
+seal_of_slot = {slot: seal for seal, (_, _, slot) in seals.items()}
+upgrades = {seal: [] for seal in seals}  # seal -> [(class, faction, rare, epic)]
+faction = cls = None
+for line in journal.splitlines():
+    if found := re.match(r"\s*(Alliance|Horde) = \{\s*$", line):
+        faction = found[1][0]
+    elif found := re.match(r"\s*([A-Z]+) = \{\s*$", line):
+        cls = found[1]
+    elif re.match(r'\s*\{ "\w+",', line):
+        for slot, rare, epic in re.findall(r"\{ (\d+), (\d+), (\d+) \}", line):
+            upgrades[seal_of_slot[int(slot)]].append((cls, faction, int(rare), int(epic)))
+if len(seals) != 8 or not all(upgrades.values()):
+    raise SystemExit("no PvP seal upgrades found")
+print(f"PvP seals: {len(seals)}, upgrades: {sum(map(len, upgrades.values()))}")
+
 with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
     f.write("-- PvP gear derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
+    f.write("-- What the Emboldened Seals upgrade is as Dungeon Journal lists it.\n")
     f.write("local _, ns = ...\n\n-- { faction (enUS), { { section (enUS), { itemId, ... } }, ... } }: the honor gear of the PvP vendors\n"
             "ns.Data.pvp = {\n")
     for faction, sections in pvp.items():
@@ -773,6 +795,12 @@ with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
         for section, loot in sections:
             f.write(f"{{{lua_str(section)},{{{','.join(map(str, loot))}}}}},\n")
         f.write("}},\n")
+    f.write("}\n")
+    f.write("\n-- [sealId] = { PvP rank, Honor, { class, faction, rare itemId, epic itemId, ... } }\n"
+            "ns.Data.seals = {\n")
+    for seal in sorted(seals):
+        listed = ",".join(f"{lua_str(c)},{lua_str(s)},{r},{e}" for c, s, r, e in upgrades[seal])
+        f.write(f"[{seal}]={{{seals[seal][0]},{seals[seal][1]},{{{listed}}}}},\n")
     f.write("}\n")
 
 with open(out / "HiddenNames.lua", "w", encoding="utf-8", newline="\n") as f:

@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.25.0',
+    sections = {
+      {
+        title = 'Emboldened Seals',
+        lines = {
+          'A rare Premier piece now says which epic piece its Emboldened Seal turns it into, and the epic piece what it is made of.',
+          "A seal lists your class's pieces, and the PvP rank and Honor it takes are shown with them.",
+          'The weapons, shields and tomes of the PvP vendors say the PvP rank they take.',
+        },
+      },
+    },
+  },
+  {
     version = '1.24.0',
     sections = {
       {

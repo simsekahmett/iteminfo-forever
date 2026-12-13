@@ -862,7 +862,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -2140,6 +2140,60 @@ do
   UnitClass = oldClass
   DB.tokenPieces = nil
   print('tokens> ok')
+end
+
+-- An Emboldened Seal turns a rare piece of the PvP vendors into its epic one
+do
+  local seal, rare, epic = 275238, 272739, 272786
+  ITEMS[seal] = { name = 'Premier Emboldened Chest Seal', class = 12 }
+  ITEMS[rare] = { name = 'Premier Plate Chestguard', class = 4, sub = 4, slot = 'INVTYPE_CHEST' }
+  ITEMS[epic] = { name = 'Premier Field Marshal\'s Plate Armor', class = 4, sub = 4, slot = 'INVTYPE_CHEST' }
+  for _, id in ipairs({ seal, rare, epic }) do ns.Scanner:Add(id) end
+  Tick(6)
+
+  local oldClass = UnitClass
+  UnitClass = function() return 'Warrior', 'WARRIOR' end
+  local faction = UnitFactionGroup('player')
+  assert(DB:GetUpgradedInto(rare)[1] == epic, 'the rare piece becomes the epic one')
+  local from = DB:GetUpgradedFrom(epic)
+  assert(from[1] == rare and from[2] == seal, 'made of the piece and the seal')
+  local into = DB:GetUpgradedInto(seal)
+  assert(into and #into == 1 and (faction == 'Horde' or into[1] == epic), 'the seal lists the own piece')
+  local rank, honor = DB:GetSealCost(rare)
+  assert(rank == 13 and honor == 2650, 'rank and honor of the seal')
+  assert(DB:GetSealCost(5764) == nil, 'no seal cost elsewhere')
+
+  local cost = ns.L['Seal: PvP rank %d, %d Honor']:format(13, 2650)
+  UI:ShowItem(seal)
+  local shown
+  for _, line in ipairs(UI.detailLines) do
+    if line.text and line.text:find(cost, 1, true) then shown = true end
+  end
+  assert(shown, 'the window shows what the seal takes')
+  local tooltip = false
+  for _, line in ipairs(ShowItemTooltip(seal)) do
+    if line:find(cost, 1, true) then tooltip = true end
+  end
+  UnitClass = oldClass
+  assert(tooltip, 'the tooltip shows what the seal takes')
+
+  -- The PvP vendors' weapons say the rank they take, their armor does not
+  ITEMS[272693] = { name = 'Premier Grand Marshal\'s Longsword', class = 2, sub = 7, slot = 'INVTYPE_WEAPON' }
+  ns.Scanner:Add(272693); Tick(6)
+  assert(DB:GetWeaponRank(272693) == 14 and DB:GetWeaponRank(epic) == nil, 'weapon rank')
+  local said = false
+  for _, line in ipairs(ShowItemTooltip(272693)) do
+    if line:find(ns.L['PvP rank %d']:format(14), 1, true) then said = true end
+  end
+  assert(said, 'the tooltip shows the weapon rank')
+  UI:ShowItem(272693)
+  said = false
+  for _, line in ipairs(UI.detailLines) do
+    if line.text and line.text:find(ns.L['PvP rank %d']:format(14), 1, true) then said = true end
+  end
+  assert(said, 'the window shows the weapon rank')
+  TIP_ITEM = nil
+  print('seals> ok')
 end
 
 -- Dungeons: the loot of each, boss by boss, the new loot among it

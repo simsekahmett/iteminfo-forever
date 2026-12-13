@@ -17,6 +17,10 @@ AtlasLoot Continued's `AtlasLootContinued_DungeonsAndRaids/droprate.lua`.
 The raid bosses' loot that QuestieDB does not know yet comes from its
 `AtlasLootContinued_DungeonsAndRaids/data-forever.lua`.
 
+Which rare PvP piece an Emboldened Seal turns into which epic one, and the
+rank and Honor a seal takes (`Data/PvP.lua`), is as Dungeon Journal by Exehn
+lists it.
+
 `Data/Sets.lua` is generated from AtlasLoot Continued's item sets
 (`Data/ItemSet.lua`), the tier sets of its collections
 (`AtlasLootContinued_Collections/data.lua`, and `data-sod.lua` for the T0.5

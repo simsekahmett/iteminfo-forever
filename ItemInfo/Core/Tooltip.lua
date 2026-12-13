@@ -579,13 +579,24 @@ local function AddUpgrade(tooltip, itemId)
   local from, into = DB:GetUpgradedFrom(itemId), DB:GetUpgradedInto(itemId)
   local choices = Config:HasDetail('upgrade', 'roles') and DB:GetOtherChoices(itemId) or nil
 
-  if from == nil and into == nil and choices == nil then
+  local weaponRank = DB:GetWeaponRank(itemId)
+
+  if from == nil and into == nil and choices == nil and weaponRank == nil then
     return false
   end
 
   AddSpace(tooltip)
   AddUpgradeLine(tooltip, L['Upgraded from'], from)
   AddUpgradeLine(tooltip, L['Upgrades into'], into)
+
+  local rank, honor = DB:GetSealCost(itemId)
+  if rank ~= nil then
+    tooltip:AddLine(L['Seal: PvP rank %d, %d Honor']:format(rank, honor), 1, 1, 1, true)
+  end
+  if weaponRank ~= nil then
+    tooltip:AddLine(L['PvP rank %d']:format(weaponRank), 1, 1, 1, true)
+  end
+
   AddUpgradeLine(tooltip, L['Other roles'], choices)
   return false
 end
@@ -754,6 +765,7 @@ local function HasInfo(itemId)
     or DB:GetDrops(itemId) ~= nil
     or DB:GetDecipheredInto(itemId) ~= nil or DB:GetDecipheredFrom(itemId) ~= nil
     or DB:GetUpgradedFrom(itemId) ~= nil or DB:GetUpgradedInto(itemId) ~= nil
+    or DB:GetWeaponRank(itemId) ~= nil
     or DB:GetOtherChoices(itemId) ~= nil
 end
 
