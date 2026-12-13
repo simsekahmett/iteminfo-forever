@@ -10,6 +10,8 @@ AtlasLootClassic / AtlasLoot Continued (`Data/Profession.lua`,
 `Data/Recipe.lua`): which spell creates which item, the skill it requires, its
 reagents, and the recipe item that teaches it. The reagents are those of the
 client's `SpellReagents` table, hotfixes included, as published by wago.tools.
+Which classes may wear a piece of the PvP vendors (`Data/PvP.lua`) is from the
+client's `ItemSparse` table, likewise.
 
 The drop rates of dungeon and raid bosses in `Data/Sources.lua` come from
 AtlasLoot Continued's `AtlasLootContinued_DungeonsAndRaids/droprate.lua`.

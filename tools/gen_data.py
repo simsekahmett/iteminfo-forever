@@ -814,6 +814,22 @@ if len(seals) != 8 or not all(upgrades.values()):
     raise SystemExit("no PvP seal upgrades found")
 print(f"PvP seals: {len(seals)}, upgrades: {sum(map(len, upgrades.values()))}")
 
+# Which classes may wear a piece of the PvP vendors is only in the client's
+# item table, saved like the reagents above. Items every class may wear are not
+# listed, the addon goes by their armor or weapon type.
+ITEMS_URL = "https://wago.tools/db2/ItemSparse/csv?build=<build>&useHotfixes=true"
+items_csv = reagents_csv.parent / "ItemSparse.csv"
+if not items_csv.exists():
+    raise SystemExit(f"{items_csv} not found, get it from {ITEMS_URL}")
+vendor_items = {i for faction in ("Alliance", "Horde") for _, loot, *_ in pvp[faction] for i in loot}
+with open(items_csv, encoding="utf-8-sig", newline="") as f:
+    wearers = {int(row["ID"]): int(row["AllowableClass"]) for row in csv.DictReader(f)
+               if int(row["ID"]) in vendor_items}
+wearers = {item: mask for item, mask in wearers.items() if mask > 0}
+if not wearers:
+    raise SystemExit("no class restrictions found for the PvP gear")
+print(f"PvP class restrictions: {len(wearers)} items")
+
 with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
     f.write("-- PvP gear derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")
@@ -833,6 +849,12 @@ with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
     for seal in sorted(seals):
         listed = ",".join(f"{lua_str(c)},{lua_str(s)},{r},{e}" for c, s, r, e in upgrades[seal])
         f.write(f"[{seal}]={{{seals[seal][0]},{seals[seal][1]},{{{listed}}}}},\n")
+    f.write("}\n")
+    f.write("\n-- [itemId] = the classes that may wear it, as the client's bit mask (Warrior 1,\n"
+            "-- Paladin 2, Hunter 4, Rogue 8, ...); those not listed are for every class\n"
+            "ns.Data.pvpWearers = {\n")
+    for item in sorted(wearers):
+        f.write(f"[{item}]={wearers[item]},\n")
     f.write("}\n")
 
 with open(out / "HiddenNames.lua", "w", encoding="utf-8", newline="\n") as f:

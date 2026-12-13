@@ -799,7 +799,7 @@ function DB:GetGroups(filter)
     return self:GetDungeonBosses(filter.dungeon)
   end
 
-  return self:GetPvpSections(filter.pvp, filter.battleground)
+  return self:GetPvpSections(filter.pvp, filter.battleground, filter.wearer)
 end
 
 -- Returns the factions that have PvP gear, in order
@@ -853,17 +853,102 @@ function DB:GetPvpBattlegrounds(group)
   return found
 end
 
+-- The classes by their bit in the client's masks, and what each can use: the
+-- armor subclasses (cloth, leather, mail, plate, shields and relics) and the
+-- weapon subclasses
+local WEARERS = {
+  WARRIOR = { bit = 1, armor = { 1, 2, 3, 4, 6 }, weapons = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 } },
+  PALADIN = { bit = 2, armor = { 1, 2, 3, 4, 6, 7 }, weapons = { 0, 1, 4, 5, 6, 7, 8 } },
+  HUNTER = { bit = 4, armor = { 1, 2, 3 }, weapons = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 } },
+  ROGUE = { bit = 8, armor = { 1, 2 }, weapons = { 2, 3, 4, 7, 13, 15, 16, 18 } },
+  PRIEST = { bit = 16, armor = { 1 }, weapons = { 4, 10, 15, 19 } },
+  SHAMAN = { bit = 64, armor = { 1, 2, 3, 6, 9 }, weapons = { 0, 1, 4, 5, 10, 13, 15 } },
+  MAGE = { bit = 128, armor = { 1 }, weapons = { 7, 10, 15, 19 } },
+  WARLOCK = { bit = 256, armor = { 1 }, weapons = { 7, 10, 15, 19 } },
+  DRUID = { bit = 1024, armor = { 1, 2, 8 }, weapons = { 4, 5, 10, 13, 15 } },
+}
+
+local wearerSets
+
+local function GetWearerSets()
+  if wearerSets == nil then
+    wearerSets = {}
+
+    for class, wearer in pairs(WEARERS) do
+      local sets = { armor = {}, weapons = {} }
+
+      for kind, set in pairs(sets) do
+        for _, subClassId in ipairs(wearer[kind]) do
+          set[subClassId] = true
+        end
+      end
+
+      wearerSets[class] = sets
+    end
+  end
+
+  return wearerSets
+end
+
+-- Returns the classes the PvP gear can be narrowed to, e.g. 'MAGE'
+function DB:GetPvpWearers()
+  local classes = {}
+
+  for class in pairs(WEARERS) do
+    classes[#classes + 1] = class
+  end
+  table.sort(classes)
+
+  return classes
+end
+
+-- Returns if a class can wear a PvP item: it is not another class's piece, nor
+-- of an armor or weapon type the class cannot use
+function DB:CanWear(itemId, class)
+  local wearer = WEARERS[class]
+  local mask = Data.pvpWearers and Data.pvpWearers[itemId]
+
+  if mask ~= nil then
+    return math.floor(mask / wearer.bit) % 2 == 1
+  end
+
+  local _, _, _, _, _, classId, subClassId = GetItemInfoInstant(itemId)
+  local sets = GetWearerSets()[class]
+
+  if classId == 2 then
+    -- fishing poles and the like are anyone's
+    return sets.weapons[subClassId] == true or subClassId == 14 or subClassId == 20
+  elseif classId == 4 and subClassId ~= 0 then
+    return sets.armor[subClassId] == true
+  end
+
+  return true
+end
+
 -- Returns the sections of a faction's PvP gear as { name, items }, in order,
 -- named like the bosses of a raid. Those of reputation rewards have a title
--- of the faction and the standing it takes.
-function DB:GetPvpSections(faction, factionId)
+-- of the faction and the standing it takes. With a class only what it can
+-- wear is listed.
+function DB:GetPvpSections(faction, factionId, class)
   local sections = {}
 
   for _, section in ipairs(Data.pvp and Data.pvp[faction] and Data.pvp[faction][2] or {}) do
-    if factionId == nil or section[3] == factionId then
+    local items = section[2]
+
+    if class ~= nil then
+      items = {}
+
+      for _, itemId in ipairs(section[2]) do
+        if self:CanWear(itemId, class) then
+          items[#items + 1] = itemId
+        end
+      end
+    end
+
+    if (factionId == nil or section[3] == factionId) and #items > 0 then
       sections[#sections + 1] = {
         name = section[1],
-        items = section[2],
+        items = items,
         title = section[3] and GetStandingTitle(section[1], section[3], section[4]) or nil,
       }
     end
@@ -1092,16 +1177,17 @@ local function GetSealTables()
 end
 
 -- Returns the epic pieces an Emboldened Seal gives: those of the player's
--- class and faction. Nil for an item that is no seal.
-function DB:GetSealPieces(itemId)
+-- class and faction, or of the class and faction ('A' or 'H') asked for. Nil
+-- for an item that is no seal.
+function DB:GetSealPieces(itemId, class, faction)
   local seal = Data.seals and Data.seals[itemId]
 
   if seal == nil then
     return nil
   end
 
-  local class = select(2, UnitClass('player'))
-  local faction = UnitFactionGroup('player') == 'Horde' and 'H' or 'A'
+  class = class or select(2, UnitClass('player'))
+  faction = faction or (UnitFactionGroup('player') == 'Horde' and 'H' or 'A')
   local list, found = seal[3], {}
 
   for index = 1, #list, 4 do
@@ -1169,14 +1255,14 @@ end
 
 -- Returns the set pieces a quest gives for this one, worn in the same place:
 -- the Dungeon Set 2 pieces a Dungeon Set 1 piece is upgraded into
-function DB:GetUpgradedInto(itemId)
+function DB:GetUpgradedInto(itemId, class, faction)
   local sealed = GetSealTables().byRare[itemId]
 
   if sealed ~= nil then
     return { sealed.piece }
   end
 
-  local pieces = self:GetTokenPieces(itemId) or self:GetSealPieces(itemId)
+  local pieces = self:GetTokenPieces(itemId) or self:GetSealPieces(itemId, class, faction)
 
   if pieces ~= nil then
     return pieces

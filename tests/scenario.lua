@@ -862,7 +862,7 @@ assert(not ItemInfoWhatsNewFrame:IsShown(), 'once after combat too')
 -- Asked for, it shows again
 SlashCmdList.ITEMINFO('news'); assert(ItemInfoWhatsNewFrame:IsShown(), '/iteminfo news')
 -- Every note has a translation in every language, but those not translated yet
-local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true, ['1.26.0'] = true, ['1.26.1'] = true }
+local ENGLISH_ONLY = { ['1.18.0'] = true, ['1.19.0'] = true, ['1.20.1'] = true, ['1.21.0'] = true, ['1.22.0'] = true, ['1.22.1'] = true, ['1.23.0'] = true, ['1.23.1'] = true, ['1.24.0'] = true, ['1.25.0'] = true, ['1.26.0'] = true, ['1.26.1'] = true, ['1.27.0'] = true }
 for _, notes in ipairs(WhatsNew.NOTES) do
   for _, section in ipairs(notes.sections) do
     assert(ns.L[section.title] ~= nil)
@@ -2089,12 +2089,13 @@ do
       seen[node.key] = index
     end
   end
-  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorCrafting', 'separators: ' .. table.concat(order, ','))
+  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorReputation,separatorCrafting', 'separators: ' .. table.concat(order, ','))
   local function IndexOf(key) for index, node in ipairs(UI.nodes) do if node.key == key then return index end end end
   assert(IndexOf('all') < seen.separatorItems and IndexOf('wishlist') < seen.separatorItems, 'the lists lead')
   assert(seen.separatorItems < IndexOf('class2') and IndexOf('class2') < seen.separatorLoot, 'items before the loot')
   assert(seen.separatorLoot < IndexOf('raids') and IndexOf('dungeons') < seen.separatorPvp, 'loot before the PvP')
-  assert(seen.separatorPvp < IndexOf('pvp1') and IndexOf('pvp4') < seen.separatorCrafting, 'PvP before the crafting')
+  assert(seen.separatorPvp < IndexOf('pvp1') and IndexOf('pvp2') < seen.separatorReputation, 'the honor gear first')
+  assert(seen.separatorReputation < IndexOf('pvp3') and IndexOf('pvp4') < seen.separatorCrafting, 'reputation before the crafting')
   assert(seen.separatorCrafting < IndexOf('professions'), 'crafting last')
   local before = UI.selectedNode
   UI.tree:SetOffset(0)
@@ -2251,7 +2252,7 @@ do
   UI:Show(); UI:ResetFilters(); UI:SetOrder(nil)
   UI:_RefreshTree()
   local node; for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2' then node = nd end end
-  assert(node and node.filter.pvp == 2 and node.text == ns.L['Horde'], 'pvp node')
+  assert(node and node.filter.pvp == 2 and node.text:sub(3) == ns.L['Horde'] and node.expandable, 'pvp node: ' .. tostring(node and node.text))
   UI:_OnTreeClick(node)
   assert(UI.selectedNode == 'pvp2' and UI.filter.pvp == 2, 'pvp selected')
   assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Premier Weapons', 1, true) == 1, 'a header for each section')
@@ -2260,5 +2261,39 @@ do
   UI.editBox:SetText('battle mace'); UI:Search()
   assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 272681, 'searched within the gear')
   UI.selectedNode, UI.filter = 'all', nil; UI.editBox:SetText(''); UI:Search()
+
+  -- A class under a faction narrows its gear to what that class can wear
+  local classes = 0
+  for _, nd in ipairs(UI.nodes) do if nd.key:find('^pvp2%-') then classes = classes + 1 end end
+  assert(classes == 9, 'the faction unfolds its classes: ' .. classes)
+  local function listed(class)
+    local ids = {}
+    for _, section in ipairs(DB:GetPvpSections(2, nil, class)) do
+      for _, id in ipairs(section.items) do ids[id] = true end
+    end
+    return ids
+  end
+  -- wrists of the warlock and the druid, a plate headguard of the warrior
+  assert(listed('WARLOCK')[272551] and not listed('DRUID')[272551], 'another class\'s piece is left out')
+  assert(listed('DRUID')[272582] and listed('WARRIOR')[272480], 'the own pieces stay')
+  assert(listed('PRIEST')[275229] and listed('PRIEST')[274444], 'seals and insignia are anyone\'s')
+  ITEMS[272595] = { name = 'Premier High Warlord\'s Crossbow', class = 2, sub = 18 }
+  ITEMS[272591] = { name = 'Premier High Warlord\'s Shield Wall', class = 4, sub = 6 }
+  assert(listed('HUNTER')[272595] and not listed('MAGE')[272595], 'weapons by what the class can use')
+  assert(listed('SHAMAN')[272591] and not listed('ROGUE')[272591], 'shields likewise')
+
+  UI:_OnTreeClick((function() for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2-WARRIOR' then return nd end end end)())
+  assert(UI.filter.wearer == 'WARRIOR' and UI.selectedNode == 'pvp2-WARRIOR', 'class chosen')
+  for _, ref in ipairs(UI.resultRefs) do assert(ref ~= 272551, 'the listed gear follows the class') end
+  local pieces = DB:GetUpgradedInto(275229, 'WARRIOR', 'H')
+  assert(#pieces == 1 and pieces[1] == 272509, 'a seal\'s piece of the class asked for')
+  UI:ShowItem(275229)
+  local shown
+  for _, line in ipairs(UI.detailLines) do
+    if line.ref == 272509 then shown = true end
+  end
+  assert(shown, 'the window shows the piece of the listed class')
+  UI.expanded.pvp2 = nil
+  UI.selectedNode, UI.filter = 'all', nil; UI:_RefreshTree(); UI:Search()
   print('pvp> ok')
 end

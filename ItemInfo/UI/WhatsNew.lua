@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.27.0',
+    sections = {
+      {
+        title = 'PvP gear',
+        lines = {
+          'Alliance and Horde now unfold into the classes: pick one to see only the honor gear it can wear, and what an Emboldened Seal turns into for it.',
+          'What the battleground factions sell for reputation has a heading of its own, PvP reputation.',
+        },
+      },
+    },
+  },
+  {
     version = '1.26.1',
     sections = {
       {

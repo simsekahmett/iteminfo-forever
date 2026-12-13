@@ -46,7 +46,8 @@ With Auctionator, tooltips also tell what crafting an item costs.
   by boss, the loot Forever added to them included.
 - **PvP gear.** The *PvP gear* category lists the honor gear of the PvP vendors
   for each faction: the Premier weapons, shields and tomes, armor, cloaks,
-  seals and the insignia, by section.
+  seals and the insignia, by section. Pick a class under a faction to see only
+  what it can wear. *PvP reputation* lists what the battleground factions sell.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it
@@ -372,7 +373,9 @@ The reagents come from the client's `SpellReagents` table with the server's
 hotfixes, saved as `tools/cache/SpellReagents.csv` (not committed). Get the
 current build's from
 `https://wago.tools/db2/SpellReagents/csv?build=<build>&useHotfixes=true`;
-without it AtlasLoot's reagents are used.
+without it AtlasLoot's reagents are used. The class restrictions of the PvP gear
+come from the `ItemSparse` table of the same site, saved as
+`tools/cache/ItemSparse.csv`; the tool needs it.
 
 ```sh
 pip install cbor2 lupa

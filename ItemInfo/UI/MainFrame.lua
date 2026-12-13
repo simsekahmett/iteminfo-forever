@@ -261,7 +261,7 @@ local function AddScrolls(lines, title, scrolls)
   end
 end
 
-local function BuildItemDetails(lines, itemId)
+local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
   local name, _, _, itemLevel, minLevel, typeName, subTypeName, _, equipLoc, _, sellPrice =
     GetItemInfo(itemId)
 
@@ -325,7 +325,7 @@ local function BuildItemDetails(lines, itemId)
   AddScrolls(lines, L['May be deciphered from'], DB:GetDecipheredFrom(itemId))
   -- A tier token and the piece it becomes, or a set piece and its upgrade
   AddScrolls(lines, L['Upgraded from'], DB:GetUpgradedFrom(itemId))
-  AddScrolls(lines, L['Upgrades into'], DB:GetUpgradedInto(itemId))
+  AddScrolls(lines, L['Upgrades into'], DB:GetUpgradedInto(itemId, wearer, wearerFaction))
 
   local rank, honor = DB:GetSealCost(itemId)
   if rank ~= nil then
@@ -1490,24 +1490,61 @@ function UI:_RefreshTree()
     end
   end
 
-  nodes[#nodes + 1] = { key = 'separatorPvp', text = L['PvP gear'], separator = true, static = true }
-  for index, faction in ipairs(DB:GetPvpFactions()) do
-    local key = 'pvp' .. index
-    local battlegrounds = DB:GetPvpBattlegrounds(index)
-    nodes[#nodes + 1] = {
-      key = key,
-      text = L[faction],
-      filter = { pvp = index },
-      expandable = #battlegrounds > 0 or nil,
-    }
+  -- The honor gear of each faction, a class under it, and then what the
+  -- battleground factions sell for reputation, a battleground under it
+  local classNames = DB:GetPvpWearers()
+  table.sort(classNames, function(a, b)
+    return ClassName(a) < ClassName(b)
+  end)
 
-    for _, battleground in ipairs(self.expanded[key] and battlegrounds or {}) do
-      nodes[#nodes + 1] = {
-        key = key .. '-' .. battleground.factionId,
-        text = L[battleground.name],
-        indent = 1,
-        filter = { pvp = index, battleground = battleground.factionId },
-      }
+  local honor, reputation = {}, {}
+
+  for index, faction in ipairs(DB:GetPvpFactions()) do
+    local battlegrounds = DB:GetPvpBattlegrounds(index)
+    local children = {}
+
+    if #battlegrounds == 0 then
+      for _, class in ipairs(classNames) do
+        children[#children + 1] = {
+          key = class,
+          text = ClassColored(ClassName(class), class),
+          filter = { pvp = index, wearer = class },
+        }
+      end
+    else
+      for _, battleground in ipairs(battlegrounds) do
+        children[#children + 1] = {
+          key = battleground.factionId,
+          text = L[battleground.name],
+          filter = { pvp = index, battleground = battleground.factionId },
+        }
+      end
+    end
+
+    local list = #battlegrounds == 0 and honor or reputation
+    list[#list + 1] = {
+      key = 'pvp' .. index,
+      text = L[(faction:gsub(' reputation$', ''))],
+      filter = { pvp = index },
+      children = children,
+    }
+  end
+
+  for _, heading in ipairs({ { 'separatorPvp', L['PvP gear'], honor },
+                             { 'separatorReputation', L['PvP reputation'], reputation } }) do
+    nodes[#nodes + 1] = { key = heading[1], text = heading[2], separator = true, static = true }
+
+    for _, group in ipairs(heading[3]) do
+      nodes[#nodes + 1] = { key = group.key, text = group.text, filter = group.filter, expandable = true }
+
+      for _, child in ipairs(self.expanded[group.key] and group.children or {}) do
+        nodes[#nodes + 1] = {
+          key = group.key .. '-' .. child.key,
+          text = child.text,
+          indent = 1,
+          filter = child.filter,
+        }
+      end
     end
   end
 
@@ -1805,7 +1842,11 @@ function UI:_RefreshDetails(keepOffset)
     if self.selected < 0 then
       BuildSpellDetails(lines, -self.selected)
     else
-      BuildItemDetails(lines, self.selected)
+      -- A seal gives the pieces of the class whose PvP gear is listed
+      local filter = self.filter
+      local wearer = filter ~= nil and filter.wearer or nil
+      local faction = wearer and (DB:GetPvpFactions()[filter.pvp] == 'Horde' and 'H' or 'A') or nil
+      BuildItemDetails(lines, self.selected, wearer, faction)
     end
   end
 
