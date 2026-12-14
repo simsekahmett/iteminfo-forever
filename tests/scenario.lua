@@ -2280,6 +2280,8 @@ do
   ITEMS[272595] = { name = 'Premier High Warlord\'s Crossbow', class = 2, sub = 18 }
   ITEMS[272591] = { name = 'Premier High Warlord\'s Shield Wall', class = 4, sub = 6 }
   assert(listed('HUNTER')[272595] and not listed('MAGE')[272595], 'weapons by what the class can use')
+  ITEMS[272602] = { name = 'Premier High Warlord\'s Pig Sticker', class = 2, sub = 6 }
+  assert(listed('DRUID')[272602] and not listed('SHAMAN')[272602], 'druids take polearms in Forever')
   assert(listed('SHAMAN')[272591] and not listed('ROGUE')[272591], 'shields likewise')
 
   UI:_OnTreeClick((function() for _, nd in ipairs(UI.nodes) do if nd.key == 'pvp2-WARRIOR' then return nd end end end)())
@@ -2332,4 +2334,3 @@ do
   Window:SetTextSize(100)
   print('window> ok')
 end
-

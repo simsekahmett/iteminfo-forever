@@ -322,6 +322,7 @@ translations.deDE = {
   ['Window and text size'] = 'Fenster- und Textgröße',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'In den Tooltip-Einstellungen gibt es eine Textgröße bis 150 %, die die Fenster von ItemInfo samt Text vergrößert.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Ziehe an einer unteren Ecke des Hauptfensters, um seine Größe zu ändern: Die Details werden breiter und jede Liste höher.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'Druiden sehen jetzt Stangenwaffen in der PvP-Ausrüstung, da sie diese in Forever erlernen können.',
 }
 
 translations.frFR = {
@@ -638,6 +639,7 @@ translations.frFR = {
   ['Window and text size'] = 'Taille des fenêtres et du texte',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Les réglages des infobulles proposent une taille du texte, jusqu\'à 150 %, qui agrandit les fenêtres d\'ItemInfo et leur texte.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Faites glisser un coin inférieur de la fenêtre principale pour la redimensionner : les détails gagnent en largeur et chaque liste en hauteur.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'Les druides voient désormais les armes d\'hast dans l\'équipement JcJ, car ils peuvent les apprendre dans Forever.',
 }
 
 translations.esES = {
@@ -954,6 +956,7 @@ translations.esES = {
   ['Window and text size'] = 'Tamaño de ventana y texto',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Los ajustes de descripciones tienen un tamaño del texto, de hasta el 150 %, que agranda las ventanas de ItemInfo y su texto.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Arrastra una esquina inferior de la ventana principal para cambiar su tamaño: los detalles ganan anchura y todas las listas, altura.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'Los druidas ahora ven las armas de asta en el equipo JcJ, ya que en Forever pueden aprender a usarlas.',
 }
 translations.esMX = translations.esES
 
@@ -1271,6 +1274,7 @@ translations.ptBR = {
   ['Window and text size'] = 'Tamanho da janela e do texto',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'As configurações das dicas têm um tamanho do texto, de até 150%, que amplia as janelas do ItemInfo e o texto delas.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Arraste um canto inferior da janela principal para redimensioná-la: os detalhes ganham largura e todas as listas, altura.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'Os druidas agora veem as armas de haste no equipamento JxJ, pois podem aprendê-las em Forever.',
 }
 
 translations.itIT = {
@@ -1587,6 +1591,7 @@ translations.itIT = {
   ['Window and text size'] = 'Dimensioni di finestra e testo',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Le impostazioni dei tooltip hanno una dimensione del testo, fino al 150%, che ingrandisce le finestre di ItemInfo e il loro testo.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Trascina un angolo in basso della finestra principale per ridimensionarla: i dettagli si allargano e ogni elenco si allunga.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'I druidi ora vedono le armi ad asta nell\'equipaggiamento PvP, perché in Forever possono impararle.',
 }
 
 translations.ruRU = {
@@ -1903,6 +1908,7 @@ translations.ruRU = {
   ['Window and text size'] = 'Размер окна и текста',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'В настройках подсказок появился размер текста, до 150%: окна ItemInfo и текст в них становятся крупнее.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Потяните за нижний угол главного окна, чтобы изменить его размер: подробности станут шире, а все списки — выше.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = 'Друиды теперь видят древковое оружие в PvP-снаряжении, так как в Forever они могут ему обучиться.',
 }
 
 translations.koKR = {
@@ -2219,6 +2225,7 @@ translations.koKR = {
   ['Window and text size'] = '창 크기와 글자 크기',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '툴팁 설정의 글자 크기를 150%까지 올리면 ItemInfo 창과 글자가 커집니다.',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '주 창의 아래쪽 모서리를 끌면 크기를 조절할 수 있습니다. 상세 정보는 넓어지고 모든 목록은 길어집니다.',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = '드루이드는 Forever에서 장창류를 배울 수 있으므로, 이제 PvP 장비에 장창류가 표시됩니다.',
 }
 
 translations.zhCN = {
@@ -2535,6 +2542,7 @@ translations.zhCN = {
   ['Window and text size'] = '窗口与文字大小',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '提示设置中新增文字大小，最高 150%，可放大 ItemInfo 的窗口和文字。',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '拖动主窗口任一底角可调整大小：详情栏变宽，所有列表变高。',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = '德鲁伊在 Forever 中可以学习长柄武器，现在 PvP 装备中会列出长柄武器。',
 }
 
 translations.zhTW = {
@@ -2851,6 +2859,7 @@ translations.zhTW = {
   ['Window and text size'] = '視窗與文字大小',
   ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '提示設定新增文字大小，最高 150%，可放大 ItemInfo 的視窗和文字。',
   ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '拖曳主視窗任一底角可調整大小：詳情欄變寬，所有清單變高。',
+  ['Druids now see polearms among the PvP gear, as they can train them in Forever.'] = '德魯伊在 Forever 中可以學習長柄武器，現在 PvP 裝備中會列出長柄武器。',
 }
 
 local active = translations[GetLocale()]

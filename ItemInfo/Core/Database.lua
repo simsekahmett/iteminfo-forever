@@ -865,7 +865,8 @@ local WEARERS = {
   SHAMAN = { bit = 64, armor = { 1, 2, 3, 6, 9 }, weapons = { 0, 1, 4, 5, 10, 13, 15 } },
   MAGE = { bit = 128, armor = { 1 }, weapons = { 7, 10, 15, 19 } },
   WARLOCK = { bit = 256, armor = { 1 }, weapons = { 7, 10, 15, 19 } },
-  DRUID = { bit = 1024, armor = { 1, 2, 8 }, weapons = { 4, 5, 10, 13, 15 } },
+  -- druids can train polearms in Forever
+  DRUID = { bit = 1024, armor = { 1, 2, 8 }, weapons = { 4, 5, 6, 10, 13, 15 } },
 }
 
 local wearerSets

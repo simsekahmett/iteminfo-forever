@@ -34,6 +34,12 @@ WhatsNew.NOTES = {
           'Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.',
         },
       },
+      {
+        title = 'PvP gear',
+        lines = {
+          'Druids now see polearms among the PvP gear, as they can train them in Forever.',
+        },
+      },
     },
   },
   {
