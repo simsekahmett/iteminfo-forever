@@ -38,6 +38,8 @@ function methods:StopMovingOrSizing() end
 function methods:ClearFocus() end
 function methods:SetBackdrop() end
 function methods:GetFrameLevel() return 1 end
+function methods:SetScale(s) self.scale = s end
+function methods:GetScale() return self.scale or 1 end
 
 function CreateFrame(kind, name, parent, template)
   local f = widget(kind)

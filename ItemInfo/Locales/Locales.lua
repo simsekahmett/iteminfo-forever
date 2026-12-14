@@ -317,6 +317,11 @@ translations.deDE = {
   ['Sharing a comparison'] = 'Einen Vergleich teilen',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'Der Teilen-Knopf des Vergleichsfensters schreibt den Vergleich in den Gruppen-, Schlachtzugs- oder Gildenchat oder flüstert ihn, auch für Spieler ohne ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Jeder Gegenstand kommt mit seinem Link und den Abweichungen seiner Werte von der Referenz. /iteminfo compare share macht dasselbe.',
+  ['Text size'] = 'Textgröße',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'Wie groß die Fenster von ItemInfo und ihr Text sind. Ziehe an einer unteren Ecke des Hauptfensters, um seine Größe zu ändern.',
+  ['Window and text size'] = 'Fenster- und Textgröße',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'In den Tooltip-Einstellungen gibt es eine Textgröße bis 150 %, die die Fenster von ItemInfo samt Text vergrößert.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Ziehe an einer unteren Ecke des Hauptfensters, um seine Größe zu ändern: Die Details werden breiter und jede Liste höher.',
 }
 
 translations.frFR = {
@@ -628,6 +633,11 @@ translations.frFR = {
   ['Sharing a comparison'] = 'Partager une comparaison',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'Le bouton Partager de la fenêtre de comparaison envoie la comparaison au groupe, au raid, à la guilde ou en chuchotement, même aux joueurs sans ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Chaque objet vient avec son lien et l\'écart de ses caractéristiques avec la référence. /iteminfo compare share fait de même.',
+  ['Text size'] = 'Taille du texte',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'La taille des fenêtres d\'ItemInfo et de leur texte. Faites glisser un coin inférieur de la fenêtre principale pour la redimensionner.',
+  ['Window and text size'] = 'Taille des fenêtres et du texte',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Les réglages des infobulles proposent une taille du texte, jusqu\'à 150 %, qui agrandit les fenêtres d\'ItemInfo et leur texte.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Faites glisser un coin inférieur de la fenêtre principale pour la redimensionner : les détails gagnent en largeur et chaque liste en hauteur.',
 }
 
 translations.esES = {
@@ -939,6 +949,11 @@ translations.esES = {
   ['Sharing a comparison'] = 'Compartir una comparación',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'El botón Compartir de la ventana de comparación envía la comparación al grupo, a la banda, a la hermandad o por susurro, también a jugadores sin ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Cada objeto va con su enlace y la diferencia de sus atributos con la referencia. /iteminfo compare share hace lo mismo.',
+  ['Text size'] = 'Tamaño del texto',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'El tamaño de las ventanas de ItemInfo y de su texto. Arrastra una esquina inferior de la ventana principal para cambiar su tamaño.',
+  ['Window and text size'] = 'Tamaño de ventana y texto',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Los ajustes de descripciones tienen un tamaño del texto, de hasta el 150 %, que agranda las ventanas de ItemInfo y su texto.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Arrastra una esquina inferior de la ventana principal para cambiar su tamaño: los detalles ganan anchura y todas las listas, altura.',
 }
 translations.esMX = translations.esES
 
@@ -1251,6 +1266,11 @@ translations.ptBR = {
   ['Sharing a comparison'] = 'Compartilhar uma comparação',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'O botão Compartilhar da janela de comparação envia a comparação ao grupo, à raide, à guilda ou por sussurro, também para jogadores sem o ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Cada item vai com seu link e a diferença dos atributos em relação à referência. /iteminfo compare share faz o mesmo.',
+  ['Text size'] = 'Tamanho do texto',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'O tamanho das janelas do ItemInfo e do texto delas. Arraste um canto inferior da janela principal para redimensioná-la.',
+  ['Window and text size'] = 'Tamanho da janela e do texto',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'As configurações das dicas têm um tamanho do texto, de até 150%, que amplia as janelas do ItemInfo e o texto delas.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Arraste um canto inferior da janela principal para redimensioná-la: os detalhes ganham largura e todas as listas, altura.',
 }
 
 translations.itIT = {
@@ -1562,6 +1582,11 @@ translations.itIT = {
   ['Sharing a comparison'] = 'Condividere un confronto',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'Il pulsante Condividi della finestra di confronto invia il confronto al gruppo, all\'incursione, alla gilda o in un sussurro, anche ai giocatori senza ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Ogni oggetto arriva con il suo collegamento e la differenza delle statistiche rispetto al riferimento. /iteminfo compare share fa lo stesso.',
+  ['Text size'] = 'Dimensione del testo',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'La grandezza delle finestre di ItemInfo e del loro testo. Trascina un angolo in basso della finestra principale per ridimensionarla.',
+  ['Window and text size'] = 'Dimensioni di finestra e testo',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'Le impostazioni dei tooltip hanno una dimensione del testo, fino al 150%, che ingrandisce le finestre di ItemInfo e il loro testo.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Trascina un angolo in basso della finestra principale per ridimensionarla: i dettagli si allargano e ogni elenco si allunga.',
 }
 
 translations.ruRU = {
@@ -1873,6 +1898,11 @@ translations.ruRU = {
   ['Sharing a comparison'] = 'Отправка сравнения',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = 'Кнопка «Поделиться» в окне сравнения отправляет сравнение в чат группы, рейда, гильдии или шепотом, даже игрокам без ItemInfo.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = 'Каждый предмет идет со ссылкой и отличиями его характеристик от эталона. То же делает /iteminfo compare share.',
+  ['Text size'] = 'Размер текста',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'Размер окон ItemInfo и текста в них. Потяните за нижний угол главного окна, чтобы изменить его размер.',
+  ['Window and text size'] = 'Размер окна и текста',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = 'В настройках подсказок появился размер текста, до 150%: окна ItemInfo и текст в них становятся крупнее.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = 'Потяните за нижний угол главного окна, чтобы изменить его размер: подробности станут шире, а все списки — выше.',
 }
 
 translations.koKR = {
@@ -2184,6 +2214,11 @@ translations.koKR = {
   ['Sharing a comparison'] = '비교 공유',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = '비교 창의 공유 버튼은 비교 내용을 파티, 공격대, 길드 대화창이나 귓속말로 보냅니다. ItemInfo가 없는 플레이어도 볼 수 있습니다.',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = '각 아이템은 링크와 함께 기준 아이템과의 능력치 차이가 표시됩니다. /iteminfo compare share로도 할 수 있습니다.',
+  ['Text size'] = '글자 크기',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'ItemInfo 창과 글자의 크기입니다. 주 창의 아래쪽 모서리를 끌어 창 크기를 조절하세요.',
+  ['Window and text size'] = '창 크기와 글자 크기',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '툴팁 설정의 글자 크기를 150%까지 올리면 ItemInfo 창과 글자가 커집니다.',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '주 창의 아래쪽 모서리를 끌면 크기를 조절할 수 있습니다. 상세 정보는 넓어지고 모든 목록은 길어집니다.',
 }
 
 translations.zhCN = {
@@ -2495,6 +2530,11 @@ translations.zhCN = {
   ['Sharing a comparison'] = '分享对比',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = '对比窗口的分享按钮会把对比发到小队、团队、公会频道或密语，没有 ItemInfo 的玩家也能看到。',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = '每件物品附带链接以及与基准物品的属性差异。/iteminfo compare share 也可以做到。',
+  ['Text size'] = '文字大小',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'ItemInfo 窗口及其文字的大小。拖动主窗口任一底角可调整窗口大小。',
+  ['Window and text size'] = '窗口与文字大小',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '提示设置中新增文字大小，最高 150%，可放大 ItemInfo 的窗口和文字。',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '拖动主窗口任一底角可调整大小：详情栏变宽，所有列表变高。',
 }
 
 translations.zhTW = {
@@ -2806,6 +2846,11 @@ translations.zhTW = {
   ['Sharing a comparison'] = '分享比較',
   ['The Share button of the compare window tells the comparison in party, raid or guild chat, or in a whisper, to players without ItemInfo too.'] = '比較視窗的分享按鈕會把比較傳到小隊、團隊、公會頻道或密語，沒有 ItemInfo 的玩家也能看到。',
   ['Each item comes with its link and how its stats differ from the reference\'s. /iteminfo compare share does the same.'] = '每件物品附帶連結以及與基準物品的屬性差異。/iteminfo compare share 也可以做到。',
+  ['Text size'] = '文字大小',
+  ['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'] = 'ItemInfo 視窗及其文字的大小。拖曳主視窗任一底角可調整視窗大小。',
+  ['Window and text size'] = '視窗與文字大小',
+  ['The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.'] = '提示設定新增文字大小，最高 150%，可放大 ItemInfo 的視窗和文字。',
+  ['Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.'] = '拖曳主視窗任一底角可調整大小：詳情欄變寬，所有清單變高。',
 }
 
 local active = translations[GetLocale()]

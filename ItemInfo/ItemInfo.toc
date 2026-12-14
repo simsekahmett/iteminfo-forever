@@ -41,6 +41,7 @@ Core\Tooltip.lua
 Core\Version.lua
 Core\Lookup.lua
 
+UI\Window.lua
 UI\List.lua
 UI\MainFrame.lua
 UI\Compare.lua

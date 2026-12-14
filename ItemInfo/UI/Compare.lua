@@ -58,6 +58,9 @@ function CompareFrame:_Create()
   frame:SetScript('OnDragStart', frame.StartMoving)
   frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
   frame:Hide()
+  ns.Window:Register(frame, function()
+    self:Refresh()
+  end)
 
   if frame.SetBackdrop then
     frame:SetBackdrop({
@@ -420,7 +423,7 @@ end
 
 -- Returns the number of columns that fit on screen, the reference included
 function CompareFrame:GetMaxColumns()
-  local screen = (UIParent:GetWidth() or 1024) * 0.95 - PADDING * 2 - LABEL_WIDTH - 12
+  local screen = ns.Window:GetScreenSize() * 0.95 - PADDING * 2 - LABEL_WIDTH - 12
   return math.max(MIN_COLUMNS, math.floor(screen / COLUMN_WIDTH))
 end
 
@@ -593,7 +596,11 @@ function CompareFrame:Refresh()
     end
   end
 
-  local bodyHeight = math.max(20, math.min(y, MAX_BODY_HEIGHT))
+  -- Lower on a screen that large text leaves too little of
+  local _, screenHeight = ns.Window:GetScreenSize()
+  local room = screenHeight - TOP - HEADER_HEIGHT - BOTTOM
+  local maxHeight = room > 200 and math.min(MAX_BODY_HEIGHT, room) or MAX_BODY_HEIGHT
+  local bodyHeight = math.max(20, math.min(y, maxHeight))
   self.content:SetSize(width, math.max(y, 1))
   self.body:SetSize(width, bodyHeight)
   self.maxScroll = math.max(0, y - bodyHeight)

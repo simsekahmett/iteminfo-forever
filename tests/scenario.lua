@@ -2297,3 +2297,39 @@ do
   UI.selectedNode, UI.filter = 'all', nil; UI:_RefreshTree(); UI:Search()
   print('pvp> ok')
 end
+
+-- The text size scales the windows, and the main one is resized
+do
+  local Window, UI = ns.Window, ns.UI
+  local width, height = 1365, 768
+  function UIParent:GetWidth() return width end
+  function UIParent:GetHeight() return height end
+
+  UI:Show()
+  Window:SetTextSize(100); UI:_ApplySize()
+  local rows, details = UI.results.visible, UI.detailsWidth
+  assert(UI.frame:GetScale() == 1 and rows == math.floor((560 - 92) / 18), 'default size: ' .. rows)
+
+  UI:_Layout(1100, 700)
+  assert(UI.results.visible > rows and UI.detailsWidth == details + 180, 'the lists follow the size')
+  assert(#UI.results.rows == UI.results.visible, 'rows are made to fit')
+  UI:_Layout(780, 440)
+  for index = UI.results.visible + 1, #UI.results.rows do
+    assert(not UI.results.rows[index]:IsShown(), 'the rows that no longer fit hide')
+  end
+
+  Window:SaveSize(1000.4, 600); UI:_ApplySize()
+  assert(UI.detailsWidth == details + 80, 'the saved size is used')
+  Window:SetTextSize(200)
+  assert(Window:GetTextSize() == 150 and UI.frame:GetScale() == 1.5, 'text size is capped')
+  assert(UI.detailsWidth == details - 10 and UI.results.visible == math.floor((512 - 92) / 18), 'fits on screen')
+  Window:SetTextSize(100)
+  assert(UI.detailsWidth == details + 80 and ItemInfoDB.windowWidth == 1000, 'the saved size returns')
+
+  local Settings = ns.TooltipSettings
+  Settings:Show(); Settings.textSize.scripts.OnMouseWheel(Settings.textSize, 1)
+  assert(Settings.textSize.text:GetText() == '110%' and Settings.frame:GetScale() == 1.1, 'stepper')
+  Window:SetTextSize(100)
+  print('window> ok')
+end
+

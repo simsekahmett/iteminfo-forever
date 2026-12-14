@@ -62,6 +62,8 @@ With Auctionator, tooltips also tell what crafting an item costs.
   it, *Back* returns. Shift-click links the item in chat, Ctrl-click tries
   a piece of gear on in the dressing room, in the comparison too.
 
+Drag a bottom corner of the window to resize it. For larger text, pick a **Text size** of up to 150% in the tooltip settings (`/iteminfo settings`): ItemInfo's windows grow along with their text.
+
 ### Item tooltips
 
 Hover an item anywhere (bags, auction house, vendors, chat links) and its

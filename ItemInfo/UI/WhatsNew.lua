@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.28.0',
+    sections = {
+      {
+        title = 'Window and text size',
+        lines = {
+          'The tooltip settings have a Text size, up to 150%, which makes ItemInfo\'s windows and their text larger.',
+          'Drag a bottom corner of the main window to resize it: the details get the added width, and every list the added height.',
+        },
+      },
+    },
+  },
+  {
     version = '1.27.0',
     sections = {
       {
@@ -437,6 +449,7 @@ function WhatsNew:_Create()
   frame:RegisterForDrag('LeftButton')
   frame:SetScript('OnDragStart', frame.StartMoving)
   frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
+  ns.Window:Register(frame)
   frame:Hide()
 
   if frame.SetBackdrop then

@@ -13,6 +13,7 @@ local UI = {}
 ns.UI = UI
 
 local WIDTH, HEIGHT = 920, 560
+local MIN_WIDTH, MIN_HEIGHT = 780, 440
 local TREE_WIDTH, RESULTS_WIDTH = 210, 290
 local TOP, BOTTOM, PADDING = 62, 30, 10
 local ROW_HEIGHT = 18
@@ -1297,9 +1298,11 @@ function UI:_Create()
 
   local status = frame:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
   status:SetPoint('BOTTOMLEFT', left, PADDING)
-  status:SetPoint('BOTTOMRIGHT', -PADDING, PADDING)
+  status:SetPoint('BOTTOMRIGHT', -PADDING - 12, PADDING)
   status:SetJustifyH('LEFT')
   self.status = status
+
+  self:_CreateResizeGrips()
 
   -- State
   self.refine = self.refine or { qualities = {} }
@@ -1342,6 +1345,112 @@ function UI:_Create()
   self:_RefreshTree()
   self:_RefreshResults()
   self:_RefreshDetails()
+
+  -- Scales the window and gives it the size picked before
+  ns.Window:Register(frame, function()
+    self:_ApplySize()
+  end)
+end
+
+------------------------------------------
+-- Size
+------------------------------------------
+
+-- Returns the smallest and largest size of the window on this screen
+local function SizeBounds()
+  local screenWidth, screenHeight = ns.Window:GetScreenSize()
+  return MIN_WIDTH, MIN_HEIGHT, math.max(MIN_WIDTH, screenWidth), math.max(MIN_HEIGHT, screenHeight)
+end
+
+-- Fits the lists to a size of the window: the details take the added width,
+-- and every list the added height
+function UI:_Layout(width, height)
+  local listHeight = math.floor((height - TOP - BOTTOM) / ROW_HEIGHT) * ROW_HEIGHT
+  local treeHeight = math.floor((height - 34 - BOTTOM) / ROW_HEIGHT) * ROW_HEIGHT
+
+  self.detailsWidth = width - (PADDING + TREE_WIDTH + PADDING) - RESULTS_WIDTH - PADDING * 2
+
+  self.tree:SetSize(TREE_WIDTH, treeHeight)
+  self.results:SetSize(RESULTS_WIDTH, listHeight)
+  self.details:SetSize(self.detailsWidth, listHeight)
+
+  -- The room beside the name of the item may have changed
+  self:_RefreshDetails(true)
+end
+
+-- Sets the saved size, or the default one, as far as it fits on the screen
+function UI:_ApplySize()
+  local minWidth, minHeight, maxWidth, maxHeight = SizeBounds()
+  local width, height = ns.Window:GetSavedSize()
+
+  width = math.max(minWidth, math.min(width or WIDTH, maxWidth))
+  height = math.max(minHeight, math.min(height or HEIGHT, maxHeight))
+
+  if self.frame.SetResizeBounds then
+    self.frame:SetResizeBounds(minWidth, minHeight, maxWidth, maxHeight)
+  elseif self.frame.SetMinResize then
+    self.frame:SetMinResize(minWidth, minHeight)
+    self.frame:SetMaxResize(maxWidth, maxHeight)
+  end
+
+  self.frame:SetSize(width, height)
+  self:_Layout(width, height)
+end
+
+-- The grips at the bottom corners, dragged to resize the window
+function UI:_CreateResizeGrips()
+  local frame = self.frame
+  frame:SetResizable(true)
+
+  local isSizing = false
+
+  local function Stop()
+    if isSizing then
+      isSizing = false
+      frame:StopMovingOrSizing()
+      ns.Window:SaveSize(frame:GetWidth(), frame:GetHeight())
+    end
+  end
+
+  local function CreateGrip(corner, x, isMirrored)
+    local grip = CreateFrame('Button', nil, frame)
+    grip:SetSize(16, 16)
+    grip:SetPoint(corner, x, 3)
+    grip:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up')
+    grip:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight')
+    grip:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down')
+
+    -- The game's grip is drawn for the bottom right corner, mirror it for the
+    -- left one
+    if isMirrored then
+      for _, getter in ipairs({ 'GetNormalTexture', 'GetHighlightTexture', 'GetPushedTexture' }) do
+        local texture = grip[getter](grip)
+        if texture ~= nil then
+          texture:SetTexCoord(1, 0, 0, 1)
+        end
+      end
+    end
+
+    grip:SetScript('OnMouseDown', function(_, button)
+      if button == 'LeftButton' then
+        isSizing = true
+        frame:StartSizing(corner)
+      end
+    end)
+    grip:SetScript('OnMouseUp', Stop)
+    -- Escape may close the window with the button still held
+    grip:SetScript('OnHide', Stop)
+
+    return grip
+  end
+
+  self.resizeGrips = { CreateGrip('BOTTOMLEFT', 3, true), CreateGrip('BOTTOMRIGHT', -3, false) }
+
+  frame:SetScript('OnSizeChanged', function(_, width, height)
+    if isSizing then
+      self:_Layout(width, height)
+    end
+  end)
 end
 
 function UI:_OnUpdate(elapsed)

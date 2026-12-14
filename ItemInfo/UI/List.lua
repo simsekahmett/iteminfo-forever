@@ -53,7 +53,7 @@ local function ShowTooltip(row)
   GameTooltip:Show()
 end
 
--- Creates a list of a fixed size, 'onClick' is called with the entry clicked
+-- Creates a list of a size, 'onClick' is called with the entry clicked
 function List.New(parent, width, height, rowHeight, onClick)
   local self = setmetatable({}, List)
 
@@ -100,11 +100,36 @@ function List.New(parent, width, height, rowHeight, onClick)
   slider:Hide()
   self.slider = slider
 
-  for index = 1, self.visible do
-    self.rows[index] = self:_CreateRow(index, width - 12)
-  end
+  self:_CreateRows(width)
 
   return self
+end
+
+-- Creates the rows that fit and are missing
+function List:_CreateRows(width)
+  for index = #self.rows + 1, self.visible do
+    self.rows[index] = self:_CreateRow(index, width - 12)
+  end
+end
+
+-- Resizes the list, keeping what it shows
+function List:SetSize(width, height)
+  self.frame:SetSize(width, height)
+  self.visible = math.floor(height / self.rowHeight)
+  self:_CreateRows(width)
+
+  for index, row in ipairs(self.rows) do
+    row:SetWidth(width - 12)
+
+    if index > self.visible then
+      row.entry = nil
+      row:Hide()
+    end
+  end
+
+  if self.getEntry ~= nil then
+    self:SetSource(self.count, self.getEntry, true)
+  end
 end
 
 function List:_CreateRow(index, width)

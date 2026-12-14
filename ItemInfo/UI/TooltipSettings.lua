@@ -400,6 +400,21 @@ function TooltipSettings:_Create()
   end)
   self.spacingCheck:SetPoint('TOPLEFT', PADDING - 4, top)
 
+  -- The text size of ItemInfo's windows, this one included
+  self.textSize = CreateStepper(frame, function(delta)
+    ns.Window:SetTextSize(ns.Window:GetTextSize() + delta * ns.Window.TEXT_SIZE_STEP)
+    self:_UpdateTextSize()
+  end)
+  self.textSize:SetPoint('TOPLEFT', EXPANDED_X, top)
+
+  local textSizeLabel = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  textSizeLabel:SetPoint('RIGHT', self.textSize, 'LEFT', -8, 0)
+  textSizeLabel:SetText(L['Text size'])
+
+  local hoverSize = CreateFrame('Frame', nil, frame)
+  hoverSize:SetAllPoints(textSizeLabel)
+  SetTooltip(hoverSize, L['Text size'], L['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'])
+
   -- The column titles
   top = top - 28
   local function Heading(text, x, width, justify)
@@ -493,6 +508,8 @@ function TooltipSettings:_Create()
   self.preview = preview
   ns.Tooltip.preview = preview
 
+  ns.Window:Register(frame)
+
   frame:SetScript('OnShow', function()
     self:_Update()
   end)
@@ -525,9 +542,14 @@ function TooltipSettings:_Update()
   end
 
   self.spacingCheck:SetChecked(Config:HasSpacing())
+  self:_UpdateTextSize()
   self:_UpdateRows()
   self:_UpdateDetails()
   self:_UpdatePreview()
+end
+
+function TooltipSettings:_UpdateTextSize()
+  self.textSize.text:SetText(ns.Window:GetTextSize() .. '%')
 end
 
 function TooltipSettings:Show()
