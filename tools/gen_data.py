@@ -213,6 +213,17 @@ DUNGEON_NAMES = {
     "StratholmeLivingForever": "Stratholme: Living", "StratholmeUndeadForever": "Stratholme: Undead",
 }
 hidden_names = {}  # itemId -> name, of loot the client may not know until it has dropped
+# Questie may add such an item to its table later, but the client still stays silent about it,
+# so the ones already listed in the last generated file keep their name.
+_previous_hidden = set()
+_previous_file = Path(__file__).resolve().parent.parent / "ItemInfo" / "Data" / "HiddenNames.lua"
+if _previous_file.exists():
+    _previous_hidden = {int(i) for i in re.findall(r"^\[(\d+)\]=", _previous_file.read_text(encoding="utf-8"), re.M)}
+
+
+def is_hidden(item):
+    return item not in item_ids or item in _previous_hidden
+
 raid_file = addons / "AtlasLootContinued_DungeonsAndRaids/data-forever.lua"
 SLOT_RE = re.compile(
     r"^\t\t\t\t\{ \d+,\s+(\d+|AtlasLoot:GetRetByFaction\(\d+, \d+\))[ ,}][^\n]*?(?:--\s*(.+?))?\s*$", re.M)
@@ -242,7 +253,7 @@ if raid_file.exists():
                     if item not in loot:
                         loot.append(item)
                 # The name of an item the client may not know, from the comment after it
-                if slot.group(2) and len(slot_ids) == 1 and slot_ids[0] not in item_ids:
+                if slot.group(2) and len(slot_ids) == 1 and is_hidden(slot_ids[0]):
                     hidden_names[slot_ids[0]] = slot.group(2)
             if name and loot:
                 bosses.append((name.group(1).replace('\\"', '"'), loot))
@@ -617,7 +628,7 @@ for page in PVP_PAGES:
             loot = []
             for item, item_name in PVP_ITEM_RE.findall(body):
                 loot.append(int(item))
-                if item_name and int(item) not in item_ids:
+                if item_name and is_hidden(int(item)):
                     hidden_names[int(item)] = item_name
             pvp[faction].append((section, loot))
 if not all(pvp.values()):
@@ -784,7 +795,7 @@ for side, marker in (("Alliance", "[ALLIANCE_DIFF]"), ("Horde", "[HORDE_DIFF]"))
                 item = int(found[1])
                 if item not in listed[current]:
                     listed[current].append(item)
-                if found[2] and item not in item_ids:
+                if found[2] and is_hidden(item):
                     hidden_names[item] = re.sub(r"\s*\(item level \d+\)$", "", found[2])
     if not listed:
         raise SystemExit(f"no reputation rewards found for {side}")
