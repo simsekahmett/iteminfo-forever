@@ -1504,6 +1504,18 @@ function DB:Search(text, filter, refine, inText)
     return results, nil, byText
   end
 
+  if filter ~= nil and filter.gather ~= nil then
+    local items, skills = self:GetGathered(filter.gather)
+
+    for _, ref in ipairs(items) do
+      if Matches(ref) then
+        results[#results + 1] = ref
+      end
+    end
+
+    return results, skills, byText
+  end
+
   if filter ~= nil and filter.prof ~= nil then
     local skills = {}
 

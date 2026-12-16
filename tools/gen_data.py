@@ -654,6 +654,93 @@ if not tokens:
     raise SystemExit("no tier tokens found")
 print(f"tier tokens: {len(tokens)}")
 
+# --------------------------------------------------------------- Gathering
+
+# The herbs and veins, with the skill it takes to gather each: the game's own
+# values, which none of the sources list. What a node holds and where it is
+# comes from QuestieDB.
+HERBS = {
+    "Peacebloom": 1, "Silverleaf": 1, "Earthroot": 15, "Mageroyal": 50, "Briarthorn": 70,
+    "Stranglekelp": 85, "Bruiseweed": 100, "Wild Steelbloom": 115, "Grave Moss": 120, "Kingsblood": 125,
+    "Liferoot": 150, "Fadeleaf": 160, "Goldthorn": 170, "Khadgar's Whisker": 185, "Wintersbite": 195,
+    "Firebloom": 205, "Purple Lotus": 210, "Arthas' Tears": 220, "Sungrass": 230, "Blindweed": 235,
+    "Ghost Mushroom": 245, "Gromsblood": 250, "Golden Sansam": 260, "Dreamfoil": 270,
+    "Mountain Silversage": 280, "Plaguebloom": 285, "Icecap": 290, "Black Lotus": 300,
+}
+VEINS = {
+    "Copper Vein": 1, "Incendicite Mineral Vein": 65, "Tin Vein": 65, "Silver Vein": 75,
+    "Ooze Covered Silver Vein": 75, "Lesser Bloodstone Deposit": 75, "Iron Deposit": 125,
+    "Indurium Mineral Vein": 150, "Gold Vein": 155, "Ooze Covered Gold Vein": 155,
+    "Mithril Deposit": 175, "Ooze Covered Mithril Deposit": 175, "Truesilver Deposit": 230,
+    "Ooze Covered Truesilver Deposit": 230, "Dark Iron Deposit": 230, "Small Thorium Vein": 230,
+    "Hakkari Thorium Vein": 230, "Ooze Covered Thorium Vein": 250, "Rich Thorium Vein": 275,
+    "Ooze Covered Rich Thorium Vein": 275, "Small Obsidian Chunk": 305, "Large Obsidian Chunk": 305,
+}
+ITEM_OBJECT_DROPS, OBJECT_NAME, OBJECT_SPAWNS = 3, 1, 4
+HERBALISM, MINING = 5, 7
+
+object_nodes = {}  # objectId -> node name
+node_items = {}    # node name -> {itemId}
+node_spawns = {}   # node name -> {areaId: [point]}
+
+# Every object of a node's name is that node, whether or not an item lists it
+for obj in ids("Object"):
+    name = txt(as_row(decode(f"X-Object-{obj}-S")).get(OBJECT_NAME))
+    if name not in HERBS and name not in VEINS:
+        continue
+    object_nodes[obj] = name
+    spawns = decode(f"X-Object-{obj}-{OBJECT_SPAWNS}") or {}
+    if isinstance(spawns, list):
+        spawns = {i + 1: v for i, v in enumerate(spawns) if v}
+    for area, points in spawns.items():
+        if area > 0 and isinstance(points, list):
+            node_spawns.setdefault(name, {}).setdefault(area, []).extend(points)
+
+for item in sorted(item_ids):
+    for obj in id_list(decode(f"X-Item-{item}-{ITEM_OBJECT_DROPS}")):
+        if obj in object_nodes:
+            node_items.setdefault(object_nodes[obj], set()).add(item)
+
+# QuestieDB does not link some herbs to their own node, the names tell
+herb_items = {}  # herb name -> the first item of that name
+for item in sorted(item_ids):
+    name = txt(as_row(decode(f"X-Item-{item}-S")).get(ITEM_NAME))
+    if name in HERBS:
+        herb_items.setdefault(name, item)
+if set(HERBS) - set(herb_items):
+    raise SystemExit(f"herbs with no item: {sorted(set(HERBS) - set(herb_items))}")
+for name, item in herb_items.items():
+    node_items.setdefault(name, set()).add(item)
+
+# (name, profession, skill, items, [(areaId, points)]), the zones with the most nodes first
+nodes = []
+for skills, profession in ((HERBS, HERBALISM), (VEINS, MINING)):
+    for name, skill in sorted(skills.items(), key=lambda kv: (kv[1], kv[0])):
+        zones = []
+        for area, points in sorted(node_spawns.get(name, {}).items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            merged = merge_points(points)
+            if merged:
+                zones.append((area, merged))
+        if name in node_items and zones:
+            nodes.append((name, profession, skill, sorted(node_items[name]), zones))
+if not nodes:
+    raise SystemExit("no herbs or veins found")
+
+# Localized node names, aligned with the object ID list as the NPC names are
+object_id_list = ids("Object")
+node_names = {}  # locale -> {node name: localized}
+for locale in ["deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW"]:
+    names = {}
+    blk = decode(f"X-l10n-{locale}-Object", compressed=True)
+    if blk is not None:
+        # a list aligned with the ID list, or a table by position when it has gaps
+        column = blk[0].items() if isinstance(blk[0], dict) else enumerate(blk[0], 1)
+        for position, name in column:
+            english = object_nodes.get(object_id_list[position - 1])
+            if english and name and txt(name) != english:
+                names.setdefault(english, txt(name))
+    node_names[locale] = names
+
 # ------------------------------------------------------------------ Output
 
 
@@ -921,3 +1008,23 @@ print(f"spells: {len(spells)} ({sum(1 for s in spells.values() if not s['item'])
 print(f"recipe items: {len(recipe_items)}")
 print(f"items with vendors: {len(vendors)}, items with drops: {len(drops)} ({sum(1 for l, _ in drops.values() if not l)} world drops)")
 print(f"npcs: {len(npcs)}; localized: " + ", ".join(f"{k}={len(v)}" for k, v in npc_names.items()))
+
+with open(out / "Gathering.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- Herb and vein data derived from QuestieDB, see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- { name (enUS), profession, skill, { itemId, ... },\n"
+            "--   { areaId, { x, y, ... }, ... } } by profession and skill, a node's zones with the\n"
+            "-- most of it first\nns.Data.nodes = {\n")
+    for name, profession, skill, items, zones in nodes:
+        places = ",".join(f"{area},{{{','.join(num(v) for p in points for v in p)}}}" for area, points in zones)
+        f.write(f"{{{lua_str(name)},{profession},{skill},{{{','.join(map(str, items))}}},{{{places}}}}},\n")
+    f.write("}\n\nlocal locale = GetLocale()\n")
+    for locale, names in node_names.items():
+        if not names:
+            continue
+        f.write(f'\nif locale == "{locale}" then\nns.Data.nodeNames = {{\n')
+        for name in sorted(names):
+            f.write(f"[{lua_str(name)}]={lua_str(names[name])},\n")
+        f.write("}\nend\n")
+
+print(f"gathering nodes: {len(nodes)} of {len(HERBS) + len(VEINS)}")

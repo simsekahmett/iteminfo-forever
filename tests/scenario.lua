@@ -2089,7 +2089,7 @@ do
       seen[node.key] = index
     end
   end
-  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorReputation,separatorCrafting', 'separators: ' .. table.concat(order, ','))
+  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorReputation,separatorCrafting,separatorGathering', 'separators: ' .. table.concat(order, ','))
   local function IndexOf(key) for index, node in ipairs(UI.nodes) do if node.key == key then return index end end end
   assert(IndexOf('all') < seen.separatorItems and IndexOf('wishlist') < seen.separatorItems, 'the lists lead')
   assert(seen.separatorItems < IndexOf('class2') and IndexOf('class2') < seen.separatorLoot, 'items before the loot')
@@ -2333,4 +2333,110 @@ do
   assert(Settings.textSize.text:GetText() == '110%' and Settings.frame:GetScale() == 1.1, 'stepper')
   Window:SetTextSize(100)
   print('window> ok')
+end
+
+-- Gathering, places on the map and the shopping list
+do
+  local DB, UI, Shopping, MapPins = ns.DB, ns.UI, ns.Shopping, ns.MapPins
+
+  -- Silverleaf grows on its own node, in zones the map can show
+  local nodes = DB:GetNodes(765)
+  assert(nodes ~= nil, 'silverleaf is gathered')
+  local _, profession, skill = DB:GetNode(nodes[1])
+  assert(profession == DB.HERBALISM and skill == 1, 'its node')
+  assert(#DB:GetNodeZones(nodes[1]) > 0, 'its zones')
+
+  -- Every herb is gathered from its own node, linked by the source or not
+  for itemId, herb in pairs({ [13463] = 'Dreamfoil', [13465] = 'Mountain Silversage', [13468] = 'Black Lotus' }) do
+    local own = false
+    for _, node in ipairs(DB:GetNodes(itemId) or {}) do own = own or DB:GetNode(node) == herb end
+    assert(own or TEST_LOCALE ~= 'enUS', herb .. ' is gathered from its node')
+  end
+
+  local herbs, skills = DB:GetGathered(DB.HERBALISM)
+  assert(#herbs > 20 and skills[765] == 1, 'herbs listed by skill')
+  for index = 2, #herbs do assert(skills[herbs[index - 1]] <= skills[herbs[index]], 'easiest first') end
+
+  local tip = table.concat(ShowItemTooltip(765), '\n')
+  assert(tip:find(ns.L['Gathered from'], 1, true), 'tooltip tells where it is gathered')
+
+  UI:Show(); UI:_RefreshTree()
+  for _, node in ipairs(UI.nodes) do if node.key == 'gather5' then UI:_OnTreeClick(node) end end
+  assert(#UI.resultRefs == #herbs, 'gathering category: ' .. #UI.resultRefs .. '/' .. #herbs)
+
+  -- A click on a zone shows the node there, a second one takes it off
+  MAP_ID = 9000
+  UI:ShowItem(765)
+  local zoneLine
+  for _, line in ipairs(UI.detailLines) do
+    if line.action and line.indent == 2 then zoneLine = zoneLine or line end
+  end
+  if zoneLine then
+    zoneLine.action(); assert(MapPins.shown ~= nil, 'node shown')
+    zoneLine.action(); assert(MapPins.shown == nil, 'node taken off')
+  end
+
+  -- Bolts are crafted first, thread a vendor sells is bought
+  ITEM_COUNTS, BANK_COUNTS = {}, {}
+  Shopping:Clear()
+  local spellId = DB:GetCreatedBy(5764)[1]
+  Shopping:Change(spellId, 2)
+  local materials, parts = Shopping:GetMaterials()
+  local byId = {}
+  for _, material in ipairs(materials) do byId[material.itemId] = material end
+  assert(#parts > 0 and byId[4306] ~= nil, 'bolts broken down into silk cloth')
+  local cloth = byId[4306].missing
+
+  -- What the bags hold of a part is taken off
+  ITEM_COUNTS[parts[1].itemId] = parts[1].crafts * parts[1].made
+  local after = 0
+  for _, material in ipairs((Shopping:GetMaterials())) do
+    if material.itemId == 4306 then after = material.missing end
+  end
+  assert(after < cloth, 'owned parts need no cloth: ' .. after .. '/' .. cloth)
+  ITEM_COUNTS = {}
+
+  -- A part can be bought instead
+  local part = parts[1].itemId
+  Shopping:SetBought(part, true)
+  local isBought = false
+  for _, material in ipairs((Shopping:GetMaterials())) do isBought = isBought or material.itemId == part end
+  assert(isBought, 'bought as it is')
+
+  if ns.ShoppingFrame.frame then ns.ShoppingFrame.frame:Hide() end
+  SlashCmdList.ITEMINFO('shop')
+  local Frame = ns.ShoppingFrame
+  assert(Frame.frame:IsShown() and #Frame.lines > 3, 'the window lists it')
+  local planned
+  for _, line in ipairs(Frame.lines) do if line.rightAction and line.right and line.right:find('+ / -', 1, true) then planned = line end end
+  planned.rightAction(); assert(Shopping:GetPlanned(spellId) == 1, 'one less')
+  planned.rightAction(); assert(Shopping:GetCount() == 0, 'none left')
+  Frame.frame:Hide()
+
+  -- The auction house opens the list when there is something to make
+  FireEvent('AUCTION_HOUSE_SHOW'); assert(not Frame.frame:IsShown(), 'nothing to make, nothing opens')
+  Shopping:Change(spellId, 1)
+  FireEvent('AUCTION_HOUSE_SHOW'); assert(Frame.frame:IsShown(), 'opens with the auction house')
+  FireEvent('AUCTION_HOUSE_CLOSED'); assert(not Frame.frame:IsShown(), 'and closes with it')
+  Frame:Show()
+  FireEvent('AUCTION_HOUSE_SHOW'); FireEvent('AUCTION_HOUSE_CLOSED')
+  assert(Frame.frame:IsShown(), 'a list open before stays')
+  Frame.frame:Hide()
+
+  -- The settings can keep it closed
+  ns.TooltipSettings:Show()
+  local check = ns.TooltipSettings.auctionCheck
+  function check:GetChecked() return false end
+  check:GetScript('OnClick')(check)
+  assert(ItemInfoDB.shoppingAtAuctions == false, 'turned off')
+  FireEvent('AUCTION_HOUSE_SHOW'); assert(not Frame.frame:IsShown(), 'stays closed')
+  Shopping:SetOpensAtAuctions(true)
+  ns.TooltipSettings.frame:Hide()
+  Shopping:Clear()
+
+  -- Every recipe can be broken down, none goes round in circles
+  for id in pairs(ns.Data.spells) do Shopping:Change(id, 1) end
+  Shopping:GetMaterials()
+  Shopping:Clear()
+  print('gathering & shopping> ok')
 end

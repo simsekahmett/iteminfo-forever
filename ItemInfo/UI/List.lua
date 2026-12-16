@@ -14,6 +14,8 @@ local _, ns = ...
 --   static       Whether the entry ignores clicks
 --   whisper      A character a click opens a whisper to
 --   rightInset   Room kept free at the right, for buttons over the row
+--   action       What a click does, in place of 'onClick'
+--   rightAction  What a right-click does
 
 local List = {}
 List.__index = List
@@ -136,7 +138,7 @@ function List:_CreateRow(index, width)
   local row = CreateFrame('Button', nil, self.frame)
   row:SetSize(width, self.rowHeight)
   row:SetPoint('TOPLEFT', 2, -(index - 1) * self.rowHeight)
-  row:RegisterForClicks('LeftButtonUp')
+  row:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
 
   local highlight = row:CreateTexture(nil, 'HIGHLIGHT')
   highlight:SetAllPoints()
@@ -170,10 +172,17 @@ function List:_CreateRow(index, width)
   row:SetScript('OnLeave', function()
     GameTooltip:Hide()
   end)
-  row:SetScript('OnClick', function()
+  row:SetScript('OnClick', function(_, button)
     local entry = row.entry
 
     if entry == nil then
+      return
+    end
+
+    if button == 'RightButton' then
+      if entry.rightAction ~= nil then
+        entry.rightAction()
+      end
       return
     end
 
@@ -201,6 +210,11 @@ function List:_CreateRow(index, width)
       if SendTell ~= nil then
         SendTell(entry.whisper)
       end
+      return
+    end
+
+    if entry.action ~= nil then
+      entry.action()
       return
     end
 

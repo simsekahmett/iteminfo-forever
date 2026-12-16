@@ -231,6 +231,32 @@ stars.
 
 ![Coyote Jawbone on the wishlist: stars on the Badlands map where the coyotes that drop it are](docs/screenshots/wishlist-map.png)
 
+### Shopping list
+
+![The shopping list: two flasks to make, and their materials with how many are at hand](docs/screenshots/shoppinglist.png)
+
+Below a recipe in the window, *Add to shopping list* plans one craft of it.
+`/iteminfo shop` opens the list: how many of each you make, what to craft
+first, and every material with how many your bags and bank hold and what the
+rest costs at the prices known. It opens beside the auction house when there
+is something to make, unless you untick that in `/iteminfo settings`. Reagents that are crafted themselves, such as
+bolts of cloth, are broken down into their own materials; what vendors sell,
+transmutes and leather conversions are not, unless you right-click them.
+
+### Gathering
+
+Herbs and ores tell which plants and veins they come from, the skill needed
+and the zones, in tooltips and in the window. The *Herbalism* and *Mining*
+categories under *Gathering* list everything by skill. Skinning and fishing
+are not covered.
+
+### Places on the map
+
+Click a vendor, a creature, a quest giver or a gathering zone in the window to
+open the world map on it, marked with a cross; click it again to take the
+mark off. With TomTom installed, a waypoint is set as well. The wishlist pins
+show vendors, quest givers, herbs and veins besides the creatures that drop.
+
 ### Compare items side by side
 
 ![Three pieces of plate armor side by side: their armor, stats and Equip effects lined up row by row, with how much each differs from the gauntlets, the reference](docs/screenshots/compare.png)
@@ -315,6 +341,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo creature <mode>` | What creature tooltips show: `all` (default), `wishlist` or `off` |
 | `/iteminfo target` | List every item your target drops |
 | `/iteminfo wishlist` | Open your wishlist |
+| `/iteminfo shop` | Open or close the shopping list |
 | `/iteminfo alerts` | Turn the wishlist alerts on or off |
 | `/iteminfo map` | Show or hide the wishlist stars on the world map |
 | `/iteminfo guild` | Share your recipes with your guild, or stop |

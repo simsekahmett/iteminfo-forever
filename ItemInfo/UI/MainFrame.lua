@@ -150,10 +150,37 @@ local function AddSpell(lines, spellId, isWanted)
     end
   end
 
+  local planned = ns.Shopping:GetPlanned(spellId)
+
+  lines[#lines + 1] = {
+    text = '|cff40c040+ ' .. L['Add to shopping list'] .. '|r',
+    right = planned > 0 and GRAY .. planned .. 'x|r' or nil,
+    indent = 1,
+    static = true,
+    action = function()
+      ns.Shopping:Change(spellId, 1)
+      ns.ShoppingFrame:Show()
+    end,
+  }
+
   AddGuildCrafters(lines, spellId)
 end
 
-local function AddNpc(lines, npcId, right, isVendor)
+-- Makes a line show a place on the map when clicked
+local function SetPlace(line, show)
+  line.action = show
+  line.tooltip = (line.tooltip or line.text) .. '\n' .. GRAY .. L['Click to show on the map'] .. '|r'
+end
+
+local function SetNpcPlace(line, npcId, itemId, kind)
+  if ns.MapPins:CanShowNpc(npcId) then
+    SetPlace(line, function()
+      ns.MapPins:ShowNpc(npcId, itemId, kind)
+    end)
+  end
+end
+
+local function AddNpc(lines, npcId, right, isVendor, itemId)
   local name, zone, x, y, friendly = DB:GetNpc(npcId)
   local text = name
 
@@ -179,9 +206,10 @@ local function AddNpc(lines, npcId, right, isVendor)
   end
 
   lines[#lines + 1] = { text = text, right = right, indent = 1, static = true, tooltip = text }
+  SetNpcPlace(lines[#lines], npcId, itemId, isVendor and 'vendor' or 'drop')
 end
 
-local function AddQuestList(lines, title, quests)
+local function AddQuestList(lines, title, quests, itemId)
   if quests == nil then
     return
   end
@@ -212,13 +240,14 @@ local function AddQuestList(lines, title, quests)
       end
 
       AddText(lines, text, requiredLevel > 1 and GRAY .. (_G.LEVEL or 'Level') .. ' ' .. requiredLevel .. '|r' or nil, 2)
+      SetNpcPlace(lines[#lines], giver, itemId, 'quest')
     end
   end
 end
 
 local function AddQuests(lines, itemId)
-  AddQuestList(lines, L['Needed for a quest'], DB:GetUsableQuestObjectives(itemId))
-  AddQuestList(lines, L['Quest reward'], DB:GetUsableQuestRewards(itemId))
+  AddQuestList(lines, L['Needed for a quest'], DB:GetUsableQuestObjectives(itemId), itemId)
+  AddQuestList(lines, L['Quest reward'], DB:GetUsableQuestRewards(itemId), itemId)
 end
 
 local function AddSources(lines, itemId)
@@ -229,7 +258,7 @@ local function AddSources(lines, itemId)
 
     for index = 1, #vendors do
       local price = prices[vendors[index]]
-      AddNpc(lines, vendors[index], price and ns.FormatMoney(price) or nil, true)
+      AddNpc(lines, vendors[index], price and ns.FormatMoney(price) or nil, true, itemId)
     end
   end
 
@@ -244,8 +273,30 @@ local function AddSources(lines, itemId)
     else
       for index = 1, #drops do
         local rate = DB:GetDropRate(itemId, drops[index])
-        AddNpc(lines, drops[index], rate and DB:FormatDropRate(rate) or nil)
+        AddNpc(lines, drops[index], rate and DB:FormatDropRate(rate) or nil, false, itemId)
       end
+    end
+  end
+end
+
+local function AddGathering(lines, itemId)
+  local nodes = DB:GetNodes(itemId)
+
+  if nodes == nil then
+    return
+  end
+
+  AddHeader(lines, L['Gathered from'])
+
+  for _, node in ipairs(nodes) do
+    local name, profession, skill = DB:GetNode(node)
+    AddText(lines, name, GRAY .. FormatSkill(profession, skill) .. '|r', 1)
+
+    for _, zone in ipairs(DB:GetNodeZones(node)) do
+      AddText(lines, GRAY .. zone.name .. '|r', nil, 2)
+      SetPlace(lines[#lines], function()
+        ns.MapPins:ShowNode(node, zone, itemId)
+      end)
     end
   end
 end
@@ -349,6 +400,7 @@ local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
   end
 
   AddQuests(lines, itemId)
+  AddGathering(lines, itemId)
   AddSources(lines, itemId)
 end
 
@@ -698,7 +750,7 @@ local ARROW_DOWN = 'Interface\\Buttons\\Arrow-Down-Up'
 
 -- The name of a category's own order: names, or the order a list keeps
 local function DefaultOrderText(filter)
-  if filter ~= nil and filter.prof ~= nil then
+  if filter ~= nil and (filter.prof ~= nil or filter.gather ~= nil) then
     return L['Skill']
   elseif filter ~= nil and filter.npc ~= nil then
     return L['Most notable']
@@ -720,7 +772,7 @@ function UI:_GetOrders()
   local filter = self.filter
   local orders = { { text = DefaultOrderText(filter) } }
 
-  if filter ~= nil and (filter.prof ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
+  if filter ~= nil and (filter.prof ~= nil or filter.gather ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
                          filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil) then
     orders[#orders + 1] = { key = 'name', text = L['Name'] }
   end
@@ -1521,6 +1573,15 @@ function UI:_RefreshTree()
     filter = { wishlist = true },
   }
 
+  nodes[#nodes + 1] = {
+    key = 'shopping',
+    text = L['Shopping list'],
+    right = ns.Shopping:GetCount(),
+    action = function()
+      ns.ShoppingFrame:Toggle()
+    end,
+  }
+
   -- The creature whose drops are listed, until another category is picked
   if self.selectedNode == 'npc' and self.filter ~= nil and self.filter.npc ~= nil then
     nodes[#nodes + 1] = { key = 'npc', text = self.creatureName, filter = self.filter, indent = 1 }
@@ -1676,6 +1737,17 @@ function UI:_RefreshTree()
     end
   end
 
+  nodes[#nodes + 1] = { key = 'separatorGathering', text = L['Gathering'], separator = true, static = true }
+
+  for _, profession in ipairs({ DB.HERBALISM, DB.MINING }) do
+    nodes[#nodes + 1] = {
+      key = 'gather' .. profession,
+      text = DB:GetProfessionName(profession),
+      icon = DB:GetProfessionIcon(profession),
+      filter = { gather = profession },
+    }
+  end
+
   for _, node in ipairs(nodes) do
     if node.expandable then
       node.text = (self.expanded[node.key] and '- ' or '+ ') .. node.text
@@ -1691,6 +1763,12 @@ function UI:_RefreshTree()
 end
 
 function UI:_OnTreeClick(node)
+  -- A node that opens something else leaves the category as it is
+  if node.action ~= nil then
+    node.action()
+    return
+  end
+
   if node.expandable then
     -- A click on the selected node, or one without items of its own, toggles it
     if node.filter == nil or node.key == self.selectedNode or not self.expanded[node.key] then
@@ -2029,6 +2107,16 @@ function UI:_LayoutDetailButtons()
     header.rightInset = inset
     self.details:Refresh()
   end
+end
+
+-- Called when the shopping list changes
+function UI:OnShoppingChanged()
+  if self.frame == nil then
+    return
+  end
+
+  self:_RefreshTree()
+  self:_RefreshDetails(true)
 end
 
 -- Called when an item is put into the comparison or taken out of it

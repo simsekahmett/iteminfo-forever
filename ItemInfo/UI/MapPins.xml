@@ -9,7 +9,7 @@
         <Texture parentKey="Icon" file="Interface\TargetingFrame\UI-RaidTargetingIcon_1" setAllPoints="true"/>
       </Layer>
       <Layer level="HIGHLIGHT">
-        <Texture file="Interface\TargetingFrame\UI-RaidTargetingIcon_1" alphaMode="ADD" setAllPoints="true"/>
+        <Texture parentKey="Glow" file="Interface\TargetingFrame\UI-RaidTargetingIcon_1" alphaMode="ADD" setAllPoints="true"/>
       </Layer>
     </Layers>
     <Scripts>

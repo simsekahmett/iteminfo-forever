@@ -56,6 +56,8 @@ local function OnSlashCommand(message)
     end
   elseif command == 'wishlist' then
     ns.UI:ShowWishlist()
+  elseif command == 'shop' or command == 'shopping' then
+    ns.ShoppingFrame:Toggle()
   elseif command == 'map' then
     ns.Print(ns.MapPins:Toggle() and L['Wishlist pins on the map: on'] or L['Wishlist pins on the map: off'])
   elseif command == 'guild' then
@@ -130,6 +132,7 @@ local function OnSlashCommand(message)
                L['what creature tooltips show of their drops'])
     ns.Print('/iteminfo target - ' .. L['list what your target drops'])
     ns.Print('/iteminfo wishlist - ' .. L['open your wishlist'])
+    ns.Print('/iteminfo shop - ' .. L['open or close the shopping list'])
     ns.Print('/iteminfo compare - ' .. L['open or close the comparison'])
     ns.Print('/iteminfo compare share party|raid|guild|w <' .. L['name'] .. '> - ' ..
                L['share the comparison in chat'])
@@ -167,6 +170,7 @@ ns.On('PLAYER_LOGIN', function()
   ns.Professions:Init(saved)
   ns.Guild:Init(saved)
   ns.Wishlist:Init(_G.ItemInfoCharDB)
+  ns.Shopping:Init(_G.ItemInfoCharDB, saved)
   ns.Tooltip:Init(saved)
   ns.TooltipSettings:Init()
   ns.Lookup:Init(saved)

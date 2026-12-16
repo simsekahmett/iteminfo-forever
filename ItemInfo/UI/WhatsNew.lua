@@ -25,6 +25,31 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '1.31.0',
+    sections = {
+      {
+        title = 'Shopping list',
+        lines = {
+          'Add recipes from the window and see all the materials you still need, intermediate parts included.',
+          'The shopping list opens with the auction house.',
+        },
+      },
+      {
+        title = 'Gathering',
+        lines = {
+          'Herbs and ores now tell which nodes they come from, the skill needed and the zones. See the Gathering categories.',
+        },
+      },
+      {
+        title = 'Map',
+        lines = {
+          'Click a vendor, creature, quest giver or herb zone in the window to see it on the world map. With TomTom, a waypoint is set too.',
+          'The wishlist pins now show vendors, quest givers, herbs and veins too.',
+        },
+      },
+    },
+  },
+  {
     version = '1.28.0',
     sections = {
       {

@@ -69,19 +69,45 @@ function PinMixin:ApplyFrameLevel()
   self:Raise()
 end
 
-function PinMixin:OnAcquired(npcId, itemIds, x, y)
-  self.npcId, self.itemIds = npcId, itemIds
+-- The icon of each kind of place
+local ICONS = {
+  drop = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_1',
+  vendor = 'Interface\\GossipFrame\\VendorGossipIcon',
+  quest = 'Interface\\GossipFrame\\AvailableQuestIcon',
+  node = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_4',
+  shown = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_7',
+}
+MapPins.ICONS = ICONS
+
+-- A pin of a place, see MapPins:_GetPlaces
+function PinMixin:OnAcquired(place, x, y)
+  self.place = place
+  self.npcId, self.itemIds = place.npcId, place.itemIds
   self:SetPosition(x, y)
+
+  local icon = ICONS[place.isShown and 'shown' or place.kind]
+
+  if type(self.Icon) == 'table' then
+    self.Icon:SetTexture(icon)
+    self.Glow:SetTexture(icon)
+  end
 end
 
 function PinMixin:OnMouseEnter()
-  local name, zone, x, y = DB:GetNpc(self.npcId)
+  local place = self.place
+  local name, zone, x, y
+
+  if place.npcId ~= nil then
+    name, zone, x, y = DB:GetNpc(place.npcId)
+  else
+    name, zone, x = DB:GetNode(place.node), C_Map.GetAreaInfo(place.areaId), -1
+  end
 
   GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-  GameTooltip:AddLine(ns.Wishlist.STAR .. ' ' .. name)
+  GameTooltip:AddLine('|T' .. ICONS[place.kind] .. ':0|t ' .. name)
 
-  if zone ~= nil and x >= 0 then
-    GameTooltip:AddLine(GRAY .. string.format('%s (%.1f, %.1f)', zone, x, y) .. '|r')
+  if zone ~= nil then
+    GameTooltip:AddLine(GRAY .. (x >= 0 and string.format('%s (%.1f, %.1f)', zone, x, y) or zone) .. '|r')
   end
 
   for _, itemId in ipairs(self.itemIds) do
@@ -102,6 +128,10 @@ end
 -- Returns the map of a zone of the drop data, which knows zones by their
 -- area ID. Maps are matched by name, zones first, then other maps.
 function MapPins:_GetMapId(areaId)
+  if not (C_Map and C_Map.GetMapInfo) then
+    return nil
+  end
+
   if self.byName == nil then
     local byName, typeOf = {}, {}
 
@@ -133,56 +163,122 @@ function MapPins:_GetMapId(areaId)
   return mapId or nil
 end
 
--- Returns the creatures to pin: for each, its map, position (0 to 1) and the
--- wanted items it drops
-function MapPins:_GetCreatures()
-  local creatures = {}
+-- Returns the points of an NPC, 0 to 1, or nil if its place is unknown
+local function GetNpcPoints(npcId)
+  local npc = Data.npcs[npcId]
 
-  for _, itemId in ipairs(ns.Wishlist:GetItems()) do
-    local drops = DB:GetDrops(itemId)
+  if npc == nil or npc[2] <= 0 or npc[3] < 0 or npc[4] < 0 then
+    return nil
+  end
 
-    for _, npcId in ipairs(drops or {}) do
-      local npc = Data.npcs[npcId]
+  local spawns = Data.spawns and Data.spawns[npcId]
 
-      if npc ~= nil and npc[2] > 0 and npc[3] >= 0 and npc[4] >= 0 then
-        local creature = creatures[npcId]
+  if spawns == nil then
+    return { { npc[3] / 100, npc[4] / 100 } }
+  end
 
-        if creature == nil then
-          local mapId = self:_GetMapId(npc[2])
+  local points = {}
 
-          if mapId ~= nil then
-            local points = { { npc[3] / 100, npc[4] / 100 } }
-            local spawns = Data.spawns and Data.spawns[npcId]
+  for index = 1, #spawns - 1, 2 do
+    points[#points + 1] = { spawns[index] / 100, spawns[index + 1] / 100 }
+  end
 
-            if spawns ~= nil then
-              points = {}
+  return points
+end
 
-              for index = 1, #spawns - 1, 2 do
-                points[#points + 1] = { spawns[index] / 100, spawns[index + 1] / 100 }
-              end
-            end
+-- Returns the place of an NPC: its map, points and no items yet
+function MapPins:_NpcPlace(npcId, kind)
+  local points = GetNpcPoints(npcId)
+  local mapId = points and self:_GetMapId(Data.npcs[npcId][2])
 
-            creature = { mapId = mapId, points = points, itemIds = {} }
-            creatures[npcId] = creature
-          end
-        end
+  if mapId ~= nil then
+    return { key = 'npc' .. npcId, npcId = npcId, kind = kind, mapId = mapId, points = points, itemIds = {} }
+  end
+end
 
-        if creature ~= nil then
-          creature.itemIds[#creature.itemIds + 1] = itemId
-        end
+-- Returns the place of a herb or vein in a zone
+function MapPins:_NodePlace(node, zone)
+  local mapId = self:_GetMapId(zone.areaId)
+
+  if mapId == nil then
+    return nil
+  end
+
+  local points = {}
+
+  for index = 1, #zone.points - 1, 2 do
+    points[#points + 1] = { zone.points[index] / 100, zone.points[index + 1] / 100 }
+  end
+
+  return { key = 'node' .. node .. ':' .. zone.areaId, node = node, areaId = zone.areaId, kind = 'node',
+           mapId = mapId, points = points, itemIds = {} }
+end
+
+-- Returns what to pin, by key: where the wishlist items can be got, from
+-- creatures, vendors, quest givers, herbs and veins, and the place shown from
+-- the window
+function MapPins:_GetPlaces()
+  local places = {}
+
+  -- A place known for several reasons keeps the kind it was first added as
+  local function Want(key, itemId, Create, ...)
+    local place = places[key]
+
+    if place == nil then
+      place = Create(self, ...)
+      places[key] = place
+    end
+
+    if place ~= nil and place.itemIds[#place.itemIds] ~= itemId then
+      place.itemIds[#place.itemIds + 1] = itemId
+    end
+  end
+
+  local function WantNpc(npcId, kind, itemId)
+    Want('npc' .. npcId, itemId, self._NpcPlace, npcId, kind)
+  end
+
+  for _, itemId in ipairs(self.options.enabled and ns.Wishlist:GetItems() or {}) do
+    for _, npcId in ipairs((DB:GetDrops(itemId)) or {}) do
+      WantNpc(npcId, 'drop', itemId)
+    end
+
+    for _, npcId in ipairs(DB:GetUsableVendors(itemId) or {}) do
+      WantNpc(npcId, 'vendor', itemId)
+    end
+
+    for _, questId in ipairs(DB:GetUsableQuestRewards(itemId) or {}) do
+      local giver = select(6, DB:GetQuest(questId))
+
+      if giver ~= nil then
+        WantNpc(giver, 'quest', itemId)
+      end
+    end
+
+    for _, node in ipairs(DB:GetNodes(itemId) or {}) do
+      for _, zone in ipairs(DB:GetNodeZones(node)) do
+        Want('node' .. node .. ':' .. zone.areaId, itemId, self._NodePlace, node, zone)
       end
     end
   end
 
-  return creatures
+  if self.shown ~= nil then
+    places[self.shown.key] = places[self.shown.key] or self.shown
+  end
+
+  for key, place in pairs(places) do
+    place.isShown = self.shown ~= nil and key == self.shown.key
+  end
+
+  return places
 end
 
 -- Returns where a point of a zone lies on the map shown, if it shows there:
 -- on the zone's own map, or on the continent around it
-local function Place(creature, point, mapId)
+local function Place(place, point, mapId)
   local x, y = point[1], point[2]
 
-  if creature.mapId == mapId then
+  if place.mapId == mapId then
     return x, y
   end
 
@@ -191,7 +287,7 @@ local function Place(creature, point, mapId)
     return nil
   end
 
-  local left, right, top, bottom = C_Map.GetMapRectOnMap(creature.mapId, mapId)
+  local left, right, top, bottom = C_Map.GetMapRectOnMap(place.mapId, mapId)
   if left == nil or right == nil or right <= left or bottom <= top then
     return nil
   end
@@ -212,10 +308,6 @@ end
 function Provider:RefreshAllData()
   self:RemoveAllData()
 
-  if not MapPins.options.enabled then
-    return
-  end
-
   local map = self:GetMap()
   local mapId = map:GetMapID()
   if mapId == nil then
@@ -224,27 +316,27 @@ function Provider:RefreshAllData()
 
   MapPins:_FindTopLevel(map)
 
-  local creatures = MapPins:_GetCreatures()
-  local npcIds = {}
+  local places = MapPins:_GetPlaces()
+  local keys = {}
 
-  for npcId in pairs(creatures) do
-    npcIds[#npcIds + 1] = npcId
+  for key in pairs(places) do
+    keys[#keys + 1] = key
   end
-  table.sort(npcIds)
+  table.sort(keys)
 
   -- One star failing must not take the others with it
   local pins = {}
 
-  for _, npcId in ipairs(npcIds) do
-    local creature = creatures[npcId]
-    -- Away from its zone, a single star tells where the creature is
-    local count = creature.mapId == mapId and #creature.points or 1
+  for _, key in ipairs(keys) do
+    local place = places[key]
+    -- Away from its zone, a single pin tells where the place is
+    local count = place.mapId == mapId and #place.points or 1
 
     for index = 1, count do
-      local x, y = Place(creature, creature.points[index], mapId)
+      local x, y = Place(place, place.points[index], mapId)
 
       if x ~= nil then
-        local success, result = pcall(map.AcquirePin, map, TEMPLATE, npcId, creature.itemIds, x, y)
+        local success, result = pcall(map.AcquirePin, map, TEMPLATE, place, x, y)
 
         if success and result ~= nil then
           result:Raise()
@@ -264,7 +356,7 @@ function Provider:RefreshAllData()
       MapPins:_FindTopLevel(map)
 
       for _, pin in ipairs(pins) do
-        if pin:IsShown() and pin.npcId ~= nil then
+        if pin:IsShown() and pin.place ~= nil then
           pin:Raise()
         end
       end
@@ -285,7 +377,7 @@ function MapPins:_FindTopLevel(map)
 
   local function Visit(frame, depth)
     for _, child in ipairs({ frame:GetChildren() }) do
-      if child.npcId == nil and child.GetFrameLevel ~= nil then
+      if child.place == nil and child.GetFrameLevel ~= nil then
         top = math.max(top, child:GetFrameLevel() or 0)
 
         if depth < 2 then
@@ -311,6 +403,78 @@ function MapPins:Refresh()
       geterrorhandler()(message)
     end
   end
+end
+
+-- Pins a place and opens the world map on it, with a TomTom waypoint if
+-- TomTom is there. The place shown already is taken off instead.
+function MapPins:_Show(place, title)
+  if place == nil then
+    return false
+  end
+
+  self:_RemoveWaypoint()
+
+  if self.shown ~= nil and self.shown.key == place.key then
+    self.shown = nil
+    self:Refresh()
+    return false
+  end
+
+  self.shown = place
+
+  local tomtom = _G.TomTom
+  if tomtom ~= nil and tomtom.AddWaypoint ~= nil then
+    local success, waypoint = pcall(tomtom.AddWaypoint, tomtom, place.mapId, place.points[1][1],
+                                    place.points[1][2], { title = title, from = 'ItemInfo', persistent = false })
+    self.waypoint = success and waypoint or nil
+  end
+
+  -- The game keeps addons from opening panels in combat
+  if not InCombatLockdown() then
+    if _G.OpenWorldMap ~= nil then
+      pcall(OpenWorldMap, place.mapId)
+    elseif _G.WorldMapFrame ~= nil and WorldMapFrame.SetMapID ~= nil then
+      WorldMapFrame:Show()
+      WorldMapFrame:SetMapID(place.mapId)
+    end
+  end
+
+  self:Refresh()
+  return true
+end
+
+function MapPins:_RemoveWaypoint()
+  if self.waypoint ~= nil and _G.TomTom ~= nil and TomTom.RemoveWaypoint ~= nil then
+    pcall(TomTom.RemoveWaypoint, TomTom, self.waypoint)
+  end
+
+  self.waypoint = nil
+end
+
+-- Whether an NPC has a place that can be shown
+function MapPins:CanShowNpc(npcId)
+  return GetNpcPoints(npcId) ~= nil and self:_GetMapId(Data.npcs[npcId][2]) ~= nil
+end
+
+-- Shows an NPC on the map, for an item, returns whether it is shown now
+function MapPins:ShowNpc(npcId, itemId, kind)
+  local place = self:_NpcPlace(npcId, kind or 'drop')
+
+  if place ~= nil then
+    place.itemIds[1] = itemId
+  end
+
+  return self:_Show(place, (DB:GetNpc(npcId)))
+end
+
+function MapPins:ShowNode(node, zone, itemId)
+  local place = self:_NodePlace(node, zone)
+
+  if place ~= nil then
+    place.itemIds[1] = itemId
+  end
+
+  return self:_Show(place, (DB:GetNode(node)))
 end
 
 -- Turns the pins on or off, returns whether they're on

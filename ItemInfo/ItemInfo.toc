@@ -24,12 +24,15 @@ Data\Raids.lua
 Data\Dungeons.lua
 Data\PvP.lua
 Data\HiddenNames.lua
+Data\Gathering.lua
 
 Core\Scanner.lua
 Core\Database.lua
 Core\QuestItems.lua
 Core\Creature.lua
 Core\Wishlist.lua
+Core\Gathering.lua
+Core\Shopping.lua
 Core\Compare.lua
 Core\Share.lua
 Core\Professions.lua
@@ -45,6 +48,7 @@ UI\Window.lua
 UI\List.lua
 UI\MainFrame.lua
 UI\Compare.lua
+UI\Shopping.lua
 UI\WhatsNew.lua
 UI\TooltipSettings.lua
 UI\MapPins.lua

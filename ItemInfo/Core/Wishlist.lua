@@ -137,6 +137,15 @@ function Wishlist:GetZones(itemId)
     Add((select(5, DB:GetQuest(questId))))
   end
 
+  -- Herbs and veins are in many zones, the three with the most of them count
+  for _, node in ipairs(DB:GetNodes(itemId) or {}) do
+    for index, zone in ipairs(DB:GetNodeZones(node)) do
+      if index <= 3 then
+        Add(zone.name)
+      end
+    end
+  end
+
   return zones
 end
 

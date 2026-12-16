@@ -415,6 +415,12 @@ function TooltipSettings:_Create()
   hoverSize:SetAllPoints(textSizeLabel)
   SetTooltip(hoverSize, L['Text size'], L['How large ItemInfo\'s windows and their text are. Drag a bottom corner of the main window to resize it.'])
 
+  top = top - 22
+  self.auctionCheck = CreateCheck(frame, L['Open the shopping list at the auction house'], function(isChecked)
+    ns.Shopping:SetOpensAtAuctions(isChecked)
+  end)
+  self.auctionCheck:SetPoint('TOPLEFT', PADDING - 4, top)
+
   -- The column titles
   top = top - 28
   local function Heading(text, x, width, justify)
@@ -542,6 +548,7 @@ function TooltipSettings:_Update()
   end
 
   self.spacingCheck:SetChecked(Config:HasSpacing())
+  self.auctionCheck:SetChecked(ns.Shopping:OpensAtAuctions())
   self:_UpdateTextSize()
   self:_UpdateRows()
   self:_UpdateDetails()

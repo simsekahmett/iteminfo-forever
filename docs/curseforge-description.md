@@ -96,6 +96,32 @@ The item's tooltip tells it is on your wishlist:
 
 ![An item on the wishlist](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-wishlist.png)
 
+### Shopping list
+
+![The shopping list: two flasks to make, and their materials with how many are at hand](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/shoppinglist.png)
+
+Below a recipe in the window, *Add to shopping list* plans one craft of it.
+`/iteminfo shop` opens the list: how many of each you make, what to craft
+first, and every material with how many your bags and bank hold and what the
+rest costs at the prices known. It opens beside the auction house when there
+is something to make, unless you untick that in `/iteminfo settings`. Reagents that are crafted themselves, such as
+bolts of cloth, are broken down into their own materials; what vendors sell,
+transmutes and leather conversions are not, unless you right-click them.
+
+### Gathering
+
+Herbs and ores tell which plants and veins they come from, the skill needed
+and the zones, in tooltips and in the window. The *Herbalism* and *Mining*
+categories under *Gathering* list everything by skill. Skinning and fishing
+are not covered.
+
+### Places on the map
+
+Click a vendor, a creature, a quest giver or a gathering zone in the window to
+open the world map on it, marked with a cross; click it again to take the
+mark off. With TomTom installed, a waypoint is set as well. The wishlist pins
+show vendors, quest givers, herbs and veins besides the creatures that drop.
+
 ### Compare items side by side
 
 ![Items compared side by side](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/compare.png)
@@ -138,6 +164,7 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo creature <mode>` - what creature tooltips show: `all` (default), `wishlist` or `off`
 - `/iteminfo target` - list every item your target drops
 - `/iteminfo wishlist` - open your wishlist
+- `/iteminfo shop` - open or close the shopping list
 - `/iteminfo alerts` - turn the wishlist alerts on or off
 - `/iteminfo map` - show or hide the wishlist stars on the world map
 - `/iteminfo news` - show what is new in this version

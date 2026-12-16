@@ -481,6 +481,34 @@ local function AddDroppedBy(tooltip, itemId)
 end
 
 -- Adds the quests that reward an item, returns whether some were hidden
+local function AddGathered(tooltip, itemId)
+  local nodes = DB:GetNodes(itemId)
+
+  if nodes == nil then
+    return false
+  end
+
+  local limit, state = GetLimit('gathered')
+  local withZone = Config:HasDetail('gathered', 'zone')
+
+  AddSpace(tooltip)
+  tooltip:AddLine(GOLD .. L['Gathered from'] .. '|r')
+
+  for index = 1, math.min(limit, #nodes) do
+    local name, profession, skill = DB:GetNode(nodes[index])
+    local text = '  ' .. name .. ' ' .. GRAY .. '(' .. FormatSkill(profession, skill) .. ')|r'
+    local zones = withZone and DB:GetNodeZones(nodes[index]) or {}
+
+    if #zones > 0 then
+      tooltip:AddDoubleLine(text, GRAY .. zones[1].name .. (#zones > 1 and ' +' .. (#zones - 1) or '') .. '|r')
+    else
+      tooltip:AddLine(text)
+    end
+  end
+
+  return AddRest(tooltip, #nodes - limit, limit, state)
+end
+
 local function AddQuestRewards(tooltip, itemId)
   local quests = DB:GetUsableQuestRewards(itemId)
 
@@ -806,6 +834,7 @@ local SECTIONS = {
   questReward = AddQuestRewards,
   upgrade = AddUpgrade,
   soldBy = AddSoldBy,
+  gathered = AddGathered,
   droppedBy = AddDroppedBy,
   wishlist = AddWishlist,
 }
