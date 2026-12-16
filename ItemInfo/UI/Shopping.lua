@@ -174,6 +174,15 @@ function ShoppingFrame:_Create()
     Shopping:Clear()
   end)
 
+  local ask = ns.Theme:Button(frame)
+  ask:SetSize(110, 20)
+  ask:SetPoint('RIGHT', clear, 'LEFT', -4, 0)
+  ask:SetText(L['Ask guild'])
+  ask:SetScript('OnClick', function()
+    Shopping:AskGuild()
+  end)
+  self.ask = ask
+
   local hint = frame:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
   hint:SetPoint('BOTTOMLEFT', PADDING, PADDING)
   hint:SetPoint('BOTTOMRIGHT', -PADDING, PADDING)
@@ -209,6 +218,7 @@ function ShoppingFrame:Refresh()
     return
   end
 
+  self.ask:SetShown(IsInGuild() and #Shopping:GetWanted() > 0)
   self.lines = self:_GetLines()
   self.list:SetSource(#self.lines, function(index)
     return self.lines[index]

@@ -119,6 +119,12 @@ is something to make, unless you untick that in `/iteminfo settings`. Reagents t
 bolts of cloth, are broken down into their own materials; what vendors sell,
 transmutes and leather conversions are not, unless you right-click them.
 
+*Ask guild* writes the materials you are missing to guild chat with their links, so members without ItemInfo see them too.
+
+### Your guild's professions
+
+*Guild professions* in the window, or `/iteminfo professions`, lists who in your guild has which profession, and the recipes none of them knows. The tooltip of a recipe names the members of its profession who don't know it yet, so you know whom to hand it to. Only ItemInfo users are counted, for the professions whose window they have opened.
+
 ### Gathering
 
 Herbs and ores tell which plants and veins they come from, the skill needed
@@ -183,6 +189,7 @@ A character is counted once you have logged in on it, its bank once the bank has
 - `/iteminfo wishlist` - open your wishlist
 - `/iteminfo forget <name>` - forget the items of a character that is gone
 - `/iteminfo shop` - open or close the shopping list
+- `/iteminfo professions` - open or close the guild professions
 - `/iteminfo alerts` - turn the wishlist alerts on or off
 - `/iteminfo map` - show or hide the wishlist stars on the world map
 - `/iteminfo news` - show what is new in this version

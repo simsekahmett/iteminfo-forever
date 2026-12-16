@@ -25,7 +25,8 @@ Config.SECTIONS = {
   { key = 'finished', label = 'No longer needed for quests',
     details = { { 'names', 'Completed quests' } } },
   { key = 'recipe', label = 'Recipe you can learn',
-    details = { { 'alts', 'Your other characters' }, { 'guild', 'Guild members' } } },
+    details = { { 'alts', 'Your other characters' }, { 'guild', 'Guild members' },
+                { 'lacking', "Guild members who don't know it" } } },
   { key = 'created', label = 'Created by',
     details = { { 'reagents', 'Reagents' }, { 'source', 'Where the recipe comes from' },
                 { 'status', 'Whether you know the recipe' }, { 'guild', 'Guild members' } } },
@@ -82,7 +83,7 @@ Config.PRESETS = {
     spacing = false,
     order = SHORT_ORDER,
     sections = {
-      recipe = { details = { guild = false } },
+      recipe = { details = { guild = false, lacking = false } },
       created = { details = { guild = false } },
       questNeeded = { limit = 2 },
       deciphered = { limit = 2 },
@@ -99,7 +100,7 @@ Config.PRESETS = {
     spacing = false,
     order = SHORT_ORDER,
     sections = {
-      recipe = { details = { alts = false, guild = false } },
+      recipe = { details = { alts = false, guild = false, lacking = false } },
       created = { show = 'shift', details = { guild = false } },
       cost = { show = 'shift' },
       questNeeded = { limit = 1 },

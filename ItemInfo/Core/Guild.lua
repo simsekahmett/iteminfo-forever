@@ -117,6 +117,12 @@ local function Parse(text)
   return class ~= '' and class or nil, known
 end
 
+local function Changed()
+  if ns.GuildFrame then
+    ns.GuildFrame.isDirty = true
+  end
+end
+
 local function Send(message, channel, target)
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then
     pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, channel, target)
@@ -234,6 +240,7 @@ function Guild:_ReadRoster()
   end
 
   self.online = online
+  Changed()
 end
 
 ------------------------------------------
@@ -438,6 +445,7 @@ function Guild:_OnRecipes(name, digest, part, parts, text, sender)
   local class, known = Parse(whole)
   if known ~= nil then
     store[name] = { class = class, by = sender, digest = digest, seen = time(), known = known }
+    Changed()
   end
 end
 
@@ -450,6 +458,7 @@ function Guild:_OnWithdraw(list, sender)
   for name in list:gmatch('[^,]+') do
     if store[name] ~= nil and store[name].by == sender then
       store[name] = nil
+      Changed()
     end
   end
 end
@@ -495,6 +504,14 @@ end
 -- Public
 ------------------------------------------
 
+local function ByPresence(a, b)
+  if a.online ~= b.online then
+    return a.online
+  end
+
+  return a.name < b.name
+end
+
 -- Returns the guild's characters that know a spell, but the player's own,
 -- those online first, then by name: { name, class, online, by }
 function Guild:GetCrafters(spellId)
@@ -519,15 +536,99 @@ function Guild:GetCrafters(spellId)
     end
   end
 
-  table.sort(crafters, function(a, b)
-    if a.online ~= b.online then
-      return a.online
-    end
-
-    return a.name < b.name
-  end)
+  table.sort(crafters, ByPresence)
 
   return crafters
+end
+
+-- Returns how many recipes of a profession are among those known
+local function CountRecipes(known, profession)
+  local count = 0
+
+  for spellId in pairs(known) do
+    if DB:GetSpell(spellId) == profession then
+      count = count + 1
+    end
+  end
+
+  return count
+end
+
+-- Returns the guild's characters, but the player's own, that share recipes of
+-- a spell's profession without knowing the spell: { name, class, online }.
+-- The skill is not shared, so some of them may not be able to learn it yet.
+function Guild:GetLacking(spellId)
+  local store = self:_GetStore()
+  local profession = DB:GetSpell(spellId)
+  local lacking = {}
+
+  if store == nil or profession == nil then
+    return lacking
+  end
+
+  local own = self:_GetOwn()
+
+  for name, character in pairs(store) do
+    if own[name] == nil and character.known ~= nil and not character.known[spellId]
+      and CountRecipes(character.known, profession) > 0 then
+      lacking[#lacking + 1] = { name = name, class = character.class, online = self.online[name] == true }
+    end
+  end
+
+  table.sort(lacking, ByPresence)
+  return lacking
+end
+
+-- Returns who in the guild has a profession, the player's own characters in
+-- it included: { name, class, online, isOwn, by, count }, and the recipes
+-- learnt from an item that none of them knows, by skill
+function Guild:GetProfession(profession)
+  local store = self:_GetStore()
+  local members, unknown, isKnown = {}, {}, {}
+
+  if store == nil then
+    return members, unknown
+  end
+
+  local own = self:_GetOwn()
+
+  local function Add(name, character, known, isOwn)
+    local count = CountRecipes(known, profession)
+
+    if count > 0 then
+      for spellId in pairs(known) do
+        isKnown[spellId] = true
+      end
+
+      members[#members + 1] = {
+        name = name, class = character.class, count = count, isOwn = isOwn, by = character.by,
+        online = not isOwn and self.online[name] == true,
+      }
+    end
+  end
+
+  for name, character in pairs(store) do
+    if own[name] == nil and character.known ~= nil then
+      Add(name, character, character.known, false)
+    end
+  end
+
+  for name, character in pairs(own) do
+    if character.guild == self.guildName then
+      Add(name, character, (character.known or {})[profession] or {}, true)
+    end
+  end
+
+  if #members > 0 then
+    for _, spellId in ipairs(DB:GetProfessionSpells(profession) or {}) do
+      if not isKnown[spellId] and DB:GetRecipeItems(spellId) ~= nil then
+        unknown[#unknown + 1] = spellId
+      end
+    end
+  end
+
+  table.sort(members, ByPresence)
+  return members, unknown
 end
 
 -- Turns sharing on or off, returns whether it is on. Turning it off tells

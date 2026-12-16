@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.3.0',
+    sections = {
+      {
+        title = 'Guild professions',
+        lines = {
+          'Guild professions in the window, or /iteminfo professions, lists who in your guild has which profession, and the recipes none of them knows.',
+          "Recipe tooltips name the guild members of that profession who don't know the recipe yet.",
+        },
+      },
+      {
+        title = 'Asking your guild for materials',
+        lines = {
+          'Ask guild in the shopping list asks for the materials you are missing in guild chat, with links.',
+        },
+      },
+    },
+  },
+  {
     version = '2.2.0',
     sections = {
       {

@@ -14,6 +14,14 @@ ns.Shopping = Shopping
 local ALCHEMY, LEATHERWORKING = 4, 3
 local MAX_COUNT = 999
 
+-- A request to the guild: a chat message holds this many bytes, links
+-- included, a long list is cut after a few of them, and it is not repeated
+-- too soon
+local PREFIX = '[ItemInfo] '
+local MAX_BYTES = 255
+local MAX_MESSAGES = 3
+local COOLDOWN = 30
+
 local function Owned(itemId)
   local getCount = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
   return getCount and getCount(itemId, true) or 0
@@ -218,6 +226,94 @@ function Shopping:GetCost(materials)
   end
 
   return cost, isComplete
+end
+
+-- Returns the missing materials worth asking the guild for: those no vendor
+-- sells
+function Shopping:GetWanted()
+  local wanted = {}
+
+  for _, material in ipairs((self:GetMaterials())) do
+    if material.missing > 0 and ns.Data.vendors[material.itemId] == nil then
+      wanted[#wanted + 1] = material
+    end
+  end
+
+  return wanted
+end
+
+-- Returns the chat messages asking for materials, or nil while the client has
+-- not received the links of all of them
+function Shopping:BuildRequest(wanted)
+  local messages, line, isEmpty = {}, PREFIX .. ns.L['Looking for materials:'], true
+  local isMissing, listed = false, 0
+
+  for _, material in ipairs(wanted) do
+    local _, link = ns.GetItemInfo(material.itemId)
+
+    if link == nil then
+      isMissing = true
+    else
+      local part = material.missing .. 'x ' .. link
+      local longer = line .. (isEmpty and ' ' or ', ') .. part
+
+      if #longer > MAX_BYTES then
+        messages[#messages + 1] = line
+
+        if #messages == MAX_MESSAGES then
+          break
+        end
+
+        longer = PREFIX .. part
+      end
+
+      line, isEmpty, listed = longer, false, listed + 1
+    end
+  end
+
+  if isMissing then
+    return nil
+  end
+
+  if #messages < MAX_MESSAGES then
+    messages[#messages + 1] = line
+  else
+    messages[#messages + 1] = PREFIX .. ns.L['%d more items not shown']:format(#wanted - listed)
+  end
+
+  return messages
+end
+
+-- Asks the guild for the missing materials in its chat. Returns whether it
+-- was sent, and tells in chat why not.
+function Shopping:AskGuild()
+  local wanted = self:GetWanted()
+
+  if not IsInGuild() then
+    ns.Print(ns.L['You are not in a guild.'])
+    return false
+  elseif #wanted == 0 then
+    return false
+  elseif self.askedAt ~= nil and GetTime() - self.askedAt < COOLDOWN then
+    ns.Print(ns.L['Wait a few seconds before sharing again.'])
+    return false
+  end
+
+  local messages = self:BuildRequest(wanted)
+
+  if messages == nil then
+    ns.Print(ns.L['Still loading the items, try again in a moment.'])
+    return false
+  end
+
+  local send = C_ChatInfo and C_ChatInfo.SendChatMessage or _G.SendChatMessage
+
+  for _, message in ipairs(messages) do
+    send(message, 'GUILD')
+  end
+
+  self.askedAt = GetTime()
+  return true
 end
 
 -- Whether the list opens with the auction house, for every character

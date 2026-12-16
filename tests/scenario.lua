@@ -1386,6 +1386,43 @@ do
   for _, line in ipairs(UI.detailLines) do if line.whisper then whispers[#whispers + 1] = line.whisper end end
   assert(#whispers == 2 and whispers[1] == 'Friend' and whispers[2] == 'Friend', 'window: ' .. #whispers)
 
+  -- A recipe of a profession the members share, that none of them knows
+  local profession = DB:GetSpell(6693)
+  local missing
+  for _, spellId in ipairs(DB:GetProfessionSpells(profession)) do
+    if not many[spellId] and DB:GetRecipeItems(spellId) then missing = spellId break end
+  end
+  assert(missing, 'a recipe nobody knows')
+  local lacking = Guild:GetLacking(missing)
+  assert(#lacking == 2 and lacking[1].name == 'Friend' and lacking[2].name == 'Offline', 'lacking: ' .. #lacking)
+  assert(#Guild:GetLacking(6693) == 0, 'all of them know it')
+  text = tipText(DB:GetRecipeItems(missing)[1])
+  assert(text:find(L["Guild members who don't know it"] .. ': Friend, |cff909090Offline|r', 1, true), text)
+
+  -- The guild's professions, the player's own characters in the guild included
+  local members, unknown = Guild:GetProfession(profession)
+  local names = {}
+  for _, member in ipairs(members) do names[member.name] = member end
+  assert(names.Friend and names.Offline and names.Alty and names.Alty.isOwn and not names.Brewer, 'members')
+  local isUnknown = false
+  for _, spellId in ipairs(unknown) do
+    assert(spellId ~= 6693 and DB:GetRecipeItems(spellId), 'only unknown ones taught by an item')
+    isUnknown = isUnknown or spellId == missing
+  end
+  assert(isUnknown, 'listed as unknown')
+
+  -- Its window, the unknown recipes fold out
+  local Frame = ns.GuildFrame
+  if Frame.frame then Frame.frame:Hide() end
+  SlashCmdList.ITEMINFO('professions')
+  assert(Frame.frame:IsShown(), 'opened')
+  local count, fold = #Frame.lines, nil
+  for _, line in ipairs(Frame.lines) do if line.action and not line.ref then fold = fold or line end end
+  fold.action()
+  assert(#Frame.lines > count, 'unfolded recipes')
+  SlashCmdList.ITEMINFO('professions')
+  assert(not Frame.frame:IsShown(), 'closed')
+
   -- The same digest is not asked for again, a new one is
   SENT = {}; NOW = NOW + 200
   local digest = parts[1][2]:match('^D1;Alty;(%w+);')
@@ -2471,6 +2508,28 @@ do
   ns.TooltipSettings.frame:Hide()
   Shopping:Clear()
 
+  -- The guild is asked for what is missing and no vendor sells
+  Shopping:Change(spellId, 40)
+  local wanted = Shopping:GetWanted()
+  assert(#wanted > 0, 'something to ask for')
+  for _, material in ipairs(wanted) do assert(not ns.Data.vendors[material.itemId], 'not what vendors sell') end
+  local getInfo = ns.GetItemInfo
+  ns.GetItemInfo = function(id) return 'Item', '|cffffffff|Hitem:' .. id .. '|h[Item ' .. id .. ']|h|r' end
+  SAID = {}
+  assert(Shopping:AskGuild(), 'asked')
+  assert(#SAID >= 1 and SAID[1][2] == 'GUILD' and SAID[1][1]:find(wanted[1].missing .. 'x ', 1, true), 'in guild chat')
+  local sent = #SAID
+  assert(not Shopping:AskGuild() and #SAID == sent, 'not again so soon')
+  local many = {}
+  for index = 1, 30 do many[index] = { itemId = 4306, missing = 100 } end
+  local messages = Shopping:BuildRequest(many)
+  assert(#messages == 4, 'cut after a few messages: ' .. #messages)
+  for _, message in ipairs(messages) do assert(#message <= 255) end
+  ns.GetItemInfo = function() return nil end
+  assert(Shopping:BuildRequest(wanted) == nil, 'waits for the links')
+  ns.GetItemInfo = getInfo
+  Shopping:Clear()
+
   -- Every recipe can be broken down, none goes round in circles
   for id in pairs(ns.Data.spells) do Shopping:Change(id, 1) end
   Shopping:GetMaterials()
@@ -2489,6 +2548,7 @@ do
   Theme:Init(saved); assert(not Theme:NeedsReload(), 'taken after it')
   ns.TooltipSettings:_Create(); ns.TooltipSettings:_Update()
   ns.ShoppingFrame:_Create()
+  ns.GuildFrame:_Create()
   ns.WhatsNew:_Create()
   ns.UI:_Create()
   Theme:Init({ theme = 'forever' })

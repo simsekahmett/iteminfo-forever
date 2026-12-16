@@ -198,6 +198,16 @@ guild is not. Recipes are sent once, then only when a character learns a
 new one. `/iteminfo guild` stops sharing yours, and tells the guild to
 forget them.
 
+The tooltip of a recipe also names the guild members who have its
+profession but don't know it yet, so you know whom to hand it to. The skill
+is not shared: some of them may not be able to learn it yet.
+
+*Guild professions* in the window, or `/iteminfo professions`, lists who has
+which profession and how many recipes each of them knows. Under each
+profession, *Recipes nobody in your guild knows* unfolds the recipes learnt
+from a recipe item that are still missing. Only ItemInfo users are counted,
+for the professions whose window they have opened.
+
 ### What a creature drops
 
 Hover a creature, or target it, and its tooltip lists the few items worth
@@ -260,6 +270,10 @@ rest costs at the prices known. It opens beside the auction house when there
 is something to make, unless you untick that in `/iteminfo settings`. Reagents that are crafted themselves, such as
 bolts of cloth, are broken down into their own materials; what vendors sell,
 transmutes and leather conversions are not, unless you right-click them.
+
+*Ask guild* writes the materials you are missing to guild chat with their
+links, those vendors sell left out, so that members without ItemInfo see them
+too.
 
 ### Gathering
 
@@ -370,6 +384,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo alerts` | Turn the wishlist alerts on or off |
 | `/iteminfo map` | Show or hide the wishlist stars on the world map |
 | `/iteminfo guild` | Share your recipes with your guild, or stop |
+| `/iteminfo professions` | Open or close the guild professions |
 | `/iteminfo news` | Show what is new in this version |
 | `/iteminfo help` | List the commands |
 

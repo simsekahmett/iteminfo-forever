@@ -1602,6 +1602,17 @@ function UI:_RefreshTree()
     end,
   }
 
+  if IsInGuild() then
+    nodes[#nodes + 1] = {
+      key = 'guild',
+      text = L['Guild professions'],
+      icon = ICONS .. 'INV_Misc_Note_01',
+      action = function()
+        ns.GuildFrame:Toggle()
+      end,
+    }
+  end
+
   local owned = ns.Inventory:GetItems()
   nodes[#nodes + 1] = {
     key = 'owned',

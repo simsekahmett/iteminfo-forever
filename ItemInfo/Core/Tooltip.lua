@@ -103,11 +103,9 @@ local function ClassColored(name, class)
   return name
 end
 
--- Adds the members of the guild who know a spell, those online in the color
--- of their class, the others in gray. Returns whether some were hidden.
-local function AddGuildCrafters(tooltip, spellId, title)
-  local crafters = ns.Guild:GetCrafters(spellId)
-
+-- Adds a list of members of the guild, those online in the color of their
+-- class, the others in gray. Returns whether some were hidden.
+local function AddGuildMembers(tooltip, crafters, title)
   if #crafters == 0 then
     return false
   end
@@ -137,6 +135,10 @@ local function AddGuildCrafters(tooltip, spellId, title)
   end
 
   return rest > 0 and limit == guildLimit
+end
+
+local function AddGuildCrafters(tooltip, spellId, title)
+  return AddGuildMembers(tooltip, ns.Guild:GetCrafters(spellId), title)
 end
 
 -- Returns the player's zone and position in percent, if known
@@ -754,11 +756,18 @@ local function AddRecipeStatus(tooltip, itemId)
   AddSpace(tooltip)
   AddStatus(tooltip, spellId, '', true, Config:HasDetail('recipe', 'alts'))
 
-  if not Config:HasDetail('recipe', 'guild') then
-    return false
+  local isFolded = false
+
+  if Config:HasDetail('recipe', 'guild') then
+    isFolded = AddGuildCrafters(tooltip, spellId, L['Known in your guild by'])
   end
 
-  return AddGuildCrafters(tooltip, spellId, L['Known in your guild by'])
+  if Config:HasDetail('recipe', 'lacking') then
+    isFolded = AddGuildMembers(tooltip, ns.Guild:GetLacking(spellId), L["Guild members who don't know it"])
+      or isFolded
+  end
+
+  return isFolded
 end
 
 -- Adds whether an item is on the wishlist, or a reagent of one on it
