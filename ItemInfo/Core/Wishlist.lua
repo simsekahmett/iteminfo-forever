@@ -50,6 +50,24 @@ local function JoinNames(itemIds)
   return table.concat(names, ', ')
 end
 
+-- Copies the list to the character's account wide entry, where the guild
+-- sharing finds it, and tells the guild of the change
+function Wishlist:_Share()
+  local player = ns.Professions:_GetPlayer()
+
+  if player.wishlist == nil and next(self.items) == nil then
+    return
+  end
+
+  local copy = {}
+  for itemId in pairs(self.items) do
+    copy[itemId] = true
+  end
+
+  player.wishlist = copy
+  ns.Guild:_QueueCheck()
+end
+
 function Wishlist:Has(itemId)
   return self.items ~= nil and self.items[itemId] ~= nil
 end
@@ -70,6 +88,7 @@ function Wishlist:Add(itemId)
     end
   end
   ns.Print(self.STAR .. ' ' .. L['%s added to your wishlist.']:format(GetLink(itemId)))
+  self:_Share()
 end
 
 function Wishlist:Remove(itemId)
@@ -79,6 +98,7 @@ function Wishlist:Remove(itemId)
 
   self.items[itemId] = nil
   ns.Print(L['%s removed from your wishlist.']:format(GetLink(itemId)))
+  self:_Share()
 end
 
 -- Adds or removes an item, returns whether it's on the list
@@ -421,6 +441,7 @@ function Wishlist:_OnBags()
     if count > (entry.count or 0) then
       self.items[itemId] = nil
       ns.Print(self.STAR .. ' ' .. L['Obtained %s, it is off your wishlist.']:format(DB:GetColoredName(itemId)))
+      self:_Share()
 
       if ns.UI.OnWishlistChanged then
         ns.UI:OnWishlistChanged()
@@ -438,6 +459,7 @@ function Wishlist:Init(saved)
   self.items = saved.wishlist
   self.options = saved.alerts
   self.alerted = {}
+  self:_Share()
 
   -- A second login, as the tests run, must not alert twice
   if self.isHooked then

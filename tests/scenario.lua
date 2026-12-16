@@ -1423,6 +1423,60 @@ do
   SlashCmdList.ITEMINFO('professions')
   assert(not Frame.frame:IsShown(), 'closed')
 
+  -- A tab on the game's guild window opens it, added once that is loaded
+  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
+  assert(Frame.tab == nil, 'no guild window yet')
+  CommunitiesFrame = { RosterTab = CreateFrame('Button'), GuildInfoTab = CreateFrame('Button') }
+  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
+  local tab = Frame.tab
+  assert(tab, 'tab added')
+  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
+  assert(Frame.tab == tab, 'only once')
+  tab:GetScript('OnEnter')(tab)
+  tab:GetScript('OnLeave')(tab)
+  tab:GetScript('OnClick')(tab)
+  assert(Frame.frame:IsShown(), 'opened by the tab')
+  tab:GetScript('OnClick')(tab)
+  assert(not Frame.frame:IsShown(), 'and closed')
+  Frame = ns.GuildWishlistFrame
+  if Frame.frame then Frame.frame:Hide() end
+  Frame.tab:GetScript('OnClick')(Frame.tab)
+  assert(Frame.frame:IsShown(), 'the second tab')
+  Frame.tab:GetScript('OnClick')(Frame.tab)
+  CommunitiesFrame = nil
+
+  -- Wishlists are shared the same way, and only once changed
+  SENT = {}
+  ns.Wishlist:Add(5764); Tick(31)
+  hear('A1;Test Vendor', 'WHISPER'); Tick(10)
+  local lists = sent('^L1;Test Vendor;', 'GUILD')
+  assert(#lists == 1, 'wishlist sent: ' .. #lists)
+  SENT = {}
+  hear('W1;Friend=abc'); Tick(3)
+  assert(#sent('^A1;Friend$', 'WHISPER') == 1, 'asked for a wishlist')
+  hear((lists[1][2]:gsub('^L1;Test Vendor;', 'L1;Friend;')))
+  local wanting = Guild:GetWanting(5764)
+  assert(#wanting == 1 and wanting[1].name == 'Friend', 'wanting: ' .. #wanting)
+  text = tipText(5764)
+  assert(text:find(L['Wanted in your guild by'] .. ': Friend', 1, true), text)
+  local wishlists = Guild:GetWishlists()
+  assert(wishlists[1].name == 'Friend' and wishlists[1].items[1] == 5764, 'listed')
+
+  local Lists = ns.GuildWishlistFrame
+  if Lists.frame then Lists.frame:Hide() end
+  SlashCmdList.ITEMINFO('wishlists')
+  assert(Lists.frame:IsShown() and Lists.lines[1].header and Lists.lines[2].ref == 5764, 'the window')
+  SlashCmdList.ITEMINFO('wishlists')
+
+  -- An emptied list is told too
+  SENT = {}; NOW = NOW + 100
+  ns.Wishlist:Remove(5764); Tick(31)
+  assert(#sent('^W1;', 'GUILD') == 1, 'announced when emptied')
+  hear('A1;Test Vendor', 'WHISPER'); Tick(10)
+  local empty = sent('^L1;Test Vendor;', 'GUILD')
+  hear((empty[1][2]:gsub('^L1;Test Vendor;', 'L1;Friend;')))
+  assert(#Guild:GetWanting(5764) == 0, 'no longer wanted')
+
   -- The same digest is not asked for again, a new one is
   SENT = {}; NOW = NOW + 200
   local digest = parts[1][2]:match('^D1;Alty;(%w+);')
@@ -1466,6 +1520,31 @@ do
   assert(#Guild:GetCrafters(6693) == 4, 'still shown')
   SlashCmdList.ITEMINFO('guild'); Tick(3)
   assert(#sent('^S1;Alty=', 'GUILD') == 1, 'sharing again')
+
+  -- The settings turn each sharing, and the tabs, on their own
+  ns.TooltipSettings:Show()
+  local function click(check, isOn)
+    function check:GetChecked() return isOn end
+    check:GetScript('OnClick')(check)
+  end
+  local settings = ns.TooltipSettings
+  SENT = {}; NOW = NOW + 100
+  click(settings.wishlistCheck, false); Tick(5)
+  assert(not Guild:IsSharingWishlist() and Guild:IsSharingRecipes(), 'only the wishlist')
+  assert(#sent('^Y1;', 'GUILD') == 1 and #sent('^X1;') == 0, 'the wishlist withdrawn')
+  SENT = {}
+  hear('A1;Test Vendor', 'WHISPER'); Tick(5)
+  assert(#sent('^L1;') == 0, 'not sent')
+  click(settings.wishlistCheck, true); Tick(5)
+  assert(#sent('^W1;', 'GUILD') == 1, 'announced again')
+  click(settings.recipesCheck, false); Tick(5)
+  assert(not Guild:IsSharingRecipes() and Guild:IsSharingWishlist(), 'only the recipes')
+  click(settings.recipesCheck, true); Tick(5)
+  click(settings.tabsCheck, false)
+  assert(not Guild:HasTabs() and not ns.GuildFrame.tab:IsShown(), 'tabs hidden')
+  click(settings.tabsCheck, true)
+  assert(ns.GuildFrame.tab:IsShown() and ns.GuildWishlistFrame.tab:IsShown(), 'tabs back')
+  ns.TooltipSettings.frame:Hide()
 
   -- Forgotten after a month without being announced
   NOW = NOW + 31 * 24 * 60 * 60

@@ -1611,6 +1611,14 @@ function UI:_RefreshTree()
         ns.GuildFrame:Toggle()
       end,
     }
+    nodes[#nodes + 1] = {
+      key = 'guildWishlists',
+      text = L['Guild wishlists'],
+      icon = STAR_TEXTURE,
+      action = function()
+        ns.GuildWishlistFrame:Toggle()
+      end,
+    }
   end
 
   local owned = ns.Inventory:GetItems()

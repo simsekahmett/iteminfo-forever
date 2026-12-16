@@ -125,6 +125,10 @@ transmutes and leather conversions are not, unless you right-click them.
 
 *Guild professions* in the window, or `/iteminfo professions`, lists who in your guild has which profession, and the recipes none of them knows. The tooltip of a recipe names the members of its profession who don't know it yet, so you know whom to hand it to. Only ItemInfo users are counted, for the professions whose window they have opened.
 
+### Your guild's wishlists
+
+Guild members with ItemInfo share their wishlists: item tooltips name who wants an item, and *Guild wishlists* (the star tab on the guild window, or `/iteminfo wishlists`) lists what each of them is after. `/iteminfo guild` stops sharing yours.
+
 ### Gathering
 
 Herbs and ores tell which plants and veins they come from, the skill needed
@@ -190,6 +194,7 @@ A character is counted once you have logged in on it, its bank once the bank has
 - `/iteminfo forget <name>` - forget the items of a character that is gone
 - `/iteminfo shop` - open or close the shopping list
 - `/iteminfo professions` - open or close the guild professions
+- `/iteminfo wishlists` - open or close the guild wishlists
 - `/iteminfo alerts` - turn the wishlist alerts on or off
 - `/iteminfo map` - show or hide the wishlist stars on the world map
 - `/iteminfo news` - show what is new in this version

@@ -18,6 +18,9 @@ local _, ns = ...
 -- characters it has no recipes of, or older ones, so the recipes are sent
 -- once, and again only when the character learns a new one.
 --
+-- The wishlists are shared the same way, with W1 to announce them, A1 to ask
+-- for one, L1 for the list itself and Y1 to withdraw it.
+--
 -- A character is shared while it is in the guild the player is in now: the
 -- alts of other guilds stay out of it. The recipes received are kept by realm
 -- and guild, until the character has not been announced for a month.
@@ -121,7 +124,73 @@ local function Changed()
   if ns.GuildFrame then
     ns.GuildFrame.isDirty = true
   end
+
+  if ns.GuildWishlistFrame then
+    ns.GuildWishlistFrame.isDirty = true
+  end
 end
+
+-- Returns the items of a wishlist's text, nil if it is not one
+local function ParseWishlist(text)
+  local class, list = text:match('^(%u*):([%w,]*)$')
+  if class == nil then
+    return nil
+  end
+
+  local items = {}
+
+  for code in list:gmatch('[^,]+') do
+    local itemId = tonumber(code, 36)
+
+    if itemId ~= nil and itemId > 0 then
+      items[itemId] = true
+    end
+  end
+
+  return class ~= '' and class or nil, items
+end
+
+-- Returns a character's wishlist as text, as its recipes are, and nil for a
+-- character that never had one. An emptied list is still told, so that the
+-- others drop the items.
+local function SerializeWishlist(character)
+  if character.wishlist == nil then
+    return nil
+  end
+
+  local items = {}
+
+  for itemId in pairs(character.wishlist) do
+    items[#items + 1] = itemId
+  end
+
+  table.sort(items)
+
+  for index, itemId in ipairs(items) do
+    items[index] = Base36(itemId)
+  end
+
+  return (character.class or '') .. ':' .. table.concat(items, ',')
+end
+
+-- What is shared: the kinds of its messages, where what is received is kept,
+-- and how a character's is written and read
+local RECIPES = {
+  announce = 'S1', ask = 'Q1', data = 'D1', withdraw = 'X1',
+  store = 'guilds', flag = 'share', field = 'known', parse = Parse,
+  serialize = function(character)
+    local text, count = Serialize(character)
+    return count > 0 and text or nil
+  end,
+}
+
+local WISHLISTS = {
+  announce = 'W1', ask = 'A1', data = 'L1', withdraw = 'Y1',
+  store = 'wishlists', flag = 'shareWishlist', field = 'items', parse = ParseWishlist,
+  serialize = SerializeWishlist,
+}
+
+local KINDS = { RECIPES, WISHLISTS }
 
 local function Send(message, channel, target)
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then
@@ -165,18 +234,18 @@ end
 
 -- Returns the characters of the player that are shared with the guild, by
 -- name, with their text and digest: { text, digest }
-function Guild:_GetShared()
+function Guild:_GetShared(kind)
   local shared = {}
 
-  if not self.saved.share or self.guildName == nil then
+  if not self.saved[(kind or RECIPES).flag] or self.guildName == nil then
     return shared
   end
 
   for name, character in pairs(self:_GetOwn()) do
     if character.guild == self.guildName then
-      local text, count = Serialize(character)
+      local text = (kind or RECIPES).serialize(character)
 
-      if count > 0 then
+      if text ~= nil then
         shared[name] = { text = text, digest = Digest(text) }
       end
     end
@@ -185,14 +254,15 @@ function Guild:_GetShared()
   return shared
 end
 
--- Returns the recipes received from the guild the player is in, by name
-function Guild:_GetStore()
+-- Returns what was received from the guild the player is in, by name: the
+-- recipes, unless another kind is given
+function Guild:_GetStore(kind)
   if self.guildName == nil then
     return nil
   end
 
   local _, realm = self:_GetOwn()
-  local guilds = self.saved.guilds
+  local guilds = self.saved[(kind or RECIPES).store]
   guilds[realm] = guilds[realm] or {}
   guilds[realm][self.guildName] = guilds[realm][self.guildName] or {}
 
@@ -203,21 +273,25 @@ end
 function Guild:_Prune()
   local now = time()
 
-  for realm, guilds in pairs(self.saved.guilds) do
-    for guildName, characters in pairs(guilds) do
-      for name, character in pairs(characters) do
-        if now - (character.seen or 0) > maxAge then
-          characters[name] = nil
+  for _, kind in ipairs(KINDS) do
+    local realms = self.saved[kind.store]
+
+    for realm, guilds in pairs(realms) do
+      for guildName, characters in pairs(guilds) do
+        for name, character in pairs(characters) do
+          if now - (character.seen or 0) > maxAge then
+            characters[name] = nil
+          end
+        end
+
+        if next(characters) == nil then
+          guilds[guildName] = nil
         end
       end
 
-      if next(characters) == nil then
-        guilds[guildName] = nil
+      if next(guilds) == nil then
+        realms[realm] = nil
       end
-    end
-
-    if next(guilds) == nil then
-      self.saved.guilds[realm] = nil
     end
   end
 end
@@ -301,10 +375,10 @@ function Guild:_QueueList(kind, items, channel, target)
 end
 
 -- Returns the shared characters with their digests, in order
-function Guild:_GetAnnouncement()
+function Guild:_GetAnnouncement(kind)
   local items = {}
 
-  for name, character in pairs(self:_GetShared()) do
+  for name, character in pairs(self:_GetShared(kind)) do
     items[#items + 1] = name .. '=' .. character.digest
   end
 
@@ -314,42 +388,51 @@ end
 
 -- Announces the shared characters and their digests. An empty announcement
 -- to the guild still asks the others for theirs.
-function Guild:_Announce(channel, target)
-  local items = self:_GetAnnouncement()
+function Guild:_Announce(kind, channel, target)
+  local items = self:_GetAnnouncement(kind)
   local text = table.concat(items, ',')
 
   -- The same announcement to the guild is not repeated so soon
   if channel == 'GUILD' then
-    if text == self.announced and GetTime() - self.announcedAt < announceDelay then
+    local last = self.announced[kind]
+    if last ~= nil and text == last.text and GetTime() - last.at < announceDelay then
       return
     end
 
-    self.announced, self.announcedAt = text, GetTime()
+    self.announced[kind] = { text = text, at = GetTime() }
   end
 
-  self:_QueueList('S1', items, channel, target)
+  self:_QueueList(kind.announce, items, channel, target)
 end
 
--- Sends a character's recipes to the guild, in parts
-function Guild:_SendRecipes(name)
-  local character = self:_GetShared()[name]
-  if character == nil or GetTime() - (self.sentAt[name] or -math.huge) < sendInterval then
+-- Announces everything shared
+function Guild:_AnnounceAll()
+  for _, kind in ipairs(KINDS) do
+    self:_Announce(kind, 'GUILD')
+  end
+end
+
+-- Sends a character's recipes or wishlist to the guild, in parts
+function Guild:_SendData(kind, name)
+  local character = self:_GetShared(kind)[name]
+  local key = kind.data .. name
+  if character == nil or GetTime() - (self.sentAt[key] or -math.huge) < sendInterval then
     return
   end
 
-  self.sentAt[name] = GetTime()
+  self.sentAt[key] = GetTime()
 
   local text = character.text
   local parts = math.max(1, math.ceil(#text / partLength))
 
   for part = 1, parts do
     local slice = text:sub((part - 1) * partLength + 1, part * partLength)
-    self:_Queue(string.format('D1;%s;%s;%d;%d;%s', name, character.digest, part, parts, slice), 'GUILD')
+    self:_Queue(string.format('%s;%s;%s;%d;%d;%s', kind.data, name, character.digest, part, parts, slice), 'GUILD')
   end
 end
 
--- Announces the characters again once a recipe has been learnt, if their
--- recipes have changed
+-- Announces the characters again once a recipe has been learnt or a wishlist
+-- edited, if what they share has changed
 function Guild:_QueueCheck()
   if self.isCheckQueued or self.guildName == nil then
     return
@@ -359,14 +442,18 @@ function Guild:_QueueCheck()
   C_Timer.After(announceDelay, function()
     self.isCheckQueued = false
 
-    if self.announced ~= nil and table.concat(self:_GetAnnouncement(), ',') ~= self.announced then
-      self:_Announce('GUILD')
+    for _, kind in ipairs(KINDS) do
+      local last = self.announced[kind]
+
+      if last ~= nil and table.concat(self:_GetAnnouncement(kind), ',') ~= last.text then
+        self:_Announce(kind, 'GUILD')
+      end
     end
   end)
 end
 
-function Guild:_OnAnnounce(list, channel, sender)
-  local store, own = self:_GetStore(), self:_GetOwn()
+function Guild:_OnAnnounce(kind, list, channel, sender)
+  local store, own = self:_GetStore(kind), self:_GetOwn()
   if store == nil then
     return
   end
@@ -379,32 +466,32 @@ function Guild:_OnAnnounce(list, channel, sender)
 
       if character ~= nil and character.digest == digest then
         character.seen = time()
-      elseif GetTime() - (self.askedAt[name] or -math.huge) >= askInterval then
-        self.askedAt[name] = GetTime()
+      elseif GetTime() - (self.askedAt[kind.ask .. name] or -math.huge) >= askInterval then
+        self.askedAt[kind.ask .. name] = GetTime()
         wanted[#wanted + 1] = name
       end
     end
   end
 
   if #wanted > 0 then
-    self:_QueueList('Q1', wanted, 'WHISPER', sender)
+    self:_QueueList(kind.ask, wanted, 'WHISPER', sender)
   end
 
   -- A client that just logged in is told about the characters shared here,
   -- whispers are not answered, or two clients would answer each other
-  if channel == 'GUILD' and next(self:_GetShared()) ~= nil then
-    self:_Announce('WHISPER', sender)
+  if channel == 'GUILD' and next(self:_GetShared(kind)) ~= nil then
+    self:_Announce(kind, 'WHISPER', sender)
   end
 end
 
-function Guild:_OnRequest(list)
+function Guild:_OnRequest(kind, list)
   for name in list:gmatch('[^,]+') do
-    self:_SendRecipes(name)
+    self:_SendData(kind, name)
   end
 end
 
-function Guild:_OnRecipes(name, digest, part, parts, text, sender)
-  local store = self:_GetStore()
+function Guild:_OnData(kind, name, digest, part, parts, text, sender)
+  local store = self:_GetStore(kind)
   if store == nil or self:_GetOwn()[name] ~= nil then
     return
   end
@@ -418,7 +505,7 @@ function Guild:_OnRecipes(name, digest, part, parts, text, sender)
     return
   end
 
-  local key = sender .. ';' .. name .. ';' .. digest
+  local key = kind.data .. ';' .. sender .. ';' .. name .. ';' .. digest
   local buffer = self.buffers[key]
 
   if buffer == nil or GetTime() - buffer.startedAt > partTimeout then
@@ -442,15 +529,15 @@ function Guild:_OnRecipes(name, digest, part, parts, text, sender)
     return
   end
 
-  local class, known = Parse(whole)
-  if known ~= nil then
-    store[name] = { class = class, by = sender, digest = digest, seen = time(), known = known }
+  local class, content = kind.parse(whole)
+  if content ~= nil then
+    store[name] = { class = class, by = sender, digest = digest, seen = time(), [kind.field] = content }
     Changed()
   end
 end
 
-function Guild:_OnWithdraw(list, sender)
-  local store = self:_GetStore()
+function Guild:_OnWithdraw(kind, list, sender)
+  local store = self:_GetStore(kind)
   if store == nil then
     return
   end
@@ -468,8 +555,8 @@ function Guild:_Receive(text, channel, sender)
     return
   end
 
-  local kind, rest = text:match('^(%u1);(.*)$')
-  if kind == nil then
+  local message, rest = text:match('^(%u1);(.*)$')
+  if message == nil then
     return
   end
 
@@ -485,18 +572,20 @@ function Guild:_Receive(text, channel, sender)
 
   self.online[name] = true
 
-  if kind == 'S1' then
-    self:_OnAnnounce(rest, channel, sender)
-  elseif kind == 'Q1' and channel == 'WHISPER' then
-    self:_OnRequest(rest)
-  elseif kind == 'D1' and channel == 'GUILD' then
-    local character, digest, part, parts, slice = rest:match('^([^;]+);(%w+);(%d+);(%d+);(.*)$')
+  for _, kind in ipairs(KINDS) do
+    if message == kind.announce then
+      self:_OnAnnounce(kind, rest, channel, sender)
+    elseif message == kind.ask and channel == 'WHISPER' then
+      self:_OnRequest(kind, rest)
+    elseif message == kind.data and channel == 'GUILD' then
+      local character, digest, part, parts, slice = rest:match('^([^;]+);(%w+);(%d+);(%d+);(.*)$')
 
-    if character ~= nil then
-      self:_OnRecipes(character, digest, tonumber(part), tonumber(parts), slice, name)
+      if character ~= nil then
+        self:_OnData(kind, character, digest, tonumber(part), tonumber(parts), slice, name)
+      end
+    elseif message == kind.withdraw and channel == 'GUILD' then
+      self:_OnWithdraw(kind, rest, name)
     end
-  elseif kind == 'X1' and channel == 'GUILD' then
-    self:_OnWithdraw(rest, name)
   end
 end
 
@@ -631,45 +720,164 @@ function Guild:GetProfession(profession)
   return members, unknown
 end
 
--- Turns sharing on or off, returns whether it is on. Turning it off tells
--- the guild to forget the characters shared so far.
-function Guild:ToggleSharing()
-  if self.saved.share then
-    local names = {}
-    for name in pairs(self:_GetShared()) do
-      names[#names + 1] = name
-    end
+-- Returns the guild's characters, but the player's own, that have an item on
+-- their wishlist: { name, class, online }
+function Guild:GetWanting(itemId)
+  local store = self:_GetStore(WISHLISTS)
+  local wanting = {}
 
-    table.sort(names)
-    if #names > 0 then
-      self:_QueueList('X1', names, 'GUILD')
-    end
+  if store == nil then
+    return wanting
+  end
 
-    self.saved.share = false
-    self.announced = nil
-  else
-    self.saved.share = true
+  local own = self:_GetOwn()
 
-    if self.guildName ~= nil then
-      self:_Announce('GUILD')
+  for name, character in pairs(store) do
+    if own[name] == nil and character.items ~= nil and character.items[itemId] then
+      wanting[#wanting + 1] = { name = name, class = character.class, online = self.online[name] == true }
     end
   end
 
-  return self.saved.share
+  table.sort(wanting, ByPresence)
+  return wanting
+end
+
+-- Returns the guild's characters with something on their wishlist, the
+-- player's own in it included: { name, class, online, isOwn, by, items }, the
+-- items in order
+function Guild:GetWishlists()
+  local store = self:_GetStore(WISHLISTS)
+  local members = {}
+
+  if store == nil then
+    return members
+  end
+
+  local own = self:_GetOwn()
+
+  local function Add(name, character, wanted, isOwn)
+    local items = {}
+
+    for itemId in pairs(wanted or {}) do
+      items[#items + 1] = itemId
+    end
+
+    if #items > 0 then
+      table.sort(items)
+      members[#members + 1] = {
+        name = name, class = character.class, items = items, isOwn = isOwn, by = character.by,
+        online = not isOwn and self.online[name] == true,
+      }
+    end
+  end
+
+  for name, character in pairs(store) do
+    if own[name] == nil then
+      Add(name, character, character.items, false)
+    end
+  end
+
+  for name, character in pairs(own) do
+    if character.guild == self.guildName then
+      Add(name, character, character.wishlist, true)
+    end
+  end
+
+  table.sort(members, ByPresence)
+  return members
+end
+
+-- Turns the sharing of a kind on or off. Turning it off tells the guild to
+-- forget what was shared so far.
+function Guild:_SetShared(kind, isOn)
+  if (self.saved[kind.flag] and true or false) == isOn then
+    return
+  end
+
+  if isOn then
+    self.saved[kind.flag] = true
+
+    if self.guildName ~= nil then
+      self:_Announce(kind, 'GUILD')
+    end
+
+    return
+  end
+
+  local names = {}
+  for name in pairs(self:_GetShared(kind)) do
+    names[#names + 1] = name
+  end
+
+  table.sort(names)
+  if #names > 0 then
+    self:_QueueList(kind.withdraw, names, 'GUILD')
+  end
+
+  self.saved[kind.flag] = false
+  self.announced[kind] = nil
+end
+
+function Guild:IsSharingRecipes()
+  return self.saved.share == true
+end
+
+function Guild:SetSharingRecipes(isOn)
+  self:_SetShared(RECIPES, isOn and true or false)
+end
+
+function Guild:IsSharingWishlist()
+  return self.saved.shareWishlist == true
+end
+
+function Guild:SetSharingWishlist(isOn)
+  self:_SetShared(WISHLISTS, isOn and true or false)
+end
+
+-- Turns all sharing off, or on when none of it is, returns whether it is on
+function Guild:ToggleSharing()
+  local isOn = not (self:IsSharingRecipes() or self:IsSharingWishlist())
+
+  self:SetSharingRecipes(isOn)
+  self:SetSharingWishlist(isOn)
+  return isOn
+end
+
+-- Whether the game's guild window gets ItemInfo's tabs
+function Guild:HasTabs()
+  return self.saved.tabs ~= false
+end
+
+function Guild:SetTabs(isShown)
+  self.saved.tabs = isShown and true or false
+
+  if ns.GuildFrame then
+    ns.GuildFrame:UpdateTabs()
+  end
 end
 
 function Guild:Init(saved)
   saved.guildShare = saved.guildShare or { share = true, guilds = {} }
   self.saved = saved.guildShare
+  -- Whoever had stopped sharing recipes doesn't share a wishlist either
+  if self.saved.shareWishlist == nil then
+    self.saved.shareWishlist = self.saved.share
+  end
   self.saved.guilds = self.saved.guilds or {}
+  self.saved.wishlists = self.saved.wishlists or {}
 
   self.queue = self.queue or {}
   self.online = self.online or {}
   self.sentAt, self.askedAt, self.buffers = {}, {}, {}
-  self.announcedAt = -math.huge
+  self.announced = {}
 
   self:_Prune()
   self:_ReadGuild()
+
+  -- Another addon may have loaded the guild window before this one
+  if ns.GuildFrame then
+    ns.GuildFrame:UpdateTabs()
+  end
 
   if not self.isListening then
     self.isListening = true
@@ -688,7 +896,7 @@ function Guild:Init(saved)
       local before = self.guildName
 
       if self:_ReadGuild() ~= nil and before ~= self.guildName then
-        self:_Announce('GUILD')
+        self:_AnnounceAll()
       end
     end)
 
@@ -721,7 +929,7 @@ function Guild:Init(saved)
     end
 
     if self:_ReadGuild() ~= nil then
-      self:_Announce('GUILD')
+      self:_AnnounceAll()
     end
   end)
 end

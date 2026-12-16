@@ -202,11 +202,22 @@ The tooltip of a recipe also names the guild members who have its
 profession but don't know it yet, so you know whom to hand it to. The skill
 is not shared: some of them may not be able to learn it yet.
 
-*Guild professions* in the window, or `/iteminfo professions`, lists who has
+*Guild professions* in the window, the ItemInfo tab at the side of the game's
+guild window, or `/iteminfo professions`, lists who has
 which profession and how many recipes each of them knows. Under each
 profession, *Recipes nobody in your guild knows* unfolds the recipes learnt
 from a recipe item that are still missing. Only ItemInfo users are counted,
 for the professions whose window they have opened.
+
+### Wishlists of your guild
+
+The ItemInfo users of a guild share the wishlists of their characters too:
+the tooltip of an item names who wants it, and *Guild wishlists* in the
+window, the star tab at the side of the game's guild window, or
+`/iteminfo wishlists`, lists what each member is after. `/iteminfo guild`
+stops sharing yours, along with your recipes. The settings
+(`/iteminfo settings`) turn the sharing of each on its own, and hide the tabs
+on the guild window.
 
 ### What a creature drops
 
@@ -383,8 +394,9 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo shop` | Open or close the shopping list |
 | `/iteminfo alerts` | Turn the wishlist alerts on or off |
 | `/iteminfo map` | Show or hide the wishlist stars on the world map |
-| `/iteminfo guild` | Share your recipes with your guild, or stop |
+| `/iteminfo guild` | Share your recipes and wishlist with your guild, or stop |
 | `/iteminfo professions` | Open or close the guild professions |
+| `/iteminfo wishlists` | Open or close the guild wishlists |
 | `/iteminfo news` | Show what is new in this version |
 | `/iteminfo help` | List the commands |
 

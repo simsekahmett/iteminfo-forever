@@ -776,7 +776,9 @@ local function AddWishlist(tooltip, itemId)
   local isWanted = Wishlist:Has(itemId)
   local needs, have = Wishlist:GetNeeds(itemId)
 
-  if not isWanted and needs == nil then
+  local wanting = Config:HasDetail('wishlist', 'guild') and ns.Guild:GetWanting(itemId) or {}
+
+  if not isWanted and needs == nil and #wanting == 0 then
     return false
   end
 
@@ -791,7 +793,7 @@ local function AddWishlist(tooltip, itemId)
                       DB:GetColoredName(need.itemId), Wishlist:FormatProgress(have, need.count)), 1, 1, 1)
   end
 
-  return false
+  return AddGuildMembers(tooltip, wanting, L['Wanted in your guild by'])
 end
 
 -- Returns whether ItemInfo adds anything to the tooltip of an item

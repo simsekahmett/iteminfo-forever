@@ -53,7 +53,8 @@ Config.SECTIONS = {
   -- What the player's characters have of it
   { key = 'owners', label = 'Your characters', limit = 4, expanded = 15,
     details = { { 'where', 'Where they have it' } } },
-  { key = 'wishlist', label = 'Wishlist' },
+  { key = 'wishlist', label = 'Wishlist',
+    details = { { 'guild', 'Guild members' } } },
   { key = 'hint', label = 'Hints',
     details = { { 'click', 'The click that looks up an item' }, { 'shift', 'Hold Shift for more' } } },
 }

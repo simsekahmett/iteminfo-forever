@@ -456,6 +456,25 @@ function TooltipSettings:_Create()
   end)
   self.auctionCheck:SetPoint('TOPLEFT', PADDING - 4, top)
 
+  -- What the guild gets, and what its window shows, two to a line
+  local function GuildCheck(label, column, line, set)
+    local check = CreateCheck(frame, label, set)
+    check:SetPoint('TOPLEFT', PADDING - 4 + column * 220, top - line * 22)
+    return check
+  end
+
+  top = top - 22
+  self.recipesCheck = GuildCheck(L['Share recipes with guild'], 0, 0, function(isChecked)
+    ns.Guild:SetSharingRecipes(isChecked)
+  end)
+  self.wishlistCheck = GuildCheck(L['Share wishlist with guild'], 1, 0, function(isChecked)
+    ns.Guild:SetSharingWishlist(isChecked)
+  end)
+  self.tabsCheck = GuildCheck(L['Tabs on the guild window'], 0, 1, function(isChecked)
+    ns.Guild:SetTabs(isChecked)
+  end)
+  top = top - 22
+
   top = top - 28
   self:_CreateThemeRow(top)
 
@@ -587,6 +606,9 @@ function TooltipSettings:_Update()
 
   self.spacingCheck:SetChecked(Config:HasSpacing())
   self.auctionCheck:SetChecked(ns.Shopping:OpensAtAuctions())
+  self.recipesCheck:SetChecked(ns.Guild:IsSharingRecipes())
+  self.wishlistCheck:SetChecked(ns.Guild:IsSharingWishlist())
+  self.tabsCheck:SetChecked(ns.Guild:HasTabs())
   self:_UpdateTheme()
   self:_UpdateTextSize()
   self:_UpdateRows()

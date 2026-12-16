@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.4.0',
+    sections = {
+      {
+        title = 'Guild wishlists',
+        lines = {
+          'Guild wishlists lists what the members of your guild are after, and item tooltips name who wants an item. /iteminfo guild stops sharing yours.',
+          "Two tabs on the game's guild window open the professions and the wishlists of your guild.",
+          'The settings (/iteminfo settings) turn the sharing of recipes and wishlist, and the tabs, on or off.',
+        },
+      },
+    },
+  },
+  {
     version = '2.3.0',
     sections = {
       {
