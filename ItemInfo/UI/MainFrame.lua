@@ -153,7 +153,8 @@ local function AddSpell(lines, spellId, isWanted)
   local planned = ns.Shopping:GetPlanned(spellId)
 
   lines[#lines + 1] = {
-    text = '|cff40c040+ ' .. L['Add to shopping list'] .. '|r',
+    text = '+ ' .. L['Add to shopping list'],
+    button = true,
     right = planned > 0 and GRAY .. planned .. 'x|r' or nil,
     indent = 1,
     static = true,
@@ -431,7 +432,7 @@ end
 
 -- A box for a level, which takes digits only
 local function CreateLevelBox(parent, onChange)
-  local box = CreateFrame('EditBox', nil, parent, 'InputBoxTemplate')
+  local box = ns.Theme:EditBox(parent)
   box:SetSize(32, 20)
   box:SetAutoFocus(false)
   box:SetNumeric(true)
@@ -452,23 +453,13 @@ end
 -- reagent to list what is made with it. The filters hold for every
 -- category, until reset or the game is closed.
 function UI:_CreateFilterPanel(anchor)
-  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local panel = ns.Theme:CreateFrame(nil, self.frame)
   panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
   panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
   panel:EnableMouse(true)
   panel:Hide()
 
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 16,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
-  end
+  ns.Theme:Skin(panel, 'panel')
 
   local y = -PADDING
   local qualityTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
@@ -480,7 +471,7 @@ function UI:_CreateFilterPanel(anchor)
 
   for index, quality in ipairs(QUALITIES) do
     local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
-    local check = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+    local check = ns.Theme:CheckButton(panel)
     check:SetSize(22, 22)
     check:SetPoint('TOPLEFT', PADDING - 4 + column * 100, y - row * 22)
 
@@ -521,7 +512,7 @@ function UI:_CreateFilterPanel(anchor)
   y = y - 28
 
   -- Whether the search names a reagent, to list what is made with it
-  local usedInCheck = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+  local usedInCheck = ns.Theme:CheckButton(panel)
   usedInCheck:SetSize(22, 22)
   usedInCheck:SetPoint('TOPLEFT', PADDING - 4, y)
   usedInCheck.label = usedInCheck:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
@@ -544,7 +535,7 @@ function UI:_CreateFilterPanel(anchor)
   y = y - 24
 
   -- Whether a search looks into the tooltips of items as well as their names
-  local textCheck = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+  local textCheck = ns.Theme:CheckButton(panel)
   textCheck:SetSize(22, 22)
   textCheck:SetPoint('TOPLEFT', PADDING - 4, y)
   textCheck.label = textCheck:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
@@ -569,7 +560,7 @@ function UI:_CreateFilterPanel(anchor)
   y = y - 28
 
   -- The types of weapons and armor to keep, chosen in a panel of their own
-  local typeButton = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+  local typeButton = ns.Theme:Button(panel)
   typeButton:SetSize(FILTER_WIDTH - PADDING * 2, 22)
   typeButton:SetPoint('TOPLEFT', PADDING, y)
   typeButton:SetScript('OnClick', function()
@@ -588,7 +579,7 @@ function UI:_CreateFilterPanel(anchor)
   self.typeButton = typeButton
   y = y - 28
 
-  local reset = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+  local reset = ns.Theme:Button(panel)
   reset:SetSize(90, 22)
   reset:SetPoint('TOPLEFT', PADDING, y)
   reset:SetText(_G.RESET or L['Reset'])
@@ -612,23 +603,13 @@ local TYPE_COLUMN = 150
 -- The panel beside the filters lists the types of weapons and of armor, each
 -- to keep or not. The rows are made once the items are sorted into types.
 function UI:_CreateTypePanel(anchor)
-  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local panel = ns.Theme:CreateFrame(nil, self.frame)
   panel:SetPoint('TOPRIGHT', anchor, 'TOPLEFT', -2, 0)
   panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
   panel:EnableMouse(true)
   panel:Hide()
 
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 16,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
-  end
+  ns.Theme:Skin(panel, 'panel')
 
   panel.titles, panel.checks = {}, {}
   self.typePanel = panel
@@ -655,7 +636,7 @@ function UI:_RefreshTypePanel()
       local check = panel.checks[kind.key]
 
       if check == nil then
-        check = CreateFrame('CheckButton', nil, panel, 'UICheckButtonTemplate')
+        check = ns.Theme:CheckButton(panel)
         check:SetSize(22, 22)
         check.label = check:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
         check.label:SetPoint('LEFT', check, 'RIGHT', 1, 0)
@@ -805,23 +786,13 @@ end
 -- The panel below the order button lists the orders, picking the chosen one
 -- again reverses it
 function UI:_CreateSortPanel(anchor)
-  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local panel = ns.Theme:CreateFrame(nil, self.frame)
   panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
   panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
   panel:EnableMouse(true)
   panel:Hide()
 
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 16,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
-  end
+  ns.Theme:Skin(panel, 'panel')
 
   self.sortRows = {}
 
@@ -829,7 +800,7 @@ function UI:_CreateSortPanel(anchor)
     local row = CreateFrame('Button', nil, panel)
     row:SetSize(SORT_WIDTH - PADDING * 2, ROW_HEIGHT)
     row:SetPoint('TOPLEFT', PADDING, -PADDING - (index - 1) * ROW_HEIGHT)
-    row:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    ns.Theme:Highlight(row)
 
     row.label = row:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
     row.label:SetPoint('LEFT', 4, 0)
@@ -896,7 +867,7 @@ local CLASS_WIDTH = 104
 local function CreateChoice(parent, width, onClick)
   local choice = CreateFrame('Button', nil, parent)
   choice:SetSize(width, ROW_HEIGHT)
-  choice:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+  ns.Theme:Highlight(choice)
   choice.label = choice:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
   choice.label:SetPoint('LEFT', 4, 0)
   choice:SetScript('OnClick', function()
@@ -923,23 +894,13 @@ end
 -- The panel below the tier sets button: a tier, the faction of the PvP sets,
 -- and the class whose sets are listed or every class
 function UI:_CreateSetPanel(anchor)
-  local panel = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local panel = ns.Theme:CreateFrame(nil, self.frame)
   panel:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
   panel:SetFrameLevel(self.frame:GetFrameLevel() + 20)
   panel:EnableMouse(true)
   panel:Hide()
 
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 16,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
-  end
+  ns.Theme:Skin(panel, 'panel')
 
   local y = -PADDING
   local tierTitle = panel:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
@@ -1121,8 +1082,7 @@ end
 ------------------------------------------
 
 function UI:_Create()
-  local frame = CreateFrame('Frame', 'ItemInfoFrame', UIParent,
-                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local frame = ns.Theme:CreateFrame('ItemInfoFrame', UIParent)
   self.frame = frame
 
   frame:SetSize(WIDTH, HEIGHT)
@@ -1137,21 +1097,7 @@ function UI:_Create()
   frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
   frame:Hide()
 
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0, 0, 0, 0.95)
-  else
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    background:SetAllPoints()
-    background:SetColorTexture(0.05, 0.05, 0.05, 0.95)
-  end
+  ns.Theme:Skin(frame, 'window')
 
   -- Escape closes the window
   table.insert(UISpecialFrames, 'ItemInfoFrame')
@@ -1164,12 +1110,14 @@ function UI:_Create()
   local title = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormalLarge')
   title:SetPoint('LEFT', logo, 'RIGHT', 4, 0)
   title:SetText('ItemInfo')
+  ns.Theme:OwnTitle(title)
+  ns.Theme:OwnTitle(logo)
 
-  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', -2, -2)
+  local close = ns.Theme:CloseButton(frame)
+  ns.Theme:PlaceClose(frame, close)
 
   -- Lists the pieces of the tier sets, rather than searching them one by one
-  local setsButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local setsButton = ns.Theme:Button(frame)
   setsButton:SetSize(110, 22)
   setsButton:SetPoint('TOPRIGHT', -34, -7)
   setsButton:SetText(L['Tier sets'])
@@ -1193,7 +1141,7 @@ function UI:_Create()
   -- Search bar
   local left = PADDING + TREE_WIDTH + PADDING
 
-  local back = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local back = ns.Theme:Button(frame)
   back:SetSize(70, 22)
   back:SetPoint('TOPLEFT', left, -34)
   back:SetText(_G.BACK or L['Back'])
@@ -1202,7 +1150,7 @@ function UI:_Create()
   end)
   self.backButton = back
 
-  local search = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local search = ns.Theme:Button(frame)
   search:SetSize(90, 22)
   search:SetPoint('TOPRIGHT', -PADDING, -34)
   search:SetText(_G.SEARCH or L['Search'])
@@ -1210,7 +1158,7 @@ function UI:_Create()
     self:Search()
   end)
 
-  local filterButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local filterButton = ns.Theme:Button(frame)
   filterButton:SetSize(90, 22)
   filterButton:SetPoint('RIGHT', search, 'LEFT', -6, 0)
   filterButton:SetScript('OnClick', function()
@@ -1220,7 +1168,7 @@ function UI:_Create()
   end)
   self.filterButton = filterButton
 
-  local sortButton = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local sortButton = ns.Theme:Button(frame)
   sortButton:SetSize(160, 22)
   sortButton:SetPoint('RIGHT', filterButton, 'LEFT', -6, 0)
   sortButton:SetScript('OnClick', function()
@@ -1239,7 +1187,7 @@ function UI:_Create()
   sortButton.arrow:SetPoint('RIGHT', -8, 0)
   self.sortButton = sortButton
 
-  local editBox = CreateFrame('EditBox', nil, frame, 'InputBoxTemplate')
+  local editBox = ns.Theme:EditBox(frame)
   editBox:SetHeight(22)
   editBox:SetPoint('LEFT', back, 'RIGHT', 12, 0)
   editBox:SetPoint('RIGHT', sortButton, 'LEFT', -6, 0)
@@ -1468,6 +1416,7 @@ function UI:_CreateResizeGrips()
     local grip = CreateFrame('Button', nil, frame)
     grip:SetSize(16, 16)
     grip:SetPoint(corner, x, 3)
+    ns.Theme:Raise(frame, grip)
     grip:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up')
     grip:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight')
     grip:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down')
@@ -1551,6 +1500,24 @@ end
 -- Category tree
 ------------------------------------------
 
+local ICONS = 'Interface\\Icons\\'
+
+-- The icons of the item classes in the menu, by class ID
+local CLASS_ICONS = {
+  [0] = 'INV_Potion_54', [1] = 'INV_Misc_Bag_10', [2] = 'INV_Sword_04', [3] = 'INV_Misc_Gem_Ruby_01',
+  [4] = 'INV_Chest_Chain', [5] = 'INV_Misc_Dust_01', [6] = 'INV_Ammo_Arrow_01', [7] = 'INV_Fabric_Silk_01',
+  [9] = 'INV_Scroll_03', [11] = 'INV_Misc_Quiver_07', [12] = 'INV_Misc_Note_01', [13] = 'INV_Misc_Key_04',
+  [15] = 'INV_Misc_Gear_01', [18] = 'INV_Misc_Coin_01',
+}
+
+local function ClassIcon(id)
+  return ICONS .. (CLASS_ICONS[id] or 'INV_Misc_QuestionMark')
+end
+
+local function FactionIcon(faction)
+  return ICONS .. (faction:find('Horde') and 'INV_BannerPVP_01' or 'INV_BannerPVP_02')
+end
+
 local function ByName(a, b)
   return a.name < b.name
 end
@@ -1564,7 +1531,12 @@ function UI:_RefreshTree()
   end
   table.sort(classes, ByName)
 
-  nodes[#nodes + 1] = { key = 'all', text = L['All items'], right = Scanner:GetItemCount() }
+  nodes[#nodes + 1] = {
+    key = 'all',
+    text = L['All items'],
+    icon = ICONS .. 'INV_Misc_Book_09',
+    right = Scanner:GetItemCount(),
+  }
   nodes[#nodes + 1] = {
     key = 'wishlist',
     text = L['Wishlist'],
@@ -1576,6 +1548,7 @@ function UI:_RefreshTree()
   nodes[#nodes + 1] = {
     key = 'shopping',
     text = L['Shopping list'],
+    icon = ICONS .. 'INV_Misc_Bag_08',
     right = ns.Shopping:GetCount(),
     action = function()
       ns.ShoppingFrame:Toggle()
@@ -1615,6 +1588,7 @@ function UI:_RefreshTree()
     nodes[#nodes + 1] = {
       key = key,
       text = class.name,
+      icon = ClassIcon(class.id),
       right = class.count,
       filter = { class = class.id },
       expandable = isExpandable,
@@ -1626,7 +1600,7 @@ function UI:_RefreshTree()
           key = key .. ':' .. sub.id,
           text = sub.name,
           right = sub.count,
-          indent = 1,
+          indent = 2,
           filter = { class = class.id, sub = sub.id },
         }
       end
@@ -1634,27 +1608,27 @@ function UI:_RefreshTree()
   end
 
   nodes[#nodes + 1] = { key = 'separatorLoot', text = L['Loot'], separator = true, static = true }
-  nodes[#nodes + 1] = { key = 'raids', text = L['Raids'], expandable = true }
+  nodes[#nodes + 1] = { key = 'raids', text = L['Raids'], icon = ICONS .. 'INV_Misc_Head_Dragon_01', expandable = true }
 
   if self.expanded.raids then
     for index, raid in ipairs(DB:GetRaids()) do
       nodes[#nodes + 1] = {
         key = 'raid' .. index,
         text = L[raid],
-        indent = 1,
+        indent = 2,
         filter = { raid = index },
       }
     end
   end
 
-  nodes[#nodes + 1] = { key = 'dungeons', text = L['Dungeons'], expandable = true }
+  nodes[#nodes + 1] = { key = 'dungeons', text = L['Dungeons'], icon = ICONS .. 'INV_Misc_Key_03', expandable = true }
 
   if self.expanded.dungeons then
     for index, dungeon in ipairs(DB:GetDungeons()) do
       nodes[#nodes + 1] = {
         key = 'dungeon' .. index,
         text = L[dungeon],
-        indent = 1,
+        indent = 2,
         filter = { dungeon = index },
       }
     end
@@ -1696,6 +1670,7 @@ function UI:_RefreshTree()
       key = 'pvp' .. index,
       text = L[(faction:gsub(' reputation$', ''))],
       filter = { pvp = index },
+      icon = FactionIcon(faction),
       children = children,
     }
   end
@@ -1705,13 +1680,19 @@ function UI:_RefreshTree()
     nodes[#nodes + 1] = { key = heading[1], text = heading[2], separator = true, static = true }
 
     for _, group in ipairs(heading[3]) do
-      nodes[#nodes + 1] = { key = group.key, text = group.text, filter = group.filter, expandable = true }
+      nodes[#nodes + 1] = {
+        key = group.key,
+        text = group.text,
+        icon = group.icon,
+        filter = group.filter,
+        expandable = true,
+      }
 
       for _, child in ipairs(self.expanded[group.key] and group.children or {}) do
         nodes[#nodes + 1] = {
           key = group.key .. '-' .. child.key,
           text = child.text,
-          indent = 1,
+          indent = 2,
           filter = child.filter,
         }
       end
@@ -1722,6 +1703,7 @@ function UI:_RefreshTree()
   nodes[#nodes + 1] = {
     key = 'professions',
     text = _G.TRADE_SKILLS or L['Professions'],
+    icon = ICONS .. 'Trade_BlackSmithing',
     expandable = true,
   }
 
@@ -2035,6 +2017,10 @@ function UI:_RefreshDetails(keepOffset)
       local faction = wearer and (DB:GetPvpFactions()[filter.pvp] == 'Horde' and 'H' or 'A') or nil
       BuildItemDetails(lines, self.selected, wearer, faction)
     end
+  end
+
+  for _, line in ipairs(lines) do
+    line.card = line.text ~= nil
   end
 
   self.detailLines = lines

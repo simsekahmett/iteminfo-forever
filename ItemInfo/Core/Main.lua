@@ -163,6 +163,7 @@ ns.On('PLAYER_LOGIN', function()
   _G.ItemInfoCharDB = _G.ItemInfoCharDB or {}
   local saved = _G.ItemInfoDB
 
+  ns.Theme:Init(saved)
   ns.Window:Init(saved)
   Scanner:Init(saved)
   ns.DB:Init(saved)

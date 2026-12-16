@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.0.0',
+    sections = {
+      {
+        title = 'Themes',
+        lines = {
+          'Pick a look for the windows in the settings (/iteminfo settings): Classic, Modern or Forever.',
+        },
+      },
+      {
+        title = 'A new look',
+        lines = {
+          'Item details are split into cards and the menu has icons.',
+          'Adding to the shopping list is now a button.',
+        },
+      },
+    },
+  },
+  {
     version = '1.31.0',
     sections = {
       {
@@ -465,8 +483,7 @@ WhatsNew.NOTES = {
 }
 
 function WhatsNew:_Create()
-  local frame = CreateFrame('Frame', 'ItemInfoWhatsNewFrame', UIParent,
-                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local frame = ns.Theme:CreateFrame('ItemInfoWhatsNewFrame', UIParent)
   self.frame = frame
 
   frame:SetSize(WIDTH, HEIGHT)
@@ -483,21 +500,7 @@ function WhatsNew:_Create()
   ns.Window:Register(frame)
   frame:Hide()
 
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0, 0, 0, 0.95)
-  else
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    background:SetAllPoints()
-    background:SetColorTexture(0.05, 0.05, 0.05, 0.95)
-  end
+  ns.Theme:Skin(frame, 'page')
 
   -- Escape closes the page
   table.insert(UISpecialFrames, 'ItemInfoWhatsNewFrame')
@@ -515,10 +518,10 @@ function WhatsNew:_Create()
   subtitle:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -3)
   subtitle:SetText(L['What is new in the recent versions'])
 
-  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', -2, -2)
+  local close = ns.Theme:CloseButton(frame)
+  ns.Theme:PlaceClose(frame, close)
 
-  local done = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local done = ns.Theme:Button(frame)
   done:SetSize(110, 22)
   done:SetPoint('BOTTOMRIGHT', -PADDING, PADDING - 4)
   done:SetText(_G.OKAY or L['Got it'])
@@ -542,7 +545,7 @@ function WhatsNew:_Header(index)
 
   if header == nil then
     header = CreateFrame('Button', nil, self.frame)
-    header:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    ns.Theme:Highlight(header)
 
     local icon = header:CreateTexture(nil, 'ARTWORK')
     icon:SetSize(14, 14)

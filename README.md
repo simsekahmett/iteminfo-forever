@@ -11,6 +11,21 @@ With Auctionator, tooltips also tell what crafting an item costs.
 
 ## Features
 
+### Themes
+
+Three looks for ItemInfo's windows, picked in the settings
+(`/iteminfo settings`) and applied with a reload:
+
+- **Classic**, the game's own dialog frames and buttons (the default).
+- **Modern**, flat and dark.
+- **Forever**, the framed panels of the Forever client's own windows.
+
+![The window in the Classic theme](docs/screenshots/theme-classic.png)
+
+![The window in the Modern theme](docs/screenshots/theme-modern.png)
+
+![The window in the Forever theme](docs/screenshots/theme-forever.png)
+
 ### Encyclopedia window
 
 ![The encyclopedia window: a category tree, search results and the details of Green Silk Pack](docs/screenshots/window.png)

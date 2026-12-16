@@ -8,6 +8,17 @@ It has **no dependencies**. The database ships with the addon. With [Auctionator
 
 ## What it does
 
+### Three themes
+
+Pick **Classic** (the default), **Modern** (flat and dark) or **Forever** (the
+framed panels of the client's own windows) in `/iteminfo settings`.
+
+![The window in the Classic theme](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/theme-classic.png)
+
+![The window in the Modern theme](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/theme-modern.png)
+
+![The window in the Forever theme](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/theme-forever.png)
+
 ### A searchable encyclopedia
 
 ![The encyclopedia window](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/window.png)

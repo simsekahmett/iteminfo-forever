@@ -43,8 +43,7 @@ end
 ------------------------------------------
 
 function CompareFrame:_Create()
-  local frame = CreateFrame('Frame', 'ItemInfoCompareFrame', UIParent,
-                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local frame = ns.Theme:CreateFrame('ItemInfoCompareFrame', UIParent)
   self.frame = frame
 
   frame:SetSize(LABEL_WIDTH + COLUMN_WIDTH * 2 + PADDING * 2, 300)
@@ -62,21 +61,7 @@ function CompareFrame:_Create()
     self:Refresh()
   end)
 
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0, 0, 0, 0.95)
-  else
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    background:SetAllPoints()
-    background:SetColorTexture(0.05, 0.05, 0.05, 0.95)
-  end
+  ns.Theme:Skin(frame, 'window')
 
   -- Escape closes the window
   table.insert(UISpecialFrames, 'ItemInfoCompareFrame')
@@ -90,19 +75,19 @@ function CompareFrame:_Create()
   title:SetPoint('LEFT', logo, 'RIGHT', 4, 0)
   self.title = title
 
-  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', -2, -2)
+  local close = ns.Theme:CloseButton(frame)
+  local corner = ns.Theme:PlaceClose(frame, close)
 
-  local clear = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local clear = ns.Theme:Button(frame)
   clear:SetSize(90, 20)
-  clear:SetPoint('RIGHT', close, 'LEFT', -2, 0)
+  clear:SetPoint('RIGHT', corner, 'LEFT', -2, 0)
   clear:SetText(L['Clear all'])
   clear:SetScript('OnClick', function()
     Compare:Clear()
   end)
   self.clearButton = clear
 
-  local share = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local share = ns.Theme:Button(frame)
   share:SetSize(70, 20)
   share:SetPoint('RIGHT', clear, 'LEFT', -4, 0)
   share:SetText(L['Share'])
@@ -170,10 +155,10 @@ function CompareFrame:_Create()
 
   local track = slider:CreateTexture(nil, 'BACKGROUND')
   track:SetAllPoints()
-  track:SetColorTexture(1, 1, 1, 0.05)
+  ns.Theme:Paint(track, 'scrollTrack')
 
   local thumb = slider:CreateTexture(nil, 'OVERLAY')
-  thumb:SetColorTexture(0.8, 0.7, 0.4, 0.8)
+  ns.Theme:Paint(thumb, 'scrollThumb')
   thumb:SetSize(8, 32)
   slider:SetThumbTexture(thumb)
 
@@ -225,13 +210,13 @@ function CompareFrame:_CreateHeader()
 
   local highlight = header:CreateTexture(nil, 'HIGHLIGHT')
   highlight:SetAllPoints()
-  highlight:SetColorTexture(1, 1, 1, 0.08)
+  ns.Theme:Paint(highlight, 'columnHover')
 
   header.icon = header:CreateTexture(nil, 'ARTWORK')
   header.icon:SetSize(30, 30)
   header.icon:SetPoint('TOPLEFT', 4, -4)
 
-  header.remove = CreateFrame('Button', nil, header, 'UIPanelCloseButton')
+  header.remove = ns.Theme:CloseButton(header)
   header.remove:SetSize(22, 22)
   header.remove:SetPoint('TOPRIGHT', 2, 2)
   header.remove:SetScript('OnClick', function()
@@ -326,23 +311,14 @@ end
 -- The menu under the Share button: a button for each channel, and a name to
 -- whisper to
 function CompareFrame:_CreateShareMenu()
-  local menu = CreateFrame('Frame', nil, self.frame, _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local menu = ns.Theme:CreateFrame(nil, self.frame)
   menu:SetSize(150, 136)
   menu:SetPoint('TOPRIGHT', self.shareButton, 'BOTTOMRIGHT', 0, -2)
   menu:SetFrameStrata('DIALOG')
   menu:EnableMouse(true)
   menu:Hide()
 
-  if menu.SetBackdrop then
-    menu:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-  end
+  ns.Theme:Skin(menu, 'menu')
 
   local function Share(channel, target)
     if ns.Share:Send(channel, target) then
@@ -351,7 +327,7 @@ function CompareFrame:_CreateShareMenu()
   end
 
   local function AddButton(text, y)
-    local button = CreateFrame('Button', nil, menu, 'UIPanelButtonTemplate')
+    local button = ns.Theme:Button(menu)
     button:SetSize(134, 22)
     button:SetPoint('TOP', 0, y)
     button:SetText(text)
@@ -375,7 +351,7 @@ function CompareFrame:_CreateShareMenu()
     menu.buttons[channel[1]] = button
   end
 
-  local name = CreateFrame('EditBox', nil, menu, 'InputBoxTemplate')
+  local name = ns.Theme:EditBox(menu)
   name:SetSize(124, 20)
   name:SetPoint('TOP', 2, -82)
   name:SetAutoFocus(false)
@@ -521,9 +497,9 @@ function CompareFrame:Refresh()
     header.tag:SetText(index == 1 and GOLD .. L['Reference'] .. '|r' or '')
 
     if index == 1 then
-      header.background:SetColorTexture(0.9, 0.7, 0.2, 0.15)
+      ns.Theme:Paint(header.background, 'columnReference')
     else
-      header.background:SetColorTexture(1, 1, 1, 0.04)
+      ns.Theme:Paint(header.background, 'stripe')
     end
 
     header:Show()
@@ -575,7 +551,7 @@ function CompareFrame:Refresh()
     local stripe = self.stripes[rowIndex]
     if stripe == nil then
       stripe = self.content:CreateTexture(nil, 'BACKGROUND')
-      stripe:SetColorTexture(1, 1, 1, 0.04)
+      ns.Theme:Paint(stripe, 'stripe')
       self.stripes[rowIndex] = stripe
     end
 

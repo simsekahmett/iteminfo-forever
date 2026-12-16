@@ -16,6 +16,10 @@ local _, ns = ...
 --   rightInset   Room kept free at the right, for buttons over the row
 --   action       What a click does, in place of 'onClick'
 --   rightAction  What a right-click does
+--   button       Whether the text is drawn as a button, a click anywhere on
+--                the row presses it
+--   card         Whether the row lies on a card, rows next to each other
+--                sharing one. A header's row is the card's title.
 
 local List = {}
 List.__index = List
@@ -76,7 +80,7 @@ function List.New(parent, width, height, rowHeight, onClick)
 
   local background = frame:CreateTexture(nil, 'BACKGROUND')
   background:SetAllPoints()
-  background:SetColorTexture(0, 0, 0, 0.35)
+  ns.Theme:Paint(background, 'listBackground')
 
   local slider = CreateFrame('Slider', nil, frame)
   slider:SetOrientation('VERTICAL')
@@ -89,10 +93,10 @@ function List.New(parent, width, height, rowHeight, onClick)
 
   local track = slider:CreateTexture(nil, 'BACKGROUND')
   track:SetAllPoints()
-  track:SetColorTexture(1, 1, 1, 0.05)
+  ns.Theme:Paint(track, 'scrollTrack')
 
   local thumb = slider:CreateTexture(nil, 'OVERLAY')
-  thumb:SetColorTexture(0.8, 0.7, 0.4, 0.8)
+  ns.Theme:Paint(thumb, 'scrollThumb')
   thumb:SetSize(8, 32)
   slider:SetThumbTexture(thumb)
 
@@ -142,20 +146,31 @@ function List:_CreateRow(index, width)
 
   local highlight = row:CreateTexture(nil, 'HIGHLIGHT')
   highlight:SetAllPoints()
-  highlight:SetColorTexture(1, 1, 1, 0.12)
+  ns.Theme:Paint(highlight, 'rowHover')
   row.highlight = highlight
 
   row.line = row:CreateTexture(nil, 'ARTWORK')
   row.line:SetPoint('TOPLEFT', 0, -1)
   row.line:SetPoint('TOPRIGHT', 0, -1)
   row.line:SetHeight(1)
-  row.line:SetColorTexture(0.6, 0.6, 0.6, 0.45)
+  ns.Theme:Paint(row.line, 'separator')
   row.line:Hide()
 
   row.selection = row:CreateTexture(nil, 'BACKGROUND')
   row.selection:SetAllPoints()
-  row.selection:SetColorTexture(0.9, 0.7, 0.2, 0.25)
+  ns.Theme:Paint(row.selection, 'rowSelected')
   row.selection:Hide()
+
+  row.card = row:CreateTexture(nil, 'BACKGROUND')
+  row.card:SetAllPoints()
+  row.card:Hide()
+
+  row.cardBar = row:CreateTexture(nil, 'BORDER')
+  row.cardBar:SetPoint('TOPLEFT')
+  row.cardBar:SetPoint('BOTTOMLEFT')
+  row.cardBar:SetWidth(2)
+  ns.Theme:Paint(row.cardBar, 'cardBar')
+  row.cardBar:Hide()
 
   row.icon = row:CreateTexture(nil, 'ARTWORK')
   row.icon:SetSize(self.rowHeight - 2, self.rowHeight - 2)
@@ -258,6 +273,33 @@ function List:ScrollTo(index)
   end
 end
 
+-- Draws the button of a row, made the first time a row needs one. The row
+-- takes the clicks.
+function List:_ShowButton(row, text, left)
+  if text == nil then
+    if row.button ~= nil then
+      row.button:Hide()
+    end
+    return
+  end
+
+  if row.button == nil then
+    row.button = ns.Theme:Button(row)
+    row.button:EnableMouse(false)
+  end
+
+  local button = row.button
+  button:SetText(text)
+
+  local label = button:GetFontString()
+  local width = type(label) == 'table' and label:GetStringWidth()
+
+  button:SetSize((tonumber(width) or 120) + 24, self.rowHeight)
+  button:ClearAllPoints()
+  button:SetPoint('LEFT', left, 0)
+  button:Show()
+end
+
 function List:Refresh()
   for index = 1, self.visible do
     local row = self.rows[index]
@@ -269,7 +311,15 @@ function List:Refresh()
     if entry == nil then
       row:Hide()
     else
-      local left = 2 + (entry.indent or 0) * 14
+      local left = 2 + (entry.indent or 0) * 14 + (entry.card and 4 or 0)
+      local isTitle = entry.card == true and entry.header == true
+
+      if entry.card then
+        ns.Theme:Paint(row.card, isTitle and 'cardHeader' or 'card')
+      end
+      row.card:SetShown(entry.card == true)
+      row.cardBar:SetShown(isTitle)
+      row.right:SetPoint('RIGHT', entry.card and -6 or -2, 0)
 
       if entry.icon ~= nil then
         row.icon:SetTexture(entry.icon)
@@ -288,7 +338,8 @@ function List:Refresh()
                                (entry.separator and GameFontDisableSmall or GameFontHighlightSmall))
       row.line:SetShown(entry.separator == true)
       row.highlight:SetAlpha(entry.separator and 0 or 1)
-      row.text:SetText(entry.text or '')
+      row.text:SetText(not entry.button and entry.text or '')
+      self:_ShowButton(row, entry.button and entry.text or nil, left)
       row.selection:SetShown(entry.selected == true)
       row:Show()
 

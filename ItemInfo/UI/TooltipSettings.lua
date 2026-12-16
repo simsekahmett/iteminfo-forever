@@ -55,7 +55,7 @@ local function CreateStepper(parent, onStep)
     onStep(delta)
   end)
 
-  local minus = CreateFrame('Button', nil, stepper, 'UIPanelButtonTemplate')
+  local minus = ns.Theme:Button(stepper)
   minus:SetSize(20, 18)
   minus:SetPoint('LEFT')
   minus:SetText('-')
@@ -63,7 +63,7 @@ local function CreateStepper(parent, onStep)
     onStep(-1)
   end)
 
-  local plus = CreateFrame('Button', nil, stepper, 'UIPanelButtonTemplate')
+  local plus = ns.Theme:Button(stepper)
   plus:SetSize(20, 18)
   plus:SetPoint('RIGHT')
   plus:SetText('+')
@@ -79,7 +79,7 @@ local function CreateStepper(parent, onStep)
 end
 
 local function CreateCheck(parent, label, onClick)
-  local check = CreateFrame('CheckButton', nil, parent, 'UICheckButtonTemplate')
+  local check = ns.Theme:CheckButton(parent)
   check:SetSize(22, 22)
   check.label = check:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
   check.label:SetPoint('LEFT', check, 'RIGHT', 1, 0)
@@ -116,7 +116,7 @@ function TooltipSettings:_CreateRow(section, top)
   local name = CreateFrame('Button', nil, frame)
   name:SetSize(SHOW_X - LABEL_X - 6, ROW_HEIGHT)
   name:SetPoint('TOPLEFT', LABEL_X, top)
-  name:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+  ns.Theme:Highlight(name)
   name:SetScript('OnClick', function()
     self:Select(key)
   end)
@@ -129,7 +129,7 @@ function TooltipSettings:_CreateRow(section, top)
   label:SetWordWrap(false)
   row.label = label
 
-  local show = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local show = ns.Theme:Button(frame)
   show:SetSize(92, 20)
   show:SetPoint('TOPLEFT', SHOW_X, top - 1)
   show:SetScript('OnClick', function()
@@ -320,9 +320,58 @@ end
 -- Window
 ------------------------------------------
 
+-- The look of the windows, which changes with a reload
+function TooltipSettings:_CreateThemeRow(top)
+  local frame = self.frame
+  local label = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+  label:SetPoint('TOPLEFT', PADDING, top - 4)
+  label:SetText(L['Theme'])
+
+  local names = { classic = 'Classic', modern = 'Modern', forever = 'Forever' }
+  local previous = label
+  self.themeButtons = {}
+
+  for _, theme in ipairs(ns.Theme.LIST) do
+    local button = ns.Theme:Button(frame)
+    button:SetSize(86, 22)
+    button:SetPoint('LEFT', previous, 'RIGHT', previous == label and 10 or 4, 0)
+    button:SetText(names[theme])
+    button:SetScript('OnClick', function()
+      ns.Theme:Set(theme)
+      self:_UpdateTheme()
+    end)
+    self.themeButtons[theme] = button
+    previous = button
+  end
+
+  local reload = ns.Theme:Button(frame)
+  reload:SetSize(110, 22)
+  reload:SetPoint('LEFT', previous, 'RIGHT', 14, 0)
+  reload:SetText(L['Reload'])
+  reload:SetScript('OnClick', function()
+    local reloadUI = _G.C_UI and _G.C_UI.Reload or _G.ReloadUI
+    reloadUI()
+  end)
+  SetTooltip(reload, L['Reload'], L['The new theme shows after a reload.'])
+  self.reloadButton = reload
+end
+
+function TooltipSettings:_UpdateTheme()
+  local picked = ns.Theme:Get()
+
+  for theme, button in pairs(self.themeButtons) do
+    if theme == picked then
+      button:LockHighlight()
+    else
+      button:UnlockHighlight()
+    end
+  end
+
+  self.reloadButton:SetShown(ns.Theme:NeedsReload())
+end
+
 function TooltipSettings:_Create()
-  local frame = CreateFrame('Frame', 'ItemInfoTooltipSettings', UIParent,
-                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local frame = ns.Theme:CreateFrame('ItemInfoTooltipSettings', UIParent)
   self.frame = frame
 
   frame:SetPoint('CENTER', -160, 40)
@@ -336,21 +385,7 @@ function TooltipSettings:_Create()
   frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
   frame:Hide()
 
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0, 0, 0, 0.95)
-  else
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    background:SetAllPoints()
-    background:SetColorTexture(0.05, 0.05, 0.05, 0.95)
-  end
+  ns.Theme:Skin(frame, 'window')
 
   -- Escape closes the window
   table.insert(UISpecialFrames, 'ItemInfoTooltipSettings')
@@ -364,8 +399,8 @@ function TooltipSettings:_Create()
   title:SetPoint('LEFT', logo, 'RIGHT', 4, 0)
   title:SetText(L['Tooltip settings'])
 
-  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', -2, -2)
+  local close = ns.Theme:CloseButton(frame)
+  ns.Theme:PlaceClose(frame, close)
 
   -- The presets, the one the settings are as lit
   local top = -40
@@ -377,7 +412,7 @@ function TooltipSettings:_Create()
   local previous = presetLabel
 
   for _, preset in ipairs(Config.PRESETS) do
-    local button = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+    local button = ns.Theme:Button(frame)
     button:SetSize(86, 22)
     button:SetPoint('LEFT', previous, 'RIGHT', previous == presetLabel and 10 or 4, 0)
     button:SetText(L[preset.label])
@@ -420,6 +455,9 @@ function TooltipSettings:_Create()
     ns.Shopping:SetOpensAtAuctions(isChecked)
   end)
   self.auctionCheck:SetPoint('TOPLEFT', PADDING - 4, top)
+
+  top = top - 28
+  self:_CreateThemeRow(top)
 
   -- The column titles
   top = top - 28
@@ -549,6 +587,7 @@ function TooltipSettings:_Update()
 
   self.spacingCheck:SetChecked(Config:HasSpacing())
   self.auctionCheck:SetChecked(ns.Shopping:OpensAtAuctions())
+  self:_UpdateTheme()
   self:_UpdateTextSize()
   self:_UpdateRows()
   self:_UpdateDetails()
@@ -598,7 +637,7 @@ function TooltipSettings:Init()
   text:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -10)
   text:SetText(L['Choose what item tooltips show, in which order, and how much of it.'])
 
-  local button = CreateFrame('Button', nil, canvas, 'UIPanelButtonTemplate')
+  local button = ns.Theme:Button(canvas)
   button:SetSize(180, 24)
   button:SetPoint('TOPLEFT', text, 'BOTTOMLEFT', 0, -12)
   button:SetText(L['Tooltip settings'])

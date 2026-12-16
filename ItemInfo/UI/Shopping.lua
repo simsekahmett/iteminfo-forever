@@ -134,8 +134,7 @@ function ShoppingFrame:_GetLines()
 end
 
 function ShoppingFrame:_Create()
-  local frame = CreateFrame('Frame', 'ItemInfoShoppingFrame', UIParent,
-                            _G.BackdropTemplateMixin and 'BackdropTemplate' or nil)
+  local frame = ns.Theme:CreateFrame('ItemInfoShoppingFrame', UIParent)
   self.frame = frame
 
   frame:SetSize(WIDTH, HEIGHT)
@@ -150,17 +149,7 @@ function ShoppingFrame:_Create()
   frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
   frame:Hide()
 
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark',
-      edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-      tile = true,
-      tileSize = 32,
-      edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0, 0, 0, 0.95)
-  end
+  ns.Theme:Skin(frame, 'window')
 
   -- Escape closes the window
   table.insert(UISpecialFrames, 'ItemInfoShoppingFrame')
@@ -174,12 +163,12 @@ function ShoppingFrame:_Create()
   title:SetPoint('LEFT', logo, 'RIGHT', 4, 0)
   title:SetText(L['Shopping list'])
 
-  local close = CreateFrame('Button', nil, frame, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', -2, -2)
+  local close = ns.Theme:CloseButton(frame)
+  local corner = ns.Theme:PlaceClose(frame, close)
 
-  local clear = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+  local clear = ns.Theme:Button(frame)
   clear:SetSize(90, 20)
-  clear:SetPoint('RIGHT', close, 'LEFT', -2, 0)
+  clear:SetPoint('RIGHT', corner, 'LEFT', -2, 0)
   clear:SetText(L['Clear all'])
   clear:SetScript('OnClick', function()
     Shopping:Clear()

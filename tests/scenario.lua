@@ -2440,3 +2440,25 @@ do
   Shopping:Clear()
   print('gathering & shopping> ok')
 end
+
+-- Themes: every window is built again with the other look
+do
+  local Theme = ns.Theme
+  local saved = {}
+  Theme:Init(saved)
+  assert(Theme:Get() == 'classic' and not Theme:NeedsReload(), 'classic by default')
+  Theme:Set('nonsense'); assert(saved.theme == nil, 'unknown themes are refused')
+  Theme:Set('modern'); assert(saved.theme == 'modern' and Theme:NeedsReload(), 'waits for a reload')
+  Theme:Init(saved); assert(not Theme:NeedsReload(), 'taken after it')
+  ns.TooltipSettings:_Create(); ns.TooltipSettings:_Update()
+  ns.ShoppingFrame:_Create()
+  ns.WhatsNew:_Create()
+  ns.UI:_Create()
+  Theme:Init({ theme = 'forever' })
+  ns.TooltipSettings:_Create(); ns.TooltipSettings:_Update()
+  ns.ShoppingFrame:_Create()
+  ns.WhatsNew:_Create()
+  ns.UI:_Create()
+  Theme:Init({})
+  print('themes> ok')
+end
