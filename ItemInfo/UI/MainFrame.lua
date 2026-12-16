@@ -378,6 +378,7 @@ local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
   AddScrolls(lines, L['May be deciphered from'], DB:GetDecipheredFrom(itemId))
   -- A tier token and the piece it becomes, or a set piece and its upgrade
   AddScrolls(lines, L['Upgraded from'], DB:GetUpgradedFrom(itemId))
+  AddScrolls(lines, L['Upgraded with'], DB:GetSealFor(itemId))
   AddScrolls(lines, L['Upgrades into'], DB:GetUpgradedInto(itemId, wearer, wearerFaction))
 
   local rank, honor = DB:GetSealCost(itemId)

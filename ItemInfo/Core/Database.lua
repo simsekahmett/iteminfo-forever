@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 
 -- Lookups over the scanned items and the static recipe & source data.
 --
@@ -926,15 +927,111 @@ function DB:CanWear(itemId, class)
   return true
 end
 
+-- The PvP rank the vendors ask for their epic weapons, shields and tomes.
+-- Neither the client nor the data tools tell it.
+local WEAPON_RANK = 14
+
+-- Returns the honor gear of a faction's vendors by the PvP rank it takes: a
+-- section per rank, lowest first, of the epic pieces the seals give (with a
+-- class, its own), then the rare pieces they upgrade, the weapons at theirs.
+-- The seals follow in a section of their own, by rank, and what no rank is
+-- known for keeps the data's sections, after those.
+local function GetRankSections(sections, faction, class)
+  local ranks, byRank, rest = {}, {}, {}
+
+  local function AddRanked(rank, itemId)
+    if byRank[rank] == nil then
+      byRank[rank] = {}
+      ranks[#ranks + 1] = rank
+    end
+
+    table.insert(byRank[rank], itemId)
+  end
+
+  local seals = {}
+
+  for _, section in ipairs(sections) do
+    for _, itemId in ipairs(section.items) do
+      if Data.seals and Data.seals[itemId] then
+        seals[#seals + 1] = itemId
+      end
+    end
+  end
+
+  table.sort(seals, function(one, other)
+    local rank, otherRank = Data.seals[one][1], Data.seals[other][1]
+
+    if rank ~= otherRank then
+      return rank < otherRank
+    end
+
+    return one < other
+  end)
+
+  -- the epic pieces the seals give
+  for _, sealId in ipairs(seals) do
+    -- { class, faction, rare itemId, epic itemId, ... }
+    local rank, list = Data.seals[sealId][1], Data.seals[sealId][3]
+
+    for index = 1, #list, 4 do
+      if list[index + 1] == faction and (class == nil or list[index] == class) then
+        AddRanked(rank, list[index + 3])
+      end
+    end
+  end
+
+  for _, section in ipairs(sections) do
+    local items, hasSeals = {}, false
+
+    for _, itemId in ipairs(section.items) do
+      local rank = section.name == 'Premier Weapons' and WEAPON_RANK or DB:GetSealCost(itemId)
+
+      if Data.seals and Data.seals[itemId] then
+        hasSeals = true
+      elseif rank ~= nil then
+        AddRanked(rank, itemId)
+      else
+        items[#items + 1] = itemId
+      end
+    end
+
+    if #items > 0 then
+      -- the seals have a section of their own
+      local name = hasSeals and 'Premier Armor and Cloaks' or section.name
+      rest[#rest + 1] = { name = name, items = items }
+    end
+  end
+
+  table.sort(ranks)
+  local ranked = {}
+
+  for _, rank in ipairs(ranks) do
+    ranked[#ranked + 1] = { title = L['PvP rank %d']:format(rank), items = byRank[rank] }
+  end
+
+  if #seals > 0 then
+    ranked[#ranked + 1] = { name = 'Premier Emboldened Seals', items = seals }
+  end
+
+  for _, section in ipairs(rest) do
+    ranked[#ranked + 1] = section
+  end
+
+  return ranked
+end
+
 -- Returns the sections of a faction's PvP gear as { name, items }, in order,
--- named like the bosses of a raid. Those of reputation rewards have a title
--- of the faction and the standing it takes. With a class only what it can
--- wear is listed.
+-- named like the bosses of a raid. The vendors' honor gear is told apart by
+-- PvP rank, those of reputation rewards have a title of the faction and the
+-- standing it takes. With a class only what it can wear is listed.
 function DB:GetPvpSections(faction, factionId, class)
   local sections = {}
+  local group = Data.pvp and Data.pvp[faction]
+  local isReputation = false
 
-  for _, section in ipairs(Data.pvp and Data.pvp[faction] and Data.pvp[faction][2] or {}) do
+  for _, section in ipairs(group and group[2] or {}) do
     local items = section[2]
+    isReputation = isReputation or section[3] ~= nil
 
     if class ~= nil then
       items = {}
@@ -955,7 +1052,11 @@ function DB:GetPvpSections(faction, factionId, class)
     end
   end
 
-  return sections
+  if group == nil or isReputation then
+    return sections
+  end
+
+  return GetRankSections(sections, group[1] == 'Horde' and 'H' or 'A', class)
 end
 
 -- Returns where a piece of gear is worn, chest and robe alike
@@ -1177,6 +1278,12 @@ local function GetSealTables()
   return sealPieces
 end
 
+-- Returns the seal that upgrades a rare piece, as a list, or nil
+function DB:GetSealFor(itemId)
+  local sealed = GetSealTables().byRare[itemId]
+  return sealed and { sealed.seal }
+end
+
 -- Returns the epic pieces an Emboldened Seal gives: those of the player's
 -- class and faction, or of the class and faction ('A' or 'H') asked for. Nil
 -- for an item that is no seal.
@@ -1211,10 +1318,6 @@ function DB:GetSealCost(itemId)
     return seal[1], seal[2]
   end
 end
-
--- The PvP rank the vendors ask for their epic weapons, shields and tomes.
--- Neither the client nor the data tools tell it.
-local WEAPON_RANK = 14
 
 -- Returns the PvP rank it takes to buy an item of the PvP vendors' weapons,
 -- or nil

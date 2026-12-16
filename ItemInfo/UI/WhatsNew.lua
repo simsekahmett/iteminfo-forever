@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.1.0',
+    sections = {
+      {
+        title = 'PvP gear',
+        lines = {
+          'The PvP gear is listed by PvP rank. The epic pieces of the Emboldened Seals are at their rank.',
+        },
+      },
+    },
+  },
+  {
     version = '2.0.0',
     sections = {
       {

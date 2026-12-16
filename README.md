@@ -60,9 +60,12 @@ Three looks for ItemInfo's windows, picked in the settings
 - **Dungeons.** The *Dungeons* category lists the loot of each dungeon boss
   by boss, the loot Forever added to them included.
 - **PvP gear.** The *PvP gear* category lists the honor gear of the PvP vendors
-  for each faction: the Premier weapons, shields and tomes, armor, cloaks,
-  seals and the insignia, by section. Pick a class under a faction to see only
-  what it can wear. *PvP reputation* lists what the battleground factions sell.
+  for each faction by PvP rank: the rare pieces the seals upgrade and the epic
+  pieces they give, and at rank 14 the Premier weapons, shields and tomes. The
+  seals follow in a section of their own, then what has no known rank, the
+  cloaks and insignia among it. Pick a class under a
+  faction to see only what it can wear, the epic pieces its seals give
+  included. *PvP reputation* lists what the battleground factions sell.
 - **How it's made.** Profession, required skill, when the recipe turns
   yellow and green, reagents and the amount created.
 - **Where the recipe comes from.** The recipe item, the vendors who sell it

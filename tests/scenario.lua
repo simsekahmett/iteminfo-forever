@@ -2159,6 +2159,13 @@ do
   assert(DB:GetUpgradedInto(rare)[1] == epic, 'the rare piece becomes the epic one')
   local from = DB:GetUpgradedFrom(epic)
   assert(from[1] == rare and from[2] == seal, 'made of the piece and the seal')
+  assert(DB:GetSealFor(rare)[1] == seal and DB:GetSealFor(epic) == nil, 'the seal of the rare piece')
+  UI:ShowItem(rare)
+  local with
+  for _, line in ipairs(UI.detailLines) do
+    if line.ref == seal then with = true end
+  end
+  assert(with, 'the window names the seal')
   local into = DB:GetUpgradedInto(seal)
   assert(into and #into == 1 and (faction == 'Horde' or into[1] == epic), 'the seal lists the own piece')
   local rank, honor = DB:GetSealCost(rare)
@@ -2243,8 +2250,37 @@ do
   UI:_OnTreeClick(find('pvp4'))
   UI.expanded.pvp4 = nil; UI:_RefreshTree()
   local sections = DB:GetPvpSections(1)
-  assert(sections[1].name == 'Premier Weapons' and has(sections[1].items, 272843), 'alliance weapons')
-  assert(has(DB:GetPvpSections(2)[1].items, 272681) and not has(DB:GetPvpSections(2)[1].items, 272843), 'horde weapons')
+  local function titled(list, rank)
+    for _, section in ipairs(list) do
+      if section.title == ns.L['PvP rank %d']:format(rank) then return section.items end
+    end
+    return {}
+  end
+  assert(sections[1].title == ns.L['PvP rank %d']:format(8), 'the lowest rank first: ' .. tostring(sections[1].title))
+  for _, section in ipairs(sections) do
+    if section.title ~= nil then
+      assert(not has(section.items, 275240) and not has(section.items, 275229), 'no seal among the ranks')
+    elseif section.name == 'Premier Emboldened Seals' then
+      assert(#section.items == 8 and section.items[1] == 275240 and section.items[2] == 275244, 'the seals by rank')
+    end
+  end
+  -- the rare pieces a seal upgrades are at its rank
+  assert(has(titled(DB:GetPvpSections(2), 8), 272551), 'the rare wrists')
+  assert(has(titled(sections, 14), 272843), 'alliance weapons')
+  assert(has(titled(DB:GetPvpSections(2), 14), 272681) and not has(titled(DB:GetPvpSections(2), 14), 272843), 'horde weapons')
+  -- the epic pieces are at their seal's rank, a class sees its own, what has no rank stays apart
+  local all = titled(DB:GetPvpSections(2), 12)
+  assert(has(all, 272509) and has(all, 272533) and not has(all, 272789), 'every class\'s piece of the faction')
+  local warrior = DB:GetPvpSections(2, nil, 'WARRIOR')
+  assert(has(titled(warrior, 12), 272509) and not has(titled(warrior, 12), 272533), 'the own piece only')
+  local rest = {}
+  for _, section in ipairs(warrior) do
+    if section.title == nil then
+      rest[#rest + 1] = section.name
+    end
+  end
+  assert(table.concat(rest, ',') == 'Premier Emboldened Seals,Premier Armor and Cloaks,Premier Insignia',
+    'without a rank: ' .. table.concat(rest, ','))
   ITEMS[272843] = { name = 'Premier Grand Marshal\'s Dirk', class = 2 }
   ITEMS[272681] = { name = 'Premier High Warlord\'s Battle Mace', class = 2 }
   ns.Scanner:Add(272843); ns.Scanner:Add(272681); Tick(2)
@@ -2255,8 +2291,9 @@ do
   assert(node and node.filter.pvp == 2 and node.text:sub(3) == ns.L['Horde'] and node.expandable, 'pvp node: ' .. tostring(node and node.text))
   UI:_OnTreeClick(node)
   assert(UI.selectedNode == 'pvp2' and UI.filter.pvp == 2, 'pvp selected')
-  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find('Premier Weapons', 1, true) == 1, 'a header for each section')
-  assert(UI.resultRows[2] == 272681, 'in the order of the section')
+  assert(type(UI.resultRows[1]) == 'table' and UI.resultRows[1].header:find(ns.L['PvP rank %d']:format(8), 1, true) == 1,
+    'a header for each section')
+  assert(UI.resultRows[2] == DB:GetPvpSections(2)[1].items[1], 'in the order of the section')
 
   UI.editBox:SetText('battle mace'); UI:Search()
   assert(#UI.resultRefs == 1 and UI.resultRefs[1] == 272681, 'searched within the gear')
