@@ -797,6 +797,36 @@ local function HasInfo(itemId)
     or DB:GetOtherChoices(itemId) ~= nil
 end
 
+-- Adds which of the player's characters have an item, returns whether some
+-- were hidden. What only the character logged in carries goes without saying.
+local function AddOwners(tooltip, itemId)
+  local owners = ns.Inventory:GetOwners(itemId)
+  local first = owners[1]
+
+  if first == nil or #owners == 1 and first.isPlayer and first.bank == 0 and first.mail == 0 then
+    return false
+  end
+
+  local total = 0
+  for _, owner in ipairs(owners) do
+    total = total + owner.total
+  end
+
+  local limit, state = GetLimit('owners')
+  local hasWhere = Config:HasDetail('owners', 'where')
+
+  AddSpace(tooltip)
+  tooltip:AddDoubleLine(GOLD .. L['Your characters'] .. '|r', total, 1, 1, 1, 1, 1, 1)
+
+  for index = 1, math.min(#owners, limit) do
+    local owner = owners[index]
+    tooltip:AddDoubleLine('  ' .. ClassColored(owner.name, owner.class),
+                          hasWhere and ns.Inventory:Describe(owner) or owner.total, 1, 1, 1, 0.8, 0.8, 0.8)
+  end
+
+  return AddRest(tooltip, #owners - math.min(#owners, limit), limit, state)
+end
+
 -- Adds the click that opens the item in the window, and that Shift shows
 -- the sections kept for it
 local function AddHints(tooltip, itemId, hasMore)
@@ -836,6 +866,7 @@ local SECTIONS = {
   soldBy = AddSoldBy,
   gathered = AddGathered,
   droppedBy = AddDroppedBy,
+  owners = AddOwners,
   wishlist = AddWishlist,
 }
 

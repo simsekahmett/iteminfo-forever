@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.2.0',
+    sections = {
+      {
+        title = 'Character items',
+        lines = {
+          'Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.',
+          'Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.',
+          'Recipes in the window tell which of your other characters know them or can learn them.',
+        },
+      },
+    },
+  },
+  {
     version = '2.1.0',
     sections = {
       {

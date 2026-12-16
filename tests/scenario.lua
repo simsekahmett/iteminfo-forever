@@ -2499,3 +2499,75 @@ do
   Theme:Init({})
   print('themes> ok')
 end
+
+-- What the characters own: bags, bank, mail and what is worn
+do
+  local Inventory, UI = ns.Inventory, ns.UI
+  local realm = ItemInfoDB.inventory.Testrealm
+  local item = 2589
+  local function Owner(name) for _, owner in ipairs(Inventory:GetOwners(item)) do if owner.name == name then return owner end end end
+
+  BAGS = { [0] = { { item, 5 }, { item, 2 } }, [1] = {} }
+  WORN = { [1] = 16060 }
+  FireEvent('BAG_UPDATE_DELAYED'); FireEvent('PLAYER_EQUIPMENT_CHANGED')
+  assert(Owner('Test Vendor').bags == 7, 'bags')
+  assert(Inventory:GetOwners(16060)[1].worn == 1, 'worn')
+
+  -- The bank is only read while it is open, and kept after
+  BAGS[-1] = { { item, 20 } }; BAGS[5] = { { item, 1 } }
+  FireEvent('BAG_UPDATE_DELAYED'); assert(Owner('Test Vendor').bank == 0, 'closed')
+  FireEvent('BANKFRAME_OPENED'); assert(Owner('Test Vendor').bank == 21, 'bank')
+  FireEvent('BANKFRAME_CLOSED')
+  BAGS[-1], BAGS[5] = nil, nil
+  FireEvent('BAG_UPDATE_DELAYED'); assert(Owner('Test Vendor').bank == 21, 'kept')
+
+  -- Mail, but not what is to be paid for on delivery
+  INBOX = { { { item, 3 } }, { { item, 100 }, cod = 500 } }
+  FireEvent('MAIL_INBOX_UPDATE'); assert(Owner('Test Vendor').mail == 0, 'not open')
+  FireEvent('MAIL_SHOW'); FireEvent('MAIL_INBOX_UPDATE')
+  assert(Owner('Test Vendor').mail == 3, 'mail')
+  FireEvent('MAIL_CLOSED')
+  assert(Inventory:Describe(Owner('Test Vendor')) == ns.L['Bags %d']:format(7) .. ', ' .. ns.L['Bank %d']:format(21) .. ', ' .. ns.L['Mail %d']:format(3), 'described')
+
+  -- Mailed to another character, it is counted there right away
+  realm.Banker = { class = 'WARRIOR', bags = {}, bank = {}, mail = {}, worn = {} }
+  OUTBOX = { { item, 4 } }
+  SendMail('banker', 'x'); FireEvent('MAIL_SEND_SUCCESS')
+  assert(Owner('Banker').mail == 4, 'on the way')
+  SendMail('Banker-Elsewhere', 'x'); FireEvent('MAIL_SEND_SUCCESS')
+  SendMail('Stranger', 'x'); FireEvent('MAIL_SEND_SUCCESS')
+  SendMail('Banker', 'x'); FireEvent('MAIL_FAILED'); FireEvent('MAIL_SEND_SUCCESS')
+  assert(Owner('Banker').mail == 4 and realm.Stranger == nil, 'only what was sent')
+
+  -- The tooltip and the window
+  local lines = {}
+  local tooltip = { AddLine = function(_, t) lines[#lines + 1] = t end,
+                    AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. ' | ' .. tostring(b) end }
+  ns.Tooltip:_OnItem(tooltip, item)
+  local text = table.concat(lines, '\n')
+  assert(text:find(ns.L['Your characters'], 1, true) and text:find('Banker', 1, true) and text:find('| 35', 1, true), text)
+
+  UI:Show(); UI:ResetFilters(); UI.selectedNode, UI.filter = 'owned', { owned = true }
+  UI.editBox:SetText(''); UI:Search(); UI:_RefreshTree(); UI:Select(item)
+  assert(#UI.resultRefs == 2, 'everything owned: ' .. #UI.resultRefs)
+  local found
+  for _, line in ipairs(UI.detailLines) do if line.text and line.text:find('Banker', 1, true) then found = line end end
+  assert(found and found.right == ns.L['Mail %d']:format(4), 'the details tell where')
+
+  -- A recipe in the window names the other characters that know it
+  local spellId = ns.DB:GetCreatedBy(2996)[1]
+  local profession = ns.DB:GetSpell(spellId)
+  ItemInfoDB.characters.Testrealm.Tailor = { class = 'PRIEST', skills = { [profession] = { 300, 300 } },
+                                            known = { [profession] = { [spellId] = true } } }
+  UI:Select(2996)
+  local knows
+  for _, line in ipairs(UI.detailLines) do if line.text and line.text:find('Tailor', 1, true) then knows = line end end
+  assert(knows and knows.text:find(ns.L['%s knows it']:format('Tailor'), 1, true), 'the alt that knows it')
+  ItemInfoDB.characters.Testrealm.Tailor = nil
+
+  SlashCmdList.ITEMINFO('forget banker')
+  assert(realm.Banker == nil and #Inventory:GetOwners(item) == 1, 'forgotten')
+  SlashCmdList.ITEMINFO('forget Test Vendor'); assert(realm['Test Vendor'], 'the one logged in stays')
+  UI.selectedNode, UI.filter = 'all', nil; UI:Search()
+  print('inventory> ok')
+end

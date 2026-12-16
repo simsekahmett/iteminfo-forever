@@ -228,3 +228,25 @@ ACTIVE_QUESTS = {}
 COMPLETED_QUESTS = {}
 C_QuestLog = { IsOnQuest = function(questId) return ACTIVE_QUESTS[questId] == true end,
   IsQuestFlaggedCompleted = function(questId) return COMPLETED_QUESTS[questId] == true end }
+
+-- Containers, what is worn, and the mail
+BAGS, WORN, INBOX, OUTBOX = {}, {}, {}, {}
+C_Container = {
+  GetContainerNumSlots = function(bag) return BAGS[bag] and 16 or 0 end,
+  GetContainerItemInfo = function(bag, slot)
+    local item = BAGS[bag] and BAGS[bag][slot]
+    return item and { itemID = item[1], stackCount = item[2] } or nil
+  end,
+}
+function GetInventoryItemID(_, slot) return WORN[slot] end
+function GetInboxNumItems() return #INBOX end
+function GetInboxHeaderInfo(mail) return nil, nil, 'Someone', 'Subject', 0, INBOX[mail].cod or 0 end
+function GetInboxItem(mail, attachment)
+  local item = INBOX[mail][attachment]
+  if item then return 'x', item[1], 134400, item[2] end
+end
+function GetSendMailItem(attachment)
+  local item = OUTBOX[attachment]
+  if item then return 'x', item[1], 134400, item[2] end
+end
+function SendMail() end

@@ -354,6 +354,19 @@ translations.deDE = {
   ['Gathered'] = 'Sammeln',
   ['Vendor'] = 'Händler',
   ['Drop'] = 'Beute',
+  ['Your characters'] = 'Deine Charaktere',
+  ['Where they have it'] = 'Wo sie ihn haben',
+  ['Bags %d'] = 'Taschen %d',
+  ['Bank %d'] = 'Bank %d',
+  ['Mail %d'] = 'Post %d',
+  ['Worn %d'] = 'Angelegt %d',
+  ['Character items'] = 'Gegenstände der Charaktere',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Logge jeden Charakter ein und öffne einmal Bank und Briefkasten.',
+  ['The items of %s are forgotten.'] = 'Die Gegenstände von %s sind vergessen.',
+  ['<name> - forget the items of a character that is gone'] = '<Name> - die Gegenstände eines nicht mehr vorhandenen Charakters vergessen',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'Gegenstands-Tooltips zeigen, welche deiner Charaktere einen Gegenstand haben: angelegt, in den Taschen, in der Bank oder in der Post.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = 'Gegenstände der Charaktere im Fenster listet alles auf, was sie haben. Öffne auf jedem einmal Bank und Briefkasten, damit sie mitgezählt werden.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'Rezepte im Fenster zeigen, welche deiner anderen Charaktere sie kennen oder lernen können.',
 }
 
 translations.frFR = {
@@ -702,6 +715,19 @@ translations.frFR = {
   ['Gathered'] = 'Récolte',
   ['Vendor'] = 'Marchand',
   ['Drop'] = 'Butin',
+  ['Your characters'] = 'Vos personnages',
+  ['Where they have it'] = 'Où ils l\'ont',
+  ['Bags %d'] = 'Sacs %d',
+  ['Bank %d'] = 'Banque %d',
+  ['Mail %d'] = 'Courrier %d',
+  ['Worn %d'] = 'Équipé %d',
+  ['Character items'] = 'Objets des personnages',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Connectez chaque personnage et ouvrez une fois la banque et la boîte aux lettres.',
+  ['The items of %s are forgotten.'] = 'Les objets de %s sont oubliés.',
+  ['<name> - forget the items of a character that is gone'] = '<nom> - oublier les objets d\'un personnage disparu',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'Les infobulles des objets indiquent lesquels de vos personnages en ont : équipé, dans les sacs, en banque ou dans le courrier.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = 'Objets des personnages, dans la fenêtre, liste tout ce qu\'ils ont. Ouvrez une fois la banque et la boîte aux lettres sur chacun pour qu\'ils soient comptés.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'Les recettes dans la fenêtre indiquent lesquels de vos autres personnages les connaissent ou peuvent les apprendre.',
 }
 
 translations.esES = {
@@ -1050,6 +1076,19 @@ translations.esES = {
   ['Gathered'] = 'Recolección',
   ['Vendor'] = 'Vendedor',
   ['Drop'] = 'Botín',
+  ['Your characters'] = 'Tus personajes',
+  ['Where they have it'] = 'Dónde lo tienen',
+  ['Bags %d'] = 'Bolsas %d',
+  ['Bank %d'] = 'Banco %d',
+  ['Mail %d'] = 'Correo %d',
+  ['Worn %d'] = 'Equipado %d',
+  ['Character items'] = 'Objetos de personajes',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Entra con cada personaje y abre una vez el banco y el buzón.',
+  ['The items of %s are forgotten.'] = 'Se han olvidado los objetos de %s.',
+  ['<name> - forget the items of a character that is gone'] = '<nombre> - olvidar los objetos de un personaje que ya no existe',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'Las descripciones de los objetos indican cuáles de tus personajes tienen uno: equipado, en las bolsas, en el banco o en el correo.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = 'Objetos de personajes, en la ventana, lista todo lo que tienen. Abre una vez el banco y el buzón con cada uno para que se cuenten.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'Las recetas en la ventana indican cuáles de tus otros personajes las conocen o pueden aprenderlas.',
 }
 translations.esMX = translations.esES
 
@@ -1399,6 +1438,19 @@ translations.ptBR = {
   ['Gathered'] = 'Coleta',
   ['Vendor'] = 'Vendedor',
   ['Drop'] = 'Saque',
+  ['Your characters'] = 'Seus personagens',
+  ['Where they have it'] = 'Onde eles têm',
+  ['Bags %d'] = 'Bolsas %d',
+  ['Bank %d'] = 'Banco %d',
+  ['Mail %d'] = 'Correio %d',
+  ['Worn %d'] = 'Equipado %d',
+  ['Character items'] = 'Itens dos personagens',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Entre com cada personagem e abra o banco e a caixa de correio uma vez.',
+  ['The items of %s are forgotten.'] = 'Os itens de %s foram esquecidos.',
+  ['<name> - forget the items of a character that is gone'] = '<nome> - esquecer os itens de um personagem que não existe mais',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'As dicas dos itens mostram quais dos seus personagens têm um item: equipado, nas bolsas, no banco ou no correio.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = 'Itens dos personagens, na janela, lista tudo o que eles têm. Abra o banco e a caixa de correio uma vez em cada um para que sejam contados.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'As receitas na janela mostram quais dos seus outros personagens as conhecem ou podem aprendê-las.',
 }
 
 translations.itIT = {
@@ -1747,6 +1799,19 @@ translations.itIT = {
   ['Gathered'] = 'Raccolta',
   ['Vendor'] = 'Mercante',
   ['Drop'] = 'Bottino',
+  ['Your characters'] = 'I tuoi personaggi',
+  ['Where they have it'] = 'Dove ce l\'hanno',
+  ['Bags %d'] = 'Borse %d',
+  ['Bank %d'] = 'Banca %d',
+  ['Mail %d'] = 'Posta %d',
+  ['Worn %d'] = 'Indossato %d',
+  ['Character items'] = 'Oggetti dei personaggi',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Entra con ogni personaggio e apri una volta la banca e la cassetta della posta.',
+  ['The items of %s are forgotten.'] = 'Gli oggetti di %s sono stati dimenticati.',
+  ['<name> - forget the items of a character that is gone'] = '<nome> - dimentica gli oggetti di un personaggio che non c\'è più',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'I suggerimenti degli oggetti indicano quali dei tuoi personaggi ne hanno: indossato, nelle borse, in banca o nella posta.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = 'Oggetti dei personaggi, nella finestra, elenca tutto ciò che hanno. Apri una volta banca e posta con ognuno perché vengano contati.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'Le ricette nella finestra indicano quali degli altri tuoi personaggi le conoscono o possono impararle.',
 }
 
 translations.ruRU = {
@@ -2095,6 +2160,19 @@ translations.ruRU = {
   ['Gathered'] = 'Сбор',
   ['Vendor'] = 'Торговец',
   ['Drop'] = 'Добыча',
+  ['Your characters'] = 'Ваши персонажи',
+  ['Where they have it'] = 'Где это лежит',
+  ['Bags %d'] = 'Сумки %d',
+  ['Bank %d'] = 'Банк %d',
+  ['Mail %d'] = 'Почта %d',
+  ['Worn %d'] = 'Надето %d',
+  ['Character items'] = 'Вещи персонажей',
+  ['Log in each character, and open the bank and the mailbox once.'] = 'Зайдите каждым персонажем и один раз откройте банк и почтовый ящик.',
+  ['The items of %s are forgotten.'] = 'Вещи персонажа %s забыты.',
+  ['<name> - forget the items of a character that is gone'] = '<имя> - забыть вещи персонажа, которого больше нет',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = 'Подсказки предметов показывают, у кого из ваших персонажей есть предмет: надет, в сумках, в банке или на почте.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = '«Вещи персонажей» в окне перечисляют всё, что у них есть. Откройте на каждом банк и почтовый ящик, чтобы они учитывались.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = 'Рецепты в окне показывают, кто из других ваших персонажей знает их или может выучить.',
 }
 
 translations.koKR = {
@@ -2443,6 +2521,19 @@ translations.koKR = {
   ['Gathered'] = '채집',
   ['Vendor'] = '상인',
   ['Drop'] = '전리품',
+  ['Your characters'] = '내 캐릭터',
+  ['Where they have it'] = '보관 위치',
+  ['Bags %d'] = '가방 %d',
+  ['Bank %d'] = '은행 %d',
+  ['Mail %d'] = '우편 %d',
+  ['Worn %d'] = '착용 %d',
+  ['Character items'] = '캐릭터 아이템',
+  ['Log in each character, and open the bank and the mailbox once.'] = '각 캐릭터로 접속해 은행과 우편함을 한 번씩 여세요.',
+  ['The items of %s are forgotten.'] = '%s의 아이템 기록을 지웠습니다.',
+  ['<name> - forget the items of a character that is gone'] = '<이름> - 없어진 캐릭터의 아이템 기록 지우기',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = '아이템 툴팁에 어느 캐릭터가 그 아이템을 가졌는지 표시됩니다: 착용, 가방, 은행, 우편.',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = '창의 캐릭터 아이템에서 캐릭터들이 가진 모든 것을 볼 수 있습니다. 각 캐릭터로 은행과 우편함을 한 번 열어야 집계됩니다.',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = '창의 제조법에 어느 다른 캐릭터가 알고 있거나 배울 수 있는지 표시됩니다.',
 }
 
 translations.zhCN = {
@@ -2791,6 +2882,19 @@ translations.zhCN = {
   ['Gathered'] = '采集',
   ['Vendor'] = '商人',
   ['Drop'] = '掉落',
+  ['Your characters'] = '你的角色',
+  ['Where they have it'] = '所在位置',
+  ['Bags %d'] = '背包 %d',
+  ['Bank %d'] = '银行 %d',
+  ['Mail %d'] = '邮件 %d',
+  ['Worn %d'] = '已装备 %d',
+  ['Character items'] = '角色物品',
+  ['Log in each character, and open the bank and the mailbox once.'] = '登录每个角色，并打开一次银行和邮箱。',
+  ['The items of %s are forgotten.'] = '已清除 %s 的物品记录。',
+  ['<name> - forget the items of a character that is gone'] = '<名字> - 清除已不存在角色的物品记录',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = '物品提示会显示你的哪些角色拥有该物品：已装备、背包、银行或邮件中。',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = '窗口中的“角色物品”列出他们拥有的一切。用每个角色打开一次银行和邮箱，这些物品才会被计入。',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = '窗口中的配方会显示你的哪些其他角色已学会或可以学习。',
 }
 
 translations.zhTW = {
@@ -3139,6 +3243,19 @@ translations.zhTW = {
   ['Gathered'] = '採集',
   ['Vendor'] = '商人',
   ['Drop'] = '掉落',
+  ['Your characters'] = '你的角色',
+  ['Where they have it'] = '所在位置',
+  ['Bags %d'] = '背包 %d',
+  ['Bank %d'] = '銀行 %d',
+  ['Mail %d'] = '郵件 %d',
+  ['Worn %d'] = '已裝備 %d',
+  ['Character items'] = '角色物品',
+  ['Log in each character, and open the bank and the mailbox once.'] = '登入每個角色，並開啟一次銀行和信箱。',
+  ['The items of %s are forgotten.'] = '已清除 %s 的物品紀錄。',
+  ['<name> - forget the items of a character that is gone'] = '<名字> - 清除已不存在角色的物品紀錄',
+  ['Item tooltips tell which of your characters have an item: worn, in the bags, in the bank or in the mail.'] = '物品提示會顯示你的哪些角色擁有該物品：已裝備、背包、銀行或郵件中。',
+  ['Character items in the window lists everything they have. Open the bank and the mailbox once on each, so that they are counted.'] = '視窗中的「角色物品」列出他們擁有的一切。用每個角色開啟一次銀行和信箱，這些物品才會計入。',
+  ['Recipes in the window tell which of your other characters know them or can learn them.'] = '視窗中的配方會顯示你的哪些其他角色已學會或可以學習。',
 }
 
 local active = translations[GetLocale()]

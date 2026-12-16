@@ -1510,7 +1510,8 @@ end
 --
 -- The filter narrows the search to an item class ('class' and optionally
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
--- ('wishlist'), to what a creature drops ('npc'), to the loot of a raid ('raid',
+-- ('wishlist'), to what the player's characters have ('owned', the second
+-- return value then holding how many), to what a creature drops ('npc'), to the loot of a raid ('raid',
 -- an index of DB:GetRaids), to the loot of a dungeon ('dungeon', an index of
 -- DB:GetDungeons), to the honor gear of a faction ('pvp', an index of
 -- DB:GetPvpFactions) or to the sets of a tier
@@ -1605,6 +1606,22 @@ function DB:Search(text, filter, refine, inText)
     end
 
     return results, nil, byText
+  end
+
+  if filter ~= nil and filter.owned then
+    local items, totals = ns.Inventory:GetItems()
+
+    for _, ref in ipairs(items) do
+      if Matches(ref) then
+        results[#results + 1] = ref
+      end
+    end
+
+    table.sort(results, function(a, b)
+      return self:GetLowerName(a) < self:GetLowerName(b)
+    end)
+
+    return results, totals, byText
   end
 
   if filter ~= nil and filter.gather ~= nil then

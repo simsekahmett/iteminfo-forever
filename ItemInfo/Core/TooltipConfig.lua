@@ -49,6 +49,9 @@ Config.SECTIONS = {
     details = { { 'zone', 'Zone' }, { 'coords', 'Coordinates' }, { 'rate', 'Drop rate' } } },
   { key = 'gathered', label = 'Gathered from', limit = 3, expanded = 15,
     details = { { 'zone', 'Zone' } } },
+  -- What the player's characters have of it
+  { key = 'owners', label = 'Your characters', limit = 4, expanded = 15,
+    details = { { 'where', 'Where they have it' } } },
   { key = 'wishlist', label = 'Wishlist' },
   { key = 'hint', label = 'Hints',
     details = { { 'click', 'The click that looks up an item' }, { 'shift', 'Hold Shift for more' } } },
@@ -66,7 +69,7 @@ end
 -- The order the presets other than the default use: what can be bought or
 -- looted first, what an item is used for last
 local SHORT_ORDER = {
-  'finished', 'wishlist', 'soldBy', 'droppedBy', 'gathered', 'recipe', 'created', 'cost', 'questNeeded', 'usedIn',
+  'finished', 'wishlist', 'owners', 'soldBy', 'droppedBy', 'gathered', 'recipe', 'created', 'cost', 'questNeeded', 'usedIn',
   'questReward', 'upgrade', 'deciphered', 'hint',
 }
 

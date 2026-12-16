@@ -330,6 +330,12 @@ Addons cannot reach the internet, so ItemInfo compares versions with the
 other ItemInfo users of your guild and group. When one of them has a newer
 version, a single line in chat tells you so.
 
+## Character items
+
+Item tooltips tell which of your characters on the realm have an item: worn, in the bags, in the bank or in the mail. *Character items* in the window lists everything they have, and searching and filtering work in it.
+
+A character is counted once you have logged in on it, its bank once the bank has been opened and its mail once the mailbox has. Items you mail to your own character are added to its mail right away. `/iteminfo forget <name>` removes a character that is gone.
+
 ## Installation
 
 1. Download the latest release, or this repository.
@@ -359,6 +365,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo creature <mode>` | What creature tooltips show: `all` (default), `wishlist` or `off` |
 | `/iteminfo target` | List every item your target drops |
 | `/iteminfo wishlist` | Open your wishlist |
+| `/iteminfo forget <name>` | Forget the items of a character that is gone |
 | `/iteminfo shop` | Open or close the shopping list |
 | `/iteminfo alerts` | Turn the wishlist alerts on or off |
 | `/iteminfo map` | Show or hide the wishlist stars on the world map |

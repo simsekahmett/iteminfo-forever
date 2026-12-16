@@ -157,6 +157,12 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - Tells you when a newer version is out, learnt from the other ItemInfo users in your guild and group.
 - After an update, shows once what the new version brings.
 
+## Character items
+
+Item tooltips tell which of your characters on the realm have an item: worn, in the bags, in the bank or in the mail. *Character items* in the window lists everything they have, and searching and filtering work in it.
+
+A character is counted once you have logged in on it, its bank once the bank has been opened and its mail once the mailbox has. Items you mail to your own character are added to its mail right away. `/iteminfo forget <name>` removes a character that is gone.
+
 ## Commands
 
 - `/iteminfo` or `/ii` - open or close the window
@@ -175,6 +181,7 @@ Found an ingredient and want to know what it makes, or how to get its recipe? No
 - `/iteminfo creature <mode>` - what creature tooltips show: `all` (default), `wishlist` or `off`
 - `/iteminfo target` - list every item your target drops
 - `/iteminfo wishlist` - open your wishlist
+- `/iteminfo forget <name>` - forget the items of a character that is gone
 - `/iteminfo shop` - open or close the shopping list
 - `/iteminfo alerts` - turn the wishlist alerts on or off
 - `/iteminfo map` - show or hide the wishlist stars on the world map

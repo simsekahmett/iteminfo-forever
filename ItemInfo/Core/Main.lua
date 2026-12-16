@@ -54,6 +54,15 @@ local function OnSlashCommand(message)
     else
       ns.Print(L['Creature tooltips: %s']:format(ns.Tooltip:GetCreatureModeText()))
     end
+  elseif command == 'forget' or command:match('^forget%s') then
+    local name = ns.Trim(text:sub(7))
+    local forgotten = name ~= '' and ns.Inventory:Forget(name)
+
+    if forgotten then
+      ns.Print(L['The items of %s are forgotten.']:format(forgotten))
+    else
+      ns.Print('/iteminfo forget ' .. L['<name> - forget the items of a character that is gone'])
+    end
   elseif command == 'wishlist' then
     ns.UI:ShowWishlist()
   elseif command == 'shop' or command == 'shopping' then
@@ -140,6 +149,7 @@ local function OnSlashCommand(message)
                L['the click that adds an item to compare'])
     ns.Print('/iteminfo alerts - ' .. L['turn the wishlist alerts on or off'])
     ns.Print('/iteminfo map - ' .. L['show or hide wishlist pins on the world map'])
+    ns.Print('/iteminfo forget ' .. L['<name> - forget the items of a character that is gone'])
     ns.Print('/iteminfo guild - ' .. L['share your recipes with your guild, or stop'])
     ns.Print('/iteminfo news - ' .. L['what is new in this version'])
   else
@@ -172,6 +182,7 @@ ns.On('PLAYER_LOGIN', function()
   ns.Guild:Init(saved)
   ns.Wishlist:Init(_G.ItemInfoCharDB)
   ns.Shopping:Init(_G.ItemInfoCharDB, saved)
+  ns.Inventory:Init(saved)
   ns.Tooltip:Init(saved)
   ns.TooltipSettings:Init()
   ns.Lookup:Init(saved)

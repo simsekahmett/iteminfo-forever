@@ -104,6 +104,35 @@ local function AddGuildCrafters(lines, spellId)
   end
 end
 
+local ALT_COLORS = { known = '|cff40c040', learnable = '|cffffffff', later = '|cff909090' }
+
+-- Adds the player's other characters that know a spell or can learn it
+local function AddAlts(lines, spellId)
+  local alts = ns.Professions:GetAlts(spellId)
+
+  if #alts == 0 then
+    return
+  end
+
+  local _, required = DB:GetSpell(spellId)
+
+  AddText(lines, L['Your other characters'] .. ':', nil, 1)
+
+  for _, alt in ipairs(alts) do
+    local name, text = ClassColored(alt.name, alt.class)
+
+    if alt.status == 'known' then
+      text = L['%s knows it']:format(name)
+    elseif alt.status == 'learnable' then
+      text = L['%s can learn it']:format(name)
+    else
+      text = L['%s can learn it at %d (has %d)']:format(name, required, alt.skill)
+    end
+
+    AddText(lines, ALT_COLORS[alt.status] .. text .. '|r', nil, 2)
+  end
+end
+
 -- Adds how a spell is made: its profession, reagents and recipe. For an
 -- item on the wishlist, how many of each reagent the character has.
 local function AddSpell(lines, spellId, isWanted)
@@ -164,6 +193,7 @@ local function AddSpell(lines, spellId, isWanted)
     end,
   }
 
+  AddAlts(lines, spellId)
   AddGuildCrafters(lines, spellId)
 end
 
@@ -314,6 +344,21 @@ local function AddScrolls(lines, title, scrolls)
   end
 end
 
+-- Adds which of the player's characters have an item, and where
+local function AddOwners(lines, itemId)
+  local owners = ns.Inventory:GetOwners(itemId)
+
+  if #owners == 0 then
+    return
+  end
+
+  AddHeader(lines, L['Your characters'])
+
+  for _, owner in ipairs(owners) do
+    AddText(lines, ClassColored(owner.name, owner.class), ns.Inventory:Describe(owner), 1)
+  end
+end
+
 local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
   local name, _, _, itemLevel, minLevel, typeName, subTypeName, _, equipLoc, _, sellPrice =
     GetItemInfo(itemId)
@@ -401,6 +446,7 @@ local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
     end
   end
 
+  AddOwners(lines, itemId)
   AddQuests(lines, itemId)
   AddGathering(lines, itemId)
   AddSources(lines, itemId)
@@ -1556,6 +1602,15 @@ function UI:_RefreshTree()
     end,
   }
 
+  local owned = ns.Inventory:GetItems()
+  nodes[#nodes + 1] = {
+    key = 'owned',
+    text = L['Character items'],
+    icon = ICONS .. 'INV_Box_01',
+    right = #owned,
+    filter = { owned = true },
+  }
+
   -- The creature whose drops are listed, until another category is picked
   if self.selectedNode == 'npc' and self.filter ~= nil and self.filter.npc ~= nil then
     nodes[#nodes + 1] = { key = 'npc', text = self.creatureName, filter = self.filter, indent = 1 }
@@ -1959,6 +2014,8 @@ function UI:_RefreshStatus()
     text = L['Type a name to search, or pick a category.']
   elseif self.filter ~= nil and self.filter.wishlist and ns.Wishlist:GetCount() == 0 then
     text = L['Click the star of an item to add it to your wishlist.']
+  elseif self.filter ~= nil and self.filter.owned and #ns.Inventory:GetItems() == 0 then
+    text = L['Log in each character, and open the bank and the mailbox once.']
   elseif self.filter ~= nil and self.filter.npc ~= nil then
     text = L['Dropped by %s: %d items']:format(self.creatureName, #self.resultRefs)
   else
@@ -2113,6 +2170,27 @@ function UI:OnCompareChanged()
   end
 
   self:_RefreshCompareButton()
+end
+
+-- Called when what a character has changes. Looting and moving things change
+-- it many times over, the window catches up once.
+function UI:OnInventoryChanged()
+  if self.frame == nil or self.isInventoryPending then
+    return
+  end
+
+  self.isInventoryPending = true
+
+  C_Timer.After(0.2, function()
+    self.isInventoryPending = false
+
+    if self.filter ~= nil and self.filter.owned then
+      self:Search(true)
+    end
+
+    self:_RefreshTree()
+    self:_RefreshDetails(true)
+  end)
 end
 
 -- Called when an item is added to the wishlist or taken off it
