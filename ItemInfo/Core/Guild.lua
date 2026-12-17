@@ -303,18 +303,65 @@ function Guild:_ReadRoster()
     return
   end
 
-  local online = {}
+  local online, roster = {}, {}
 
   for index = 1, count do
-    local name, _, _, _, _, _, _, _, isOnline = GetGuildRosterInfo(index)
+    local name, _, _, _, _, _, _, _, isOnline, _, class = GetGuildRosterInfo(index)
 
-    if name ~= nil and isOnline then
-      online[Ambiguate(name, 'none')] = true
+    if name ~= nil then
+      name = Ambiguate(name, 'none')
+      -- The first name, by which the characters are shared
+      local first = name:match('^[^ ]+')
+      roster[first] = roster[first] or {}
+      table.insert(roster[first], { name = name, class = class })
+
+      if isOnline then
+        online[name] = true
+      end
     end
   end
 
-  self.online = online
+  self.online, self.roster = online, roster
   Changed()
+  Changed()
+end
+
+-- Returns a character's full name, and whether it is online. Forever's
+-- characters have a surname, which the game's roster and the sender of a
+-- message give, while the characters are shared by their first names. Of
+-- several members of a first name, the class tells them apart, then the
+-- surname of the character that shared it, 'by'.
+function Guild:_Resolve(name, class, by)
+  local full = name
+
+  if by ~= nil and by:sub(1, #name + 1) == name .. ' ' then
+    full = by
+  else
+    local matches = {}
+
+    for _, member in ipairs(self.roster[name] or {}) do
+      if class == nil or member.class == nil or member.class == class then
+        matches[#matches + 1] = member.name
+      end
+    end
+
+    local surname = by ~= nil and by:match(' .+$')
+
+    if #matches > 1 and surname then
+      for _, match in ipairs(matches) do
+        if match == name .. surname then
+          matches = { match }
+          break
+        end
+      end
+    end
+
+    if #matches == 1 then
+      full = matches[1]
+    end
+  end
+
+  return full, self.online[full] == true
 end
 
 ------------------------------------------
@@ -615,10 +662,12 @@ function Guild:GetCrafters(spellId)
 
   for name, character in pairs(store) do
     if own[name] == nil and character.known ~= nil and character.known[spellId] then
+      local full, online = self:_Resolve(name, character.class, character.by)
+
       crafters[#crafters + 1] = {
-        name = name,
+        name = full,
         class = character.class,
-        online = self.online[name] == true,
+        online = online,
         -- An alt is reached through the character that shared it
         by = character.by,
       }
@@ -660,7 +709,8 @@ function Guild:GetLacking(spellId)
   for name, character in pairs(store) do
     if own[name] == nil and character.known ~= nil and not character.known[spellId]
       and CountRecipes(character.known, profession) > 0 then
-      lacking[#lacking + 1] = { name = name, class = character.class, online = self.online[name] == true }
+      local full, online = self:_Resolve(name, character.class, character.by)
+      lacking[#lacking + 1] = { name = full, class = character.class, online = online }
     end
   end
 
@@ -689,9 +739,11 @@ function Guild:GetProfession(profession)
         isKnown[spellId] = true
       end
 
+      local full, online = self:_Resolve(name, character.class, character.by)
+
       members[#members + 1] = {
-        name = name, class = character.class, count = count, isOwn = isOwn, by = character.by,
-        online = not isOwn and self.online[name] == true,
+        name = full, class = character.class, count = count, isOwn = isOwn, by = character.by,
+        online = not isOwn and online,
       }
     end
   end
@@ -734,7 +786,8 @@ function Guild:GetWanting(itemId)
 
   for name, character in pairs(store) do
     if own[name] == nil and character.items ~= nil and character.items[itemId] then
-      wanting[#wanting + 1] = { name = name, class = character.class, online = self.online[name] == true }
+      local full, online = self:_Resolve(name, character.class, character.by)
+      wanting[#wanting + 1] = { name = full, class = character.class, online = online }
     end
   end
 
@@ -764,9 +817,11 @@ function Guild:GetWishlists()
 
     if #items > 0 then
       table.sort(items)
+      local full, online = self:_Resolve(name, character.class, character.by)
+
       members[#members + 1] = {
-        name = name, class = character.class, items = items, isOwn = isOwn, by = character.by,
-        online = not isOwn and self.online[name] == true,
+        name = full, class = character.class, items = items, isOwn = isOwn, by = character.by,
+        online = not isOwn and online,
       }
     end
   end
@@ -868,6 +923,7 @@ function Guild:Init(saved)
 
   self.queue = self.queue or {}
   self.online = self.online or {}
+  self.roster = self.roster or {}
   self.sentAt, self.askedAt, self.buffers = {}, {}, {}
   self.announced = {}
 

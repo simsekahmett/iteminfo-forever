@@ -1546,6 +1546,26 @@ do
   assert(ns.GuildFrame.tab:IsShown() and ns.GuildWishlistFrame.tab:IsShown(), 'tabs back')
   ns.TooltipSettings.frame:Hide()
 
+  -- Characters are shared by first name, the full name is shown: the sender's,
+  -- or the roster's by class and then by the sender's surname
+  roster = {
+    { 'Ton Yukuk', true, 'WARRIOR' }, { 'Alt Yukuk', true, 'MAGE' },
+    { 'Emre Stone', false, 'MAGE' }, { 'Emre Rock', true, 'PRIEST' },
+  }
+  function GetGuildRosterInfo(i)
+    return roster[i][1], nil, nil, nil, nil, nil, nil, nil, roster[i][2], nil, roster[i][3]
+  end
+  FireEvent('GUILD_ROSTER_UPDATE')
+  local full, online = Guild:_Resolve('Ton', 'WARRIOR', 'Ton Yukuk')
+  assert(full == 'Ton Yukuk' and online, 'the sender itself: ' .. full)
+  full, online = Guild:_Resolve('Alt', 'MAGE', 'Ton Yukuk')
+  assert(full == 'Alt Yukuk' and online, 'an alt from the roster: ' .. full)
+  full, online = Guild:_Resolve('Emre', 'MAGE', 'Ton Yukuk')
+  assert(full == 'Emre Stone' and not online, 'by class: ' .. full)
+  assert(Guild:_Resolve('Emre', nil, 'Ton Rock') == 'Emre Rock', 'by surname')
+  assert(Guild:_Resolve('Emre', nil, 'Ton Yukuk') == 'Emre', 'not guessed')
+  assert(Guild:_Resolve('Nobody', nil, nil) == 'Nobody', 'not in the roster')
+
   -- Forgotten after a month without being announced
   NOW = NOW + 31 * 24 * 60 * 60
   Guild:Init(ItemInfoDB)
