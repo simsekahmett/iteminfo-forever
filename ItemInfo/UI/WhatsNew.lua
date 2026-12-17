@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.5.0',
+    sections = {
+      {
+        title = 'Objects on the map',
+        lines = {
+          'The item details list under Looted from the objects holding an item, with their zones. A click on one opens the map on it.',
+          'The wishlist pins show those objects too. Objects found in many places, such as world chests, are left out.',
+        },
+      },
+      {
+        title = 'Full names',
+        lines = {
+          'The guild lists and tooltips show members by their full names.',
+        },
+      },
+    },
+  },
+  {
     version = '2.4.0',
     sections = {
       {
