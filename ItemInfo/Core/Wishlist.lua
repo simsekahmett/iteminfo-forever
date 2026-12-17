@@ -134,7 +134,8 @@ function Wishlist:GetItems()
 end
 
 -- Returns the zones where an item can be got: those of its vendors, of the
--- creatures that drop it and of the quests that reward it, each once
+-- creatures that drop it, of the quests that reward it and of the objects
+-- holding it, each once
 function Wishlist:GetZones(itemId)
   local zones, seen = {}, {}
 
@@ -163,6 +164,12 @@ function Wishlist:GetZones(itemId)
       if index <= 3 then
         Add(zone.name)
       end
+    end
+  end
+
+  for _, object in ipairs(DB:GetObjects(itemId) or {}) do
+    for _, zone in ipairs(DB:GetObjectZones(object)) do
+      Add(zone.name)
     end
   end
 

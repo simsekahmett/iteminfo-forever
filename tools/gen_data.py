@@ -726,7 +726,51 @@ for skills, profession in ((HERBS, HERBALISM), (VEINS, MINING)):
 if not nodes:
     raise SystemExit("no herbs or veins found")
 
-# Localized node names, aligned with the object ID list as the NPC names are
+# Other objects that hold items, such as what lies on the ground or a quest's
+# chest. Items found in many kinds or zones are world chest loot and are left out.
+MAX_OBJECT_NAMES, MAX_OBJECT_ZONES = 3, 5
+object_data = {}  # objectId -> (name, {areaId: [point]})
+
+
+def object_of(obj):
+    if obj not in object_data:
+        name = txt(as_row(decode(f"X-Object-{obj}-S")).get(OBJECT_NAME))
+        spawns = decode(f"X-Object-{obj}-{OBJECT_SPAWNS}") or {}
+        if isinstance(spawns, list):
+            spawns = {i + 1: v for i, v in enumerate(spawns) if v}
+        object_data[obj] = (name, {area: points for area, points in spawns.items()
+                                   if area > 0 and isinstance(points, list) and points})
+    return object_data[obj]
+
+
+grouped = {}  # (name, (objectId, ...)) -> [itemId], same-named objects holding an item are one
+for item in sorted(item_ids):
+    holders = {}  # name -> [objectId]
+    for obj in sorted(id_list(decode(f"X-Item-{item}-{ITEM_OBJECT_DROPS}"))):
+        name, spawns = object_of(obj)
+        if name and spawns and obj not in object_nodes:
+            holders.setdefault(name, []).append(obj)
+    areas = {area for objs in holders.values() for obj in objs for area in object_of(obj)[1]}
+    if len(holders) > MAX_OBJECT_NAMES or len(areas) > MAX_OBJECT_ZONES:
+        continue
+    for name, objs in holders.items():
+        grouped.setdefault((name, tuple(objs)), []).append(item)
+
+objects = []  # (name, items, [(areaId, points)]), the zones with the most of it first
+for (name, objs), items in sorted(grouped.items()):
+    spawns = {}
+    for obj in objs:
+        for area, points in object_of(obj)[1].items():
+            spawns.setdefault(area, []).extend(points)
+    zones = [(area, merge_points(points))
+             for area, points in sorted(spawns.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
+    zones = [(area, points) for area, points in zones if points]
+    if zones:
+        objects.append((name, items, zones))
+
+# Localized node and object names, aligned with the object ID list as the NPC names are
+named_objects = {obj: name for name, objs in grouped for obj in objs}
+named_objects.update(object_nodes)
 object_id_list = ids("Object")
 node_names = {}  # locale -> {node name: localized}
 for locale in ["deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW"]:
@@ -736,7 +780,7 @@ for locale in ["deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "
         # a list aligned with the ID list, or a table by position when it has gaps
         column = blk[0].items() if isinstance(blk[0], dict) else enumerate(blk[0], 1)
         for position, name in column:
-            english = object_nodes.get(object_id_list[position - 1])
+            english = named_objects.get(object_id_list[position - 1])
             if english and name and txt(name) != english:
                 names.setdefault(english, txt(name))
     node_names[locale] = names
@@ -1011,13 +1055,18 @@ print(f"npcs: {len(npcs)}; localized: " + ", ".join(f"{k}={len(v)}" for k, v in 
 
 with open(out / "Gathering.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
-    f.write("-- Herb and vein data derived from QuestieDB, see NOTICE.md.\n")
+    f.write("-- Herb, vein and object data derived from QuestieDB, see NOTICE.md.\n")
     f.write("local _, ns = ...\n\n-- { name (enUS), profession, skill, { itemId, ... },\n"
             "--   { areaId, { x, y, ... }, ... } } by profession and skill, a node's zones with the\n"
             "-- most of it first\nns.Data.nodes = {\n")
     for name, profession, skill, items, zones in nodes:
         places = ",".join(f"{area},{{{','.join(num(v) for p in points for v in p)}}}" for area, points in zones)
         f.write(f"{{{lua_str(name)},{profession},{skill},{{{','.join(map(str, items))}}},{{{places}}}}},\n")
+    f.write("}\n\n-- { name (enUS), { itemId, ... }, { areaId, { x, y, ... }, ... } } of the other\n"
+            "-- objects holding items\nns.Data.objects = {\n")
+    for name, items, zones in objects:
+        places = ",".join(f"{area},{{{','.join(num(v) for p in points for v in p)}}}" for area, points in zones)
+        f.write(f"{{{lua_str(name)},{{{','.join(map(str, items))}}},{{{places}}}}},\n")
     f.write("}\n\nlocal locale = GetLocale()\n")
     for locale, names in node_names.items():
         if not names:
@@ -1027,4 +1076,4 @@ with open(out / "Gathering.lua", "w", encoding="utf-8", newline="\n") as f:
             f.write(f"[{lua_str(name)}]={lua_str(names[name])},\n")
         f.write("}\nend\n")
 
-print(f"gathering nodes: {len(nodes)} of {len(HERBS) + len(VEINS)}")
+print(f"gathering nodes: {len(nodes)} of {len(HERBS) + len(VEINS)}; other objects: {len(objects)}")

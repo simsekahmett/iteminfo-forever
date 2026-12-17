@@ -2730,3 +2730,19 @@ do
   UI.selectedNode, UI.filter = 'all', nil; UI:Search()
   print('inventory> ok')
 end
+
+-- Items looted from objects that are not herbs or veins are pinned too
+do
+  local held = DB:GetObjects(12938)
+  assert(held and DB:GetObjectName(held[1]), 'Blood of Heroes object')
+  local zones = DB:GetObjectZones(held[1])
+  assert(#zones > 0, 'its zones')
+  ns.Wishlist:Add(12938)
+  local found
+  for _, place in pairs(MapPins:_GetPlaces()) do
+    if place.kind == 'object' then found = found or place.itemIds[1] == 12938 end
+  end
+  ns.Wishlist:Remove(12938)
+  assert(found, 'pinned from the wishlist')
+  print('object pins ok')
+end

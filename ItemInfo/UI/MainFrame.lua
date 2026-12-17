@@ -332,6 +332,27 @@ local function AddGathering(lines, itemId)
   end
 end
 
+local function AddObjects(lines, itemId)
+  local objects = DB:GetObjects(itemId)
+
+  if objects == nil then
+    return
+  end
+
+  AddHeader(lines, L['Looted from'])
+
+  for _, object in ipairs(objects) do
+    AddText(lines, DB:GetObjectName(object), nil, 1)
+
+    for _, zone in ipairs(DB:GetObjectZones(object)) do
+      AddText(lines, GRAY .. zone.name .. '|r', nil, 2)
+      SetPlace(lines[#lines], function()
+        ns.MapPins:ShowObject(object, zone, itemId)
+      end)
+    end
+  end
+end
+
 local function AddScrolls(lines, title, scrolls)
   if scrolls == nil then
     return
@@ -449,6 +470,7 @@ local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
   AddOwners(lines, itemId)
   AddQuests(lines, itemId)
   AddGathering(lines, itemId)
+  AddObjects(lines, itemId)
   AddSources(lines, itemId)
 end
 

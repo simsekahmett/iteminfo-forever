@@ -6,7 +6,8 @@ ItemInfo is licensed under the GNU General Public License, version 2 (see
 ## Gathering nodes
 
 `Data/Gathering.lua` is generated from QuestieDB's objects: which herbs and
-veins hold an item and where they are. The skill each takes is the game's own.
+veins hold an item and where they are, and the same for other objects such as
+what lies on the ground. The skill each node takes is the game's own.
 
 ## AtlasLootClassic (GPL-2.0)
 

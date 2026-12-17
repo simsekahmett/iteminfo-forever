@@ -75,6 +75,7 @@ local ICONS = {
   vendor = 'Interface\\GossipFrame\\VendorGossipIcon',
   quest = 'Interface\\GossipFrame\\AvailableQuestIcon',
   node = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_4',
+  object = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_2',
   shown = 'Interface\\TargetingFrame\\UI-RaidTargetingIcon_7',
 }
 MapPins.ICONS = ICONS
@@ -100,7 +101,8 @@ function PinMixin:OnMouseEnter()
   if place.npcId ~= nil then
     name, zone, x, y = DB:GetNpc(place.npcId)
   else
-    name, zone, x = DB:GetNode(place.node), C_Map.GetAreaInfo(place.areaId), -1
+    name = place.node and DB:GetNode(place.node) or DB:GetObjectName(place.object)
+    zone, x = C_Map.GetAreaInfo(place.areaId), -1
   end
 
   GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -214,9 +216,21 @@ function MapPins:_NodePlace(node, zone)
            mapId = mapId, points = points, itemIds = {} }
 end
 
+-- Returns the place of another object holding items in a zone
+function MapPins:_ObjectPlace(object, zone)
+  local place = self:_NodePlace(object, zone)
+
+  if place ~= nil then
+    place.key, place.kind = 'object' .. object .. ':' .. zone.areaId, 'object'
+    place.node, place.object = nil, object
+  end
+
+  return place
+end
+
 -- Returns what to pin, by key: where the wishlist items can be got, from
--- creatures, vendors, quest givers, herbs and veins, and the place shown from
--- the window
+-- creatures, vendors, quest givers, herbs, veins and other objects, and the
+-- place shown from the window
 function MapPins:_GetPlaces()
   local places = {}
 
@@ -258,6 +272,12 @@ function MapPins:_GetPlaces()
     for _, node in ipairs(DB:GetNodes(itemId) or {}) do
       for _, zone in ipairs(DB:GetNodeZones(node)) do
         Want('node' .. node .. ':' .. zone.areaId, itemId, self._NodePlace, node, zone)
+      end
+    end
+
+    for _, object in ipairs(DB:GetObjects(itemId) or {}) do
+      for _, zone in ipairs(DB:GetObjectZones(object)) do
+        Want('object' .. object .. ':' .. zone.areaId, itemId, self._ObjectPlace, object, zone)
       end
     end
   end
@@ -475,6 +495,16 @@ function MapPins:ShowNode(node, zone, itemId)
   end
 
   return self:_Show(place, (DB:GetNode(node)))
+end
+
+function MapPins:ShowObject(object, zone, itemId)
+  local place = self:_ObjectPlace(object, zone)
+
+  if place ~= nil then
+    place.itemIds[1] = itemId
+  end
+
+  return self:_Show(place, DB:GetObjectName(object))
 end
 
 -- Turns the pins on or off, returns whether they're on

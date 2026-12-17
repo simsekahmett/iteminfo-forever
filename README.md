@@ -298,7 +298,9 @@ are not covered.
 Click a vendor, a creature, a quest giver or a gathering zone in the window to
 open the world map on it, marked with a cross; click it again to take the
 mark off. With TomTom installed, a waypoint is set as well. The wishlist pins
-show vendors, quest givers, herbs and veins besides the creatures that drop.
+show vendors, quest givers, herbs, veins and objects such as Blood of Heroes
+besides the creatures that drop. Objects found in many places, such as world
+chests, are left out.
 
 ### Compare items side by side
 
