@@ -535,6 +535,19 @@ for _, line in ipairs(ShowItemTooltip(worldDrop)) do
   if line:find(ns.L['Dropped by'], 1, true) then summary = line end
 end
 assert(summary and summary:find('%d'), 'world drop summary'); print('world> ' .. summary)
+-- ...the tooltip keeps the summary, the main window lists the creatures by name
+local creatures = ns.DB:GetWorldDrops(worldDrop)
+assert(creatures and #creatures == ns.Data.drops[worldDrop][1], 'world creatures: ' .. tostring(creatures and #creatures))
+UI:Select(worldDrop)
+local listed = 0
+for _, l in ipairs(UI.detailLines) do
+  if l.indent == 1 and l.static and l.text and l.text:find((ns.DB:GetNpc(creatures[1])), 1, true) then listed = listed + 1 end
+end
+assert(listed >= 1, 'world drop creature listed in the window')
+local rows = 0
+for _, l in ipairs(UI.detailLines) do if l.indent == 1 and l.static then rows = rows + 1 end end
+assert(rows >= #creatures, 'all world creatures listed: ' .. rows .. ' of ' .. #creatures)
+UI.frame:Hide()
 
 -- Look-up clicks: Alt by default, exactly those keys, left button only
 local function link(id) return '|cffffffff|Hitem:' .. id .. '::::::::|h[' .. ITEMS[id].name .. ']|h|r' end

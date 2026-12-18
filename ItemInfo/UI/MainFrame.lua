@@ -298,9 +298,14 @@ local function AddSources(lines, itemId)
   if drops ~= nil then
     AddHeader(lines, L['Dropped by'] .. ' (' .. total .. ')')
 
-    -- Only a few are known by name, an item with more drops anywhere
+    -- An item with more drops than are listed is dropped anywhere, its
+    -- creatures follow by name
     if total > #drops then
       AddText(lines, L['World drop, from %d different creatures']:format(total), nil, 1)
+
+      for _, npcId in ipairs(DB:GetWorldDrops(itemId) or {}) do
+        AddNpc(lines, npcId, nil, false, itemId)
+      end
     else
       for index = 1, #drops do
         local rate = DB:GetDropRate(itemId, drops[index])

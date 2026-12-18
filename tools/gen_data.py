@@ -217,8 +217,11 @@ npc_ids = set(ids("Npc"))
 
 vendors = {}       # itemId -> [npcId]
 drops = {}         # itemId -> ([npcId], total)
-# Items dropped by more creatures are world drops, their creatures are not listed
+# Items dropped by more creatures are world drops: their creatures are not listed in
+# 'drops', so that the map, the wishlist and the creature index stay small, but kept
+# apart in 'world_drops' for the list of the main window
 MAX_DROPS = 20
+world_drops = {}   # itemId -> [npcId]
 
 for item in sorted(item_ids):
     sold = decode(f"X-Item-{item}-{ITEM_VENDORS}")
@@ -233,6 +236,8 @@ for item in sorted(item_ids):
         dropped = sorted(n for n in dropped if n in npc_ids)
         if dropped:
             drops[item] = (dropped if len(dropped) <= MAX_DROPS else [], len(dropped))
+            if len(dropped) > MAX_DROPS:
+                world_drops[item] = dropped
 
 # Raid loot is unknown to QuestieDB until it has dropped, and so is the loot Forever
 # added to its dungeons. AtlasLoot lists what Wowhead Forever has seen drop, boss by
@@ -316,9 +321,11 @@ if raid_file.exists():
                     continue
                 listed, total = drops.get(item, ([], 0))
                 if total > MAX_DROPS and not listed:
-                    continue  # a world drop, its creatures are not listed
+                    continue  # a world drop, bosses are not added to it
                 merged = sorted(set(listed) | set(boss_npcs))
                 drops[item] = (merged if len(merged) <= MAX_DROPS else [], len(merged))
+                if len(merged) > MAX_DROPS:
+                    world_drops[item] = merged
         if page_name and bosses:
             (raids if kind.group(1) == "RAID" else dungeons).append((page_name.group(1), bosses))
 
@@ -467,6 +474,8 @@ used_npcs = set(q[5] for q in quests.values() if q[5])
 for sold in vendors.values():
     used_npcs.update(sold)
 for dropped, _ in drops.values():
+    used_npcs.update(dropped)
+for dropped in world_drops.values():
     used_npcs.update(dropped)
 
 # The places a creature that drops something spawns at in its zone, points
@@ -868,10 +877,14 @@ with open(out / "Sources.lua", "w", encoding="utf-8", newline="\n") as f:
     for item in sorted(vendors):
         f.write(f"[{item}]={{{','.join(map(str, vendors[item]))}}},\n")
     f.write("}\n\n-- [itemId] = { total, npcId, ... }, the NPCs are only listed for at most "
-            f"{MAX_DROPS}\nns.Data.drops = {{\n")
+            f"{MAX_DROPS}, see worldDrops\nns.Data.drops = {{\n")
     for item in sorted(drops):
         listed, total = drops[item]
         f.write(f"[{item}]={{{','.join(map(str, [total] + listed))}}},\n")
+    f.write("}\n\n-- [itemId] = { npcId, ... } the creatures of the items that have more than "
+            f"{MAX_DROPS}\nns.Data.worldDrops = {{\n")
+    for item in sorted(world_drops):
+        f.write(f"[{item}]={{{','.join(map(str, world_drops[item]))}}},\n")
     f.write("}\n\n-- [npcId] = { name (enUS), areaId, x, y, friendlyTo }\nns.Data.npcs = {\n")
     for npc in sorted(npcs):
         name, zone, x, y, friendly = npcs[npc]

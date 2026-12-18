@@ -394,6 +394,35 @@ function DB:GetDrops(itemId)
   return npcs, drops[1]
 end
 
+-- Returns every creature known to drop an item that has more drops than
+-- 'GetDrops' lists, sorted by name, nil if there are none
+function DB:GetWorldDrops(itemId)
+  local npcs = Data.worldDrops and Data.worldDrops[itemId]
+
+  if npcs == nil then
+    return nil
+  end
+
+  local named = {}
+  for index = 1, #npcs do
+    named[index] = { id = npcs[index], name = (self:GetNpc(npcs[index])) }
+  end
+
+  table.sort(named, function(a, b)
+    if a.name ~= b.name then
+      return a.name < b.name
+    end
+    return a.id < b.id
+  end)
+
+  local sorted = {}
+  for index = 1, #named do
+    sorted[index] = named[index].id
+  end
+
+  return sorted
+end
+
 -- Returns the chance in percent of a creature dropping an item, nil if not
 -- known. Only the bosses of dungeons and raids have one.
 function DB:GetDropRate(itemId, npcId)
