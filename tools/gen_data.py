@@ -91,6 +91,53 @@ spells.update(forever)
 # loads this table last, so its entries win over every other one
 spells.update(parse_spells("PROFESSION_DATA.FOREVER_CHANGED = {"))
 
+# Recipes of Forever that AtlasLoot lacks: starter recipes, the dyes and the other items
+# of the new Alchemy, Cooking and Engineering recipes. The reagents are the client's own
+# (SpellReagents), the item, skill levels and amount made those of CraftersJournal, and
+# every one of them was found in both. They are listed as AtlasLoot lists a recipe:
+#   spell: (created item, profession, skill, yellow at, green at, [(reagent, count)], amount made)
+EXTRA_SPELLS = {
+    1230564: (279956, 4, 20, 20, 20, [(2447, 1), (3371, 1)], 1),  # Mana Well
+    1244645: (247239, 4, 85, 85, 125, [(3371, 1), (2450, 1), (730, 1)], 1),  # Lesser Discolored Healing Potion
+    1244646: (247240, 4, 135, 135, 175, [(3372, 1), (2453, 1), (730, 1)], 1),  # Discolored Healing Potion
+    1244647: (247241, 4, 175, 175, 215, [(3372, 1), (3356, 1), (730, 1)], 1),  # Greater Discolored Healing Potion
+    1244648: (247242, 4, 230, 230, 270, [(8925, 1), (8838, 1), (730, 1)], 1),  # Superior Discolored Healing Potion
+    1245246: (247754, 4, 1, 10, 15, [(2447, 1), (3371, 1)], 1),  # Minor Arcane Elixir
+    1245250: (247755, 4, 1, 10, 15, [(765, 1), (3371, 1)], 1),  # Elixir of Minor Force
+    1249630: (249409, 4, 40, 50, 90, [(249399, 2), (3371, 1)], 1),  # Cerulean Dye
+    1249631: (249430, 4, 120, 130, 155, [(249424, 2), (3372, 1)], 1),  # Magenta Dye
+    1249632: (249431, 4, 215, 230, 270, [(249274, 2), (8925, 1)], 1),  # Viridian Dye
+    1249633: (249410, 4, 40, 50, 90, [(249391, 2), (3371, 1)], 1),  # Sulfuric Acid
+    1250775: (250326, 4, 195, 205, 210, [(3818, 3), (3358, 1), (3372, 1)], 1),  # Revealing Draught
+    461651: (227865, 2, 290, 310, 330, [(12359, 20), (12655, 6), (7078, 2), (7910, 4)], 1),  # Fiery Plate Gauntlets of the Hidden Technique
+    1230171: (279944, 2, 20, 20, 20, [(2835, 1), (2840, 1)], 1),  # Sharpening Wheel
+    1245287: (6217, 2, 1, 10, 15, [(2840, 1)], 1),  # Copper Rod
+    1229737: (279981, 6, 1, 1, 1, [(4470, 1)], 1),  # Basic Campfire
+    1247741: (8957, 6, 210, 210, 220, [(8959, 1)], 1),  # Spinefin Halibut
+    1270632: (263507, 6, 70, 80, 85, [(10284, 5)], 1),  # Critter Cookie
+    1230643: (279976, 10, 20, 20, 20, [(4470, 1), (10940, 1)], 1),  # Enchanted Lute
+    1245320: (247786, 10, 1, 10, 15, [(10940, 1)], 3),  # Dust to Motes
+    1245321: (247789, 10, 1, 10, 15, [(4470, 1), (247786, 1)], 1),  # Novice's Practice Wand
+    1230656: (279950, 9, 20, 20, 20, [(4359, 1), (4361, 1)], 1),  # Reagent Bot
+    1249634: (249432, 9, 120, 130, 155, [(249425, 2), (2996, 1)], 1),  # Sandpaper
+    1308182: (280309, 9, 175, 180, 185, [(4363, 2), (4371, 1), (3575, 1)], 1),  # Serrated Strap
+    1230117: (279968, 1, 20, 20, 20, [(1251, 3), (159, 1)], 1),  # First Aid Kit
+    1259342: (255716, 1, 90, 90, 160, [(3174, 1), (2678, 1), (2723, 1)], 3),  # Simple Poultice
+    1259347: (255720, 1, 120, 120, 190, [(2592, 2), (2321, 2)], 1),  # Woolen Tourniquet
+    1229432: (279978, 3, 20, 20, 20, [(2318, 5)], 1),  # Camp Tent
+    1249637: (249726, 7, 275, 275, 275, [(249426, 2), (3857, 1)], 1),  # Smelt Azerothium
+    1306126: (251291, 7, 300, 300, 315, [(248815, 1)], 1),  # Smelt Heavy Thorium
+    44950: (34087, 8, 250, 250, 255, [(14048, 4), (2997, 1), (2605, 2), (14341, 1)], 1),  # Green Winter Clothes
+    44958: (34085, 8, 250, 250, 255, [(14048, 4), (2997, 1), (2604, 2), (14341, 1)], 1),  # Red Winter Clothes
+    1229504: (279972, 8, 20, 20, 20, [(2996, 1), (2320, 1)], 1),  # Faction Banner
+    1263425: (279973, 8, 20, 20, 20, [(2996, 1), (2320, 1)], 1),  # Faction Banner
+}
+for _spell, (_item, _prof, _skill, _low, _high, _reagents, _made) in EXTRA_SPELLS.items():
+    spells.setdefault(_spell, {
+        "item": _item, "prof": _prof, "skill": _skill, "low": _low, "high": _high,
+        "reagents": _reagents, "made": _made,
+    })
+
 # The reagents as the client's own SpellReagents table has them, the server's
 # hotfixes included: Forever changes recipes by hotfix, and AtlasLoot lags
 # behind. Download the CSV of the current build (see REAGENTS_URL) to

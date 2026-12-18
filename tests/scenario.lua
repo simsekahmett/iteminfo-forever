@@ -2746,3 +2746,17 @@ do
   assert(found, 'pinned from the wishlist')
   print('object pins ok')
 end
+
+-- Recipes AtlasLoot lacks come from the generator's own list: the dyes are made by alchemists
+do
+  local made = DB:GetCreatedBy(249431)
+  assert(made and #made == 1, 'Viridian Dye is created by one recipe')
+  local ref = DB:GetSpellRef(made[1])
+  assert(ref, 'its recipe is known')
+  local used = {}
+  for _, reagent in ipairs(ns.Data.spells[made[1]][6]) do used[reagent] = true end
+  assert(used[249274] and used[8925], 'it takes two of the herb and a Crystal Vial')
+  assert(DB:GetCreatedBy(249409) and DB:GetCreatedBy(249430), 'the other two dyes too')
+  assert(DB:GetCreatedBy(250326) and DB:GetCreatedBy(279956), 'and potions and starter recipes')
+  print('extra recipes ok')
+end
