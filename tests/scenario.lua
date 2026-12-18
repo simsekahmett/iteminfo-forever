@@ -258,6 +258,31 @@ do
   Config:ApplyPreset('default')
   assert(table.concat(ShowItemTooltip(4305), '\n') == before, 'the default preset is as before')
 
+  -- Saved presets, and the settings kept from before a preset
+  ItemInfoDB.tooltip.previous = nil
+  Config:ApplyPreset('default')
+  Config:SetLimit('usedIn', 4); Config:SetShow('cost', 'shift'); Config:Move('hint', -1)
+  local mine = table.concat(ShowItemTooltip(4305), '\n')
+  assert(Config:GetPreset() == nil and Config:HasPrevious() == false, 'custom settings, nothing kept yet')
+  Config:ApplyPreset('minimal')
+  assert(Config:HasPrevious(), 'the custom settings are kept before a preset')
+  assert(Config:RestorePrevious() and table.concat(ShowItemTooltip(4305), '\n') == mine, 'brought back')
+  assert(not Config:HasPrevious(), 'the preset it replaced is not kept: a preset has it')
+  assert(Config:SaveSaved('  Mine  ') and Config:GetSaved()[1] == 'Mine', 'saved, trimmed')
+  assert(not Config:SaveSaved('   '), 'a name is needed')
+  Config:ApplyPreset('compact'); Config:LoadSaved('Mine')
+  assert(table.concat(ShowItemTooltip(4305), '\n') == mine, 'loaded')
+  -- Settings a saved preset has are not kept again
+  ItemInfoDB.tooltip.previous = nil
+  Config:ApplyPreset('compact')
+  assert(not Config:HasPrevious(), 'saved settings are not kept twice')
+  assert(not Config:LoadSaved('Nope') and Config:DeleteSaved('Mine') and #Config:GetSaved() == 0, 'deleted')
+  for index = 1, Config.MAX_SAVED do assert(Config:SaveSaved('p' .. index)) end
+  assert(not Config:SaveSaved('one more') and Config:SaveSaved('p1'), 'a limit, but a name can be replaced')
+  for index = 1, Config.MAX_SAVED do Config:DeleteSaved('p' .. index) end
+  ItemInfoDB.tooltip.previous = nil
+  Config:ApplyPreset('default')
+
   -- The switch of earlier versions for finished quest items is carried over
   ItemInfoDB.tooltip.questItems = false
   Config:Init(ItemInfoDB.tooltip)
@@ -280,6 +305,26 @@ do
   assert(Config:GetOrder()[10] == 'droppedBy', 'moved from the window')
   Settings.presetButtons.default.scripts.OnClick()
   assert(Config:GetPreset() == 'default' and Settings.rows.usedIn.show:GetText() == L['Always'], 'preset')
+  -- Saving a preset and loading it again, from the window
+  ItemInfoDB.tooltip.previous = nil
+  Settings.rows.usedIn.limit.scripts.OnMouseWheel(Settings.rows.usedIn.limit, 1)
+  local mineLimit = Config:GetLimit('usedIn')
+  Settings.saveButton.scripts.OnClick()
+  assert(Settings.saveMenu:IsShown(), 'save menu')
+  Settings.saveMenu.name:SetText('My tooltip')
+  Settings.saveMenu.button.scripts.OnClick()
+  assert(Config:GetSaved()[1] == 'My tooltip' and not Settings.saveMenu:IsShown(), 'saved from the window')
+  Settings.presetButtons.minimal.scripts.OnClick()
+  Settings.loadButton.scripts.OnClick()
+  assert(Settings.loadMenu:IsShown() and Settings.loadMenu.entries[1]:IsShown(), 'load menu')
+  Settings.loadMenu.entries[1].load.scripts.OnClick()
+  assert(Config:GetPreset() == nil and Config:GetLimit('usedIn') == mineLimit and not Settings.loadMenu:IsShown(), 'loaded from the window')
+  Settings.loadButton.scripts.OnClick()
+  Settings.loadMenu.entries[1].delete.scripts.OnClick()
+  assert(#Config:GetSaved() == 0 and not Settings.loadMenu.entries[1]:IsShown(), 'deleted from the window')
+  Settings.loadMenu:Hide()
+  ItemInfoDB.tooltip.previous = nil
+  Settings.presetButtons.default.scripts.OnClick()
   for _ = 1, 3 do Settings.rows.creature.show.scripts.OnClick() end
   assert(ns.Tooltip:GetCreatureMode() == 'all', 'creature modes cycled round')
   local first = Settings:GetPreviewItem()
@@ -1344,6 +1389,13 @@ do
   local asked = sent('^Q1;', 'WHISPER')
   assert(#asked == 1 and asked[1][2] == 'Q1;Friend' and asked[1][4] == 'Friend-Realm', 'asked for its characters')
   assert(#sent('^S1;Alty=', 'WHISPER') == 1, 'answered with ours')
+  -- Asked again when the data never came, a few times
+  SENT = {}; Tick(50)
+  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'asked again')
+  SENT = {}; Tick(50)
+  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'and once more')
+  SENT = {}; Tick(100)
+  assert(#sent('^Q1;') == 0, 'then given up')
   -- A whisper is not answered, nor asked for again so soon
   SENT = {}
   hear('S1;Friend=abc', 'WHISPER'); Tick(3)

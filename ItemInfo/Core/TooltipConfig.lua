@@ -356,30 +356,6 @@ local function Copy(value)
   return copy
 end
 
-local function FindPreset(key)
-  for _, preset in ipairs(Config.PRESETS) do
-    if preset.key == key then
-      return preset
-    end
-  end
-end
-
--- Puts every section as a preset has it, the default one included. Whether
--- the tooltips are on, and what creature tooltips show, is kept.
-function Config:ApplyPreset(key)
-  local preset = FindPreset(key)
-  if preset == nil then
-    return false
-  end
-
-  self.options.sections = Copy(preset.sections) or {}
-  self.options.order = preset.order and Copy(preset.order) or nil
-  self.options.spacing = preset.spacing
-  self.order = Merge(self.options.order)
-  self:_Changed()
-  return true
-end
-
 local function Same(a, b)
   if type(a) ~= 'table' or type(b) ~= 'table' then
     return a == b
@@ -397,6 +373,153 @@ local function Same(a, b)
     end
   end
 
+  return true
+end
+
+local function FindPreset(key)
+  for _, preset in ipairs(Config.PRESETS) do
+    if preset.key == key then
+      return preset
+    end
+  end
+end
+
+-- The settings as a copy that can be kept: what a preset sets
+function Config:_Snapshot()
+  local options = self.options
+
+  return { sections = Copy(options.sections), order = options.order and Copy(options.order) or nil,
+           spacing = options.spacing }
+end
+
+-- Puts the settings as a snapshot has them
+function Config:_Restore(snapshot)
+  self.options.sections = Copy(snapshot.sections) or {}
+  self.options.order = snapshot.order and Copy(snapshot.order) or nil
+  self.options.spacing = snapshot.spacing
+  self.order = Merge(self.options.order)
+  self.options.order = not IsDefaultOrder(self.order) and self.options.order or nil
+  self:_Changed()
+end
+
+local function SameSnapshot(a, b)
+  return Same(a.sections or {}, b.sections or {}) and Same(a.spacing, b.spacing)
+    and Same(Merge(a.order), Merge(b.order))
+end
+
+-- Whether the settings are as a preset, or one saved, has them
+function Config:_IsKept()
+  local current = self:_Snapshot()
+
+  for _, preset in ipairs(self.PRESETS) do
+    if SameSnapshot(current, preset) then
+      return true
+    end
+  end
+
+  for _, saved in pairs(self.options.presets) do
+    if SameSnapshot(current, saved) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Before a preset replaces the settings, they are kept, unless a preset has
+-- them already, so that picking one by mistake loses nothing
+function Config:_KeepPrevious()
+  if not self:_IsKept() then
+    self.options.previous = self:_Snapshot()
+  end
+end
+
+-- Puts every section as a preset has it, the default one included. Whether
+-- the tooltips are on, and what creature tooltips show, is kept.
+function Config:ApplyPreset(key)
+  local preset = FindPreset(key)
+  if preset == nil then
+    return false
+  end
+
+  self:_KeepPrevious()
+  self:_Restore(preset)
+  return true
+end
+
+------------------------------------------
+-- Saved presets
+------------------------------------------
+
+Config.MAX_SAVED = 12
+Config.MAX_NAME = 24
+
+-- Returns the names of the presets the player saved, in order
+function Config:GetSaved()
+  local names = {}
+
+  for name in pairs(self.options.presets) do
+    names[#names + 1] = name
+  end
+
+  table.sort(names, function(a, b)
+    return a:lower() < b:lower()
+  end)
+
+  return names
+end
+
+-- Saves the settings under a name, replacing a preset of that name. Returns
+-- false for a name that's empty or one too many.
+function Config:SaveSaved(name)
+  name = ns.Trim(name or ''):sub(1, self.MAX_NAME)
+
+  if name == '' or (self.options.presets[name] == nil and #self:GetSaved() >= self.MAX_SAVED) then
+    return false
+  end
+
+  self.options.presets[name] = self:_Snapshot()
+  self:_Changed()
+  return true
+end
+
+function Config:LoadSaved(name)
+  local saved = self.options.presets[name]
+  if saved == nil then
+    return false
+  end
+
+  self:_KeepPrevious()
+  self:_Restore(saved)
+  return true
+end
+
+function Config:DeleteSaved(name)
+  if self.options.presets[name] == nil then
+    return false
+  end
+
+  self.options.presets[name] = nil
+  self:_Changed()
+  return true
+end
+
+-- Whether settings from before the last preset are kept
+function Config:HasPrevious()
+  return self.options.previous ~= nil
+end
+
+-- Brings back the settings from before the last preset, the current ones
+-- taking their place
+function Config:RestorePrevious()
+  local previous = self.options.previous
+  if previous == nil then
+    return false
+  end
+
+  self.options.previous = nil
+  self:_KeepPrevious()
+  self:_Restore(previous)
   return true
 end
 
@@ -431,6 +554,8 @@ function Config:Init(options)
   self.options = options
   self.listeners = self.listeners or {}
   options.sections = type(options.sections) == 'table' and options.sections or {}
+  options.presets = type(options.presets) == 'table' and options.presets or {}
+  options.previous = type(options.previous) == 'table' and options.previous or nil
 
   -- The switch of earlier versions for finished quest items
   if options.questItems == false then

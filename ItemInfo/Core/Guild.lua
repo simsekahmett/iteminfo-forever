@@ -40,6 +40,10 @@ local announceDelay = 30
 local sendInterval = 30
 -- The owner of a character is asked for its recipes at most this often
 local askInterval = 120
+-- A character still missing is asked for again after this long, in seconds,
+-- at most this many times in all
+local retryDelay = 45
+local maxAsks = 3
 -- Addon messages are throttled by the game, they are sent one at a time
 local messageInterval = 1
 -- The length of the recipes in each part, leaving room for the header
@@ -499,13 +503,42 @@ function Guild:_QueueCheck()
   end)
 end
 
+-- Asks a client for the characters whose data has not arrived. The data goes
+-- to the whole guild, where a client in a loading screen or in combat misses
+-- it, so the ones still missing are asked for again after a while.
+function Guild:_Ask(kind, wanted, sender, attempt)
+  local names = {}
+
+  for name, digest in pairs(wanted) do
+    local character = self:_GetStore(kind) and self:_GetStore(kind)[name]
+
+    if character == nil or character.digest ~= digest then
+      self.askedAt[kind.ask .. name] = GetTime()
+      names[#names + 1] = name
+    end
+  end
+
+  if #names == 0 then
+    return
+  end
+
+  table.sort(names)
+  self:_QueueList(kind.ask, names, 'WHISPER', sender)
+
+  if attempt < maxAsks then
+    C_Timer.After(retryDelay, function()
+      self:_Ask(kind, wanted, sender, attempt + 1)
+    end)
+  end
+end
+
 function Guild:_OnAnnounce(kind, list, channel, sender)
   local store, own = self:_GetStore(kind), self:_GetOwn()
   if store == nil then
     return
   end
 
-  local wanted = {}
+  local wanted, isWanted = {}, false
 
   for name, digest in list:gmatch('([^,=]+)=([%w]+)') do
     if own[name] == nil then
@@ -514,14 +547,14 @@ function Guild:_OnAnnounce(kind, list, channel, sender)
       if character ~= nil and character.digest == digest then
         character.seen = time()
       elseif GetTime() - (self.askedAt[kind.ask .. name] or -math.huge) >= askInterval then
-        self.askedAt[kind.ask .. name] = GetTime()
-        wanted[#wanted + 1] = name
+        wanted[name] = digest
+        isWanted = true
       end
     end
   end
 
-  if #wanted > 0 then
-    self:_QueueList(kind.ask, wanted, 'WHISPER', sender)
+  if isWanted then
+    self:_Ask(kind, wanted, sender, 1)
   end
 
   -- A client that just logged in is told about the characters shared here,
@@ -613,8 +646,9 @@ function Guild:_Receive(text, channel, sender)
   end
 
   -- The guild name may not have been known yet at login
-  if self.guildName == nil then
-    self:_ReadGuild()
+  if self.guildName == nil and self:_ReadGuild() ~= nil then
+    -- Not announced yet, as the guild was not loaded when it was due
+    self:_AnnounceAll()
   end
 
   self.online[name] = true

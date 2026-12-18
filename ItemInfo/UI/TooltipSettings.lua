@@ -429,6 +429,25 @@ function TooltipSettings:_Create()
   SetTooltip(self.presetButtons.minimal, L['Minimal'],
              L['The nearest vendor and what matters to you. The rest shows while Shift is held.'])
 
+  local save = ns.Theme:Button(frame)
+  save:SetSize(54, 22)
+  save:SetPoint('LEFT', previous, 'RIGHT', 8, 0)
+  save:SetText(L['Save'])
+  save:SetScript('OnClick', function()
+    self:_ToggleSaveMenu()
+  end)
+  SetTooltip(save, L['Save preset'], L['Keep the settings as they are now under a name, to load them again later.'])
+
+  local load = ns.Theme:Button(frame)
+  load:SetSize(54, 22)
+  load:SetPoint('LEFT', save, 'RIGHT', 4, 0)
+  load:SetText(L['Load'])
+  load:SetScript('OnClick', function()
+    self:_ToggleLoadMenu()
+  end)
+  SetTooltip(load, L['Load preset'], L['Your saved presets, and the settings from before the last preset you picked.'])
+  self.saveButton, self.loadButton = save, load
+
   top = top - 30
   self.spacingCheck = CreateCheck(frame, L['Blank line between sections'], function(isChecked)
     Config:SetSpacing(isChecked)
@@ -578,6 +597,12 @@ function TooltipSettings:_Create()
   end)
   frame:SetScript('OnHide', function()
     preview:Hide()
+
+    for _, menu in ipairs({ self.saveMenu or false, self.loadMenu or false }) do
+      if menu then
+        menu:Hide()
+      end
+    end
   end)
 
   Config:OnChanged(function()
@@ -591,6 +616,179 @@ function TooltipSettings:_Create()
       self:_UpdatePreview()
     end
   end)
+end
+
+------------------------------------------
+-- Saved presets
+------------------------------------------
+
+local MENU_WIDTH = 190
+
+function TooltipSettings:_CreateMenu(anchor, height)
+  local menu = ns.Theme:CreateFrame(nil, self.frame)
+  menu:SetSize(MENU_WIDTH, height)
+  menu:SetPoint('TOPRIGHT', anchor, 'BOTTOMRIGHT', 0, -2)
+  menu:SetFrameStrata('DIALOG')
+  menu:EnableMouse(true)
+  menu:Hide()
+  ns.Theme:Skin(menu, 'menu')
+  return menu
+end
+
+-- The name to save the settings under
+function TooltipSettings:_CreateSaveMenu()
+  local menu = self:_CreateMenu(self.saveButton, 78)
+
+  local label = menu:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  label:SetPoint('TOPLEFT', 10, -10)
+  label:SetText(L['Name of the preset'])
+
+  local name = ns.Theme:EditBox(menu)
+  name:SetSize(MENU_WIDTH - 24, 20)
+  name:SetPoint('TOP', 2, -26)
+  name:SetAutoFocus(false)
+  name:SetMaxLetters(Config.MAX_NAME)
+  menu.name = name
+
+  local button = ns.Theme:Button(menu)
+  button:SetSize(MENU_WIDTH - 20, 22)
+  button:SetPoint('BOTTOM', 0, 8)
+  button:SetText(L['Save'])
+  menu.button = button
+
+  local function Save()
+    if Config:SaveSaved(name:GetText()) then
+      name:SetText('')
+      name:ClearFocus()
+      menu:Hide()
+    else
+      ns.Print(L['The preset was not saved: give it a name, and keep at most %d of them.']:format(Config.MAX_SAVED))
+    end
+  end
+
+  button:SetScript('OnClick', Save)
+  name:SetScript('OnEnterPressed', Save)
+  name:SetScript('OnEscapePressed', function()
+    name:ClearFocus()
+    menu:Hide()
+  end)
+
+  self.saveMenu = menu
+  return menu
+end
+
+function TooltipSettings:_ToggleSaveMenu()
+  local menu = self.saveMenu or self:_CreateSaveMenu()
+
+  if self.loadMenu then
+    self.loadMenu:Hide()
+  end
+
+  if menu:IsShown() then
+    menu:Hide()
+  else
+    menu:Show()
+    menu.name:SetFocus()
+  end
+end
+
+-- The saved presets, and the settings from before the last preset: a click
+-- loads one, the cross beside a saved one deletes it
+function TooltipSettings:_CreateLoadMenu()
+  local menu = self:_CreateMenu(self.loadButton, 40)
+  menu.entries = {}
+
+  menu.empty = menu:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  menu.empty:SetPoint('TOPLEFT', 10, -12)
+  menu.empty:SetText(GRAY .. L['Nothing saved yet.'] .. '|r')
+
+  self.loadMenu = menu
+  return menu
+end
+
+local function CreateEntry(menu)
+  local entry = CreateFrame('Frame', nil, menu)
+  entry:SetSize(MENU_WIDTH - 12, ROW_HEIGHT)
+
+  entry.load = CreateFrame('Button', nil, entry)
+  entry.load:SetPoint('TOPLEFT')
+  entry.load:SetPoint('BOTTOMRIGHT', -22, 0)
+  ns.Theme:Highlight(entry.load)
+
+  entry.text = entry.load:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
+  entry.text:SetPoint('LEFT', 4, 0)
+  entry.text:SetPoint('RIGHT', -2, 0)
+  entry.text:SetJustifyH('LEFT')
+
+  entry.delete = ns.Theme:Button(entry)
+  entry.delete:SetSize(18, 18)
+  entry.delete:SetPoint('RIGHT', -2, 0)
+  entry.delete:SetText('x')
+  SetTooltip(entry.delete, L['Delete preset'], L['Removes this saved preset.'])
+
+  return entry
+end
+
+function TooltipSettings:_UpdateLoadMenu()
+  local menu = self.loadMenu or self:_CreateLoadMenu()
+  local names = Config:GetSaved()
+  local hasPrevious = Config:HasPrevious()
+  local count = #names + (hasPrevious and 1 or 0)
+
+  menu.empty:SetShown(count == 0)
+  menu:SetHeight(math.max(count, 1) * ROW_HEIGHT + 20)
+
+  for index = 1, math.max(count, #menu.entries) do
+    local entry = menu.entries[index]
+
+    if index > count then
+      entry:Hide()
+    else
+      if entry == nil then
+        entry = CreateEntry(menu)
+        menu.entries[index] = entry
+      end
+
+      entry:SetPoint('TOPLEFT', 6, -10 - (index - 1) * ROW_HEIGHT)
+      entry:Show()
+
+      if hasPrevious and index == 1 then
+        entry.text:SetText(GOLD .. L['Before the last preset'] .. '|r')
+        entry.load:SetScript('OnClick', function()
+          Config:RestorePrevious()
+          menu:Hide()
+        end)
+        entry.delete:Hide()
+      else
+        local name = names[index - (hasPrevious and 1 or 0)]
+        entry.text:SetText(name)
+        entry.load:SetScript('OnClick', function()
+          Config:LoadSaved(name)
+          menu:Hide()
+        end)
+        entry.delete:SetScript('OnClick', function()
+          Config:DeleteSaved(name)
+          self:_UpdateLoadMenu()
+        end)
+        entry.delete:Show()
+      end
+    end
+  end
+end
+
+function TooltipSettings:_ToggleLoadMenu()
+  local menu = self.loadMenu or self:_CreateLoadMenu()
+
+  if self.saveMenu then
+    self.saveMenu:Hide()
+  end
+
+  if menu:IsShown() then
+    menu:Hide()
+  else
+    self:_UpdateLoadMenu()
+    menu:Show()
+  end
 end
 
 function TooltipSettings:_Update()
