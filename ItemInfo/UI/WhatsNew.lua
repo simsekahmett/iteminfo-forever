@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.6.1',
+    sections = {
+      {
+        title = 'Your own presets',
+        lines = {
+          'Save and Load next to the presets in the tooltip settings keep your own presets under a name.',
+          'The settings from before a preset are kept, and Load brings them back as Before the last preset.',
+        },
+      },
+      {
+        title = 'Guild sharing',
+        lines = {
+          'Guild sharing asks again for characters whose recipes or wishlist did not arrive.',
+        },
+      },
+    },
+  },
+  {
     version = '2.5.0',
     sections = {
       {
