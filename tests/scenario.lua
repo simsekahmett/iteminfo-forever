@@ -338,6 +338,10 @@ end
 -- vendor's, what is left to buy, and the profit
 do
   local Config, L, Prices = ns.TooltipConfig, ns.L, ns.Prices
+  -- The prices of the real data would set every reagent's vendor price, only what
+  -- the vendor visited above sells is priced here
+  local buyPrices = ns.Data.buyPrices
+  ns.Data.buyPrices = {}
   local function at(lines, text)
     for index, line in ipairs(lines) do if line:find(text, 1, true) then return index end end
   end
@@ -422,6 +426,7 @@ do
   Auctionator.API.v1.GetAuctionPriceByItemID = function() error('changed API') end
   assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'a failing API shows nothing')
 
+  ns.Data.buyPrices = buyPrices
   Auctionator = nil
   ITEM_COUNTS[4305], ITEM_COUNTS[2321], ITEM_COUNTS[2605], BANK_COUNTS[4234] = nil, nil, nil, nil
 end
