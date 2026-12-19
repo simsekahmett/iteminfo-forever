@@ -78,9 +78,17 @@ function MinimapButton:_Update()
   self.button:SetShown(not self.options.hide)
 end
 
+function MinimapButton:IsShown()
+  return not self.options.hide
+end
+
+function MinimapButton:SetShown(isShown)
+  self.options.hide = not isShown
+  self:_Update()
+end
+
 -- Shows or hides the button, returns whether it's shown
 function MinimapButton:Toggle()
-  self.options.hide = not self.options.hide
-  self:_Update()
-  return not self.options.hide
+  self:SetShown(not self:IsShown())
+  return self:IsShown()
 end

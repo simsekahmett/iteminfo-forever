@@ -492,6 +492,9 @@ function TooltipSettings:_Create()
   self.tabsCheck = GuildCheck(L['Tabs on the guild window'], 0, 1, function(isChecked)
     ns.Guild:SetTabs(isChecked)
   end)
+  self.minimapCheck = GuildCheck(L['Minimap button'], 1, 1, function(isChecked)
+    ns.MinimapButton:SetShown(isChecked)
+  end)
   top = top - 22
 
   top = top - 28
@@ -807,6 +810,7 @@ function TooltipSettings:_Update()
   self.recipesCheck:SetChecked(ns.Guild:IsSharingRecipes())
   self.wishlistCheck:SetChecked(ns.Guild:IsSharingWishlist())
   self.tabsCheck:SetChecked(ns.Guild:HasTabs())
+  self.minimapCheck:SetChecked(ns.MinimapButton:IsShown())
   self:_UpdateTheme()
   self:_UpdateTextSize()
   self:_UpdateRows()
