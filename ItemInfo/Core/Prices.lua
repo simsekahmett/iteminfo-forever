@@ -73,19 +73,12 @@ function Prices:GetAuctionPrice(itemId)
   return math.floor(price + 0.5), isStale
 end
 
--- Returns the lowest price a vendor asks for an item, as seen by ItemInfo
--- when visiting vendors or else by Auctionator
+-- Returns what vendors ask for an item, from ItemInfo's data and the vendors
+-- visited, or else from Auctionator
 function Prices:GetVendorPrice(itemId)
-  local _, prices = DB:GetVendors(itemId)
-  local lowest
+  local lowest = DB:GetBuyPrice(itemId)
 
-  for _, price in pairs(prices or {}) do
-    if price > 0 and (lowest == nil or price < lowest) then
-      lowest = price
-    end
-  end
-
-  if lowest == nil then
+  if lowest == nil or lowest <= 0 then
     local api = GetApi()
     lowest = api and Call(api, 'GetVendorPriceByItemID', itemId)
   end

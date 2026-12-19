@@ -316,7 +316,7 @@ function DB:GetNpc(npcId)
   return name, GetZoneName(npc[2]), npc[3], npc[4], npc[5]
 end
 
--- Returns the NPCs that sell an item, and the price seen at each of them
+-- Returns the NPCs that sell an item, and what they ask for it
 function DB:GetVendors(itemId)
   local seen = self.saved.soldBy[itemId]
   local static = Data.vendors[itemId]
@@ -325,7 +325,7 @@ function DB:GetVendors(itemId)
     return nil
   end
 
-  local vendors, prices, known = {}, seen or {}, {}
+  local vendors, known = {}, {}
 
   if static ~= nil then
     for index = 1, #static do
@@ -342,7 +342,7 @@ function DB:GetVendors(itemId)
     end
   end
 
-  return vendors, prices
+  return vendors, self:GetBuyPrice(itemId)
 end
 
 -- Returns the vendors of an item that deal with the player's faction, or all
@@ -368,14 +368,28 @@ function DB:GetUsableVendors(itemId)
   return #usable > 0 and usable or vendors
 end
 
--- Returns the price an item was last seen sold for by a vendor
+-- Returns what vendors ask for an item, without a reputation discount. Every
+-- vendor asks the same, the discount only lowers what was seen at one, so the
+-- highest price seen counts. A price of 0 seen means the vendors take
+-- something else, such as honor, whatever the item table says.
 function DB:GetBuyPrice(itemId)
   local seen = self.saved.soldBy[itemId]
+  local known = Data.buyPrices and Data.buyPrices[itemId]
+  local highest
 
-  if seen ~= nil then
-    local _, price = next(seen)
-    return price
+  for _, price in pairs(seen or {}) do
+    if highest == nil or price > highest then
+      highest = price
+    end
   end
+
+  if highest == nil then
+    return known
+  elseif highest == 0 then
+    return nil
+  end
+
+  return math.max(highest, known or 0)
 end
 
 -- Returns the NPCs known to drop a recipe item, and how many there are in all

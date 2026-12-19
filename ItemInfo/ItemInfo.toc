@@ -15,6 +15,7 @@ Locales\Locales.lua
 
 Data\Recipes.lua
 Data\Sources.lua
+Data\BuyPrices.lua
 Data\NpcNames.lua
 Data\Quests.lua
 Data\QuestItems.lua

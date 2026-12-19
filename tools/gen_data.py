@@ -1059,6 +1059,24 @@ with open(out / "PvP.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write(f"[{item}]={wearers[item]},\n")
     f.write("}\n")
 
+# What a vendor asks for an item is the same at every vendor, but for the
+# discount of a reputation. The undiscounted price per item is in the client's
+# item table, the price of a purchase divided by what a purchase gives.
+with open(items_csv, encoding="utf-8-sig", newline="") as f:
+    buy_prices = {}
+    for row in csv.DictReader(f):
+        item = int(row["ID"])
+        if item in vendors and int(row["BuyPrice"]) > 0:
+            buy_prices[item] = round(int(row["BuyPrice"]) / max(1, int(row["VendorStackCount"])))
+with open(out / "BuyPrices.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- What vendors ask for items, from the client's item table.\n")
+    f.write("local _, ns = ...\n\n-- [itemId] = copper for one item, without a reputation discount\nns.Data.buyPrices = {\n")
+    for item in sorted(buy_prices):
+        f.write(f"[{item}]={buy_prices[item]},\n")
+    f.write("}\n")
+print(f"items with a buy price: {len(buy_prices)}")
+
 with open(out / "HiddenNames.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)
     f.write("-- Item names derived from AtlasLoot Continued (GPL-2.0), see NOTICE.md.\n")

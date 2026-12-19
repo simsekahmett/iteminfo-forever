@@ -282,14 +282,14 @@ local function AddQuests(lines, itemId)
 end
 
 local function AddSources(lines, itemId)
-  local vendors, prices = DB:GetVendors(itemId)
+  local vendors = DB:GetVendors(itemId)
 
   if vendors ~= nil then
     AddHeader(lines, L['Sold by'])
 
+    -- The price is the same at every vendor, it shows once above, as Buy price
     for index = 1, #vendors do
-      local price = prices[vendors[index]]
-      AddNpc(lines, vendors[index], price and ns.FormatMoney(price) or nil, true, itemId)
+      AddNpc(lines, vendors[index], nil, true, itemId)
     end
   end
 

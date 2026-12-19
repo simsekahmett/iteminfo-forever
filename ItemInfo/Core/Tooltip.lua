@@ -414,14 +414,20 @@ end
 
 -- Adds a list of NPCs under a title, those in the player's zone first, the
 -- nearest of them first. Returns whether some were hidden.
-local function AddNpcList(tooltip, key, title, npcs, prices, itemId)
+local function AddNpcList(tooltip, key, title, npcs, price, itemId)
   local distances = SortByDistance(npcs)
   local limit, state = GetLimit(key)
   local hasZone, hasCoords = Config:HasDetail(key, 'zone'), Config:HasDetail(key, 'coords')
-  local hasRight = Config:HasDetail(key, prices and 'price' or 'rate')
+  local hasRight = Config:HasDetail(key, itemId == nil and 'price' or 'rate')
 
   AddSpace(tooltip)
-  tooltip:AddLine(GOLD .. title .. ' (' .. #npcs .. ')|r')
+
+  -- The price is the same at every vendor, it shows once
+  if itemId == nil and hasRight and price then
+    tooltip:AddDoubleLine(GOLD .. title .. ' (' .. #npcs .. ')|r', ns.FormatMoney(price), 1, 1, 1, 1, 1, 1)
+  else
+    tooltip:AddLine(GOLD .. title .. ' (' .. #npcs .. ')|r')
+  end
 
   for index = 1, math.min(#npcs, limit) do
     local npcId = npcs[index]
@@ -436,12 +442,9 @@ local function AddNpcList(tooltip, key, title, npcs, prices, itemId)
       text = text .. GRAY .. ' ' .. coords .. '|r'
     end
 
-    local price = hasRight and prices and prices[npcId]
     local rate = hasRight and itemId and DB:GetDropRate(itemId, npcId)
 
-    if price then
-      tooltip:AddDoubleLine(text, ns.FormatMoney(price), 1, 1, 1, 1, 1, 1)
-    elseif rate then
+    if rate then
       tooltip:AddDoubleLine(text, DB:FormatDropRate(rate), 1, 1, 1, 1, 1, 1)
     else
       tooltip:AddLine(text, 1, 1, 1)
@@ -459,8 +462,7 @@ local function AddSoldBy(tooltip, itemId)
     return false
   end
 
-  local _, prices = DB:GetVendors(itemId)
-  return AddNpcList(tooltip, 'soldBy', L['Sold by'], vendors, prices or {})
+  return AddNpcList(tooltip, 'soldBy', L['Sold by'], vendors, DB:GetBuyPrice(itemId))
 end
 
 -- Adds the creatures that drop an item, returns whether some were hidden
