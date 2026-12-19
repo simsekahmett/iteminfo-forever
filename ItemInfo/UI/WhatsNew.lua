@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.8.0',
+    sections = {
+      {
+        title = 'Minimap button',
+        lines = {
+          'A checkbox in the tooltip settings shows or hides the minimap button.',
+        },
+      },
+      {
+        title = 'Vendor prices',
+        lines = {
+          'Vendors ask the same for an item, so its price shows once, in the title of Sold by, without a reputation discount.',
+          'The prices of the items vendors sell come with the addon.',
+        },
+      },
+    },
+  },
+  {
     version = '2.6.1',
     sections = {
       {
