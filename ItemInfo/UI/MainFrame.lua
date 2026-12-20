@@ -1834,6 +1834,7 @@ function UI:_RefreshTree()
     }
   end
 
+  nodes[#nodes + 1] = { key = 'separatorCamping', text = L['Camping'], separator = true, static = true }
   nodes[#nodes + 1] = { key = 'camping', text = L['Camping'], icon = ICONS .. 'INV_Misc_Fish_02', filter = { camp = true } }
 
   for _, node in ipairs(nodes) do
