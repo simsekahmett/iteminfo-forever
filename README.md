@@ -59,6 +59,9 @@ Three looks for ItemInfo's windows, picked in the settings
   dropped is found by its name all the same.
 - **Dungeons.** The *Dungeons* category lists the loot of each dungeon boss
   by boss, the loot Forever added to them included.
+- **Camping.** The *Camping* category lists the camp objects of every
+  profession, from the campfire kits to the Fishing Hut, profession by
+  profession.
 - **PvP gear.** The *PvP gear* category lists the honor gear of the PvP vendors
   for each faction by PvP rank: the rare pieces the seals upgrade and the epic
   pieces they give, and at rank 14 the Premier weapons, shields and tomes. The
@@ -144,8 +147,9 @@ With [Auctionator](https://www.curseforge.com/wow/addons/auctionator)
 installed, the tooltip of a crafted item tells what crafting it costs at the
 prices of your last Auctionator scan:
 
-- each reagent is counted at the cheaper of its auction price and what a
-  vendor asks for it, as ItemInfo or Auctionator saw it at a vendor,
+- each reagent is counted at its auction price, or at what a vendor asks for
+  it when it has none (not for what a vendor of the Darkmoon Faire or one
+  with a limited stock sells),
 - *To buy* is what is left to pay once the reagents in your bags and bank
   are taken off, or *You have every reagent*,
 - the auction price of the item and the profit of selling it, after the 5%

@@ -25,6 +25,33 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.0.0',
+    sections = {
+      {
+        title = 'Camping',
+        lines = {
+          "Camping is a new category with the camp objects of every profession, from the campfire kits to the Fishing Hut, profession by profession.",
+          "Created by lists the Fish Bowl, Incense Candle, Lodestone and Camp Chair, which were missing.",
+        },
+      },
+      {
+        title = 'Crafting cost',
+        lines = {
+          "Crafting cost counts a reagent at its auction price, and at what a vendor asks only when it has no auction price.",
+          "Reagents only the Darkmoon Faire sells, such as Dreamfoil, no longer count at a vendor price.",
+        },
+      },
+      {
+        title = 'Guild sharing',
+        lines = {
+          "Guild sharing works when the game is slow to tell your guild's name, and sends a message again that the game refused.",
+          "Characters whose recipes or wishlist never arrived are asked for again every few minutes.",
+          "/iteminfo guildstatus tells where the guild sharing stands.",
+        },
+      },
+    },
+  },
+  {
     version = '2.9.0',
     sections = {
       {

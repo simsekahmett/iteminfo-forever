@@ -70,7 +70,7 @@ Holding **Shift** unfolds the full list:
 
 **Is it worth crafting?** With Auctionator, a crafted item's tooltip adds a **Crafting cost** section, from the prices of your last Auctionator scan:
 
-- each reagent is counted at the cheaper of its auction price and what a vendor asks for it,
+- each reagent is counted at its auction price, or at what a vendor asks for it when it has none (never for the Darkmoon Faire's or other limited stock),
 - **To buy** is what you still have to pay once the reagents in your bags and bank are taken off, or it tells you have every reagent,
 - the item's auction price and the **profit** of selling it, after the 5% the auction house keeps, in green or red,
 - hold **Shift** for the price of each reagent and how many you have.

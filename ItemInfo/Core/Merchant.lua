@@ -24,11 +24,11 @@ end
 local function GetItemPrice(index)
   if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
     local info = C_MerchantFrame.GetItemInfo(index)
-    return info and info.price, info and info.stackCount
+    return info and info.price, info and info.stackCount, info and info.numAvailable
   end
 
-  local _, _, price, stackCount = GetMerchantItemInfo(index)
-  return price, stackCount
+  local _, _, price, stackCount, numAvailable = GetMerchantItemInfo(index)
+  return price, stackCount, numAvailable
 end
 
 local function Record(saved)
@@ -56,12 +56,22 @@ local function Record(saved)
 
   for index = 1, GetMerchantNumItems() do
     local itemId = GetMerchantItemID(index)
-    local price, stackCount = GetItemPrice(index)
+    local price, stackCount, numAvailable = GetItemPrice(index)
 
     if itemId ~= nil and price ~= nil and not ns.IsSecret(price) then
       saved.soldBy[itemId] = saved.soldBy[itemId] or {}
       -- The price is per purchase, which may be a stack
       saved.soldBy[itemId][npcId] = math.floor(price / math.max(1, stackCount or 1) + 0.5)
+
+      -- A vendor with a stock that runs out, and then fills again, is no
+      -- source to count on
+      local isLimited = type(numAvailable) == 'number' and not ns.IsSecret(numAvailable) and numAvailable >= 0
+      if isLimited then
+        saved.limited[itemId] = saved.limited[itemId] or {}
+        saved.limited[itemId][npcId] = true
+      elseif saved.limited[itemId] ~= nil then
+        saved.limited[itemId][npcId] = nil
+      end
     end
   end
 end

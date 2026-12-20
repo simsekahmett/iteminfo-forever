@@ -40,6 +40,7 @@ local professions = {
 
 function DB:Init(saved)
   saved.soldBy = saved.soldBy or {}
+  saved.limited = saved.limited or {}
   saved.merchants = saved.merchants or {}
   self.saved = saved
 
@@ -390,6 +391,27 @@ function DB:GetBuyPrice(itemId)
   end
 
   return math.max(highest, known or 0)
+end
+
+-- Vendors whose stock is limited whatever they sell, because they are only
+-- there for a few days: those of the Darkmoon Faire, Lhara the herbalist (the
+-- only seller of Dreamfoil and Golden Sansam), Professor Thaddeus Paleo,
+-- Sylannia, Stamp Thunderhorn and Flik
+local LIMITED_VENDORS = { [14844] = true, [14845] = true, [14846] = true, [14847] = true, [14860] = true }
+
+-- Returns whether vendors sell an item without running out: a vendor counts
+-- unless it is known to have a limited stock
+function DB:IsSoldUnlimited(itemId)
+  local vendors = self:GetVendors(itemId)
+  local limited = self.saved.limited[itemId] or {}
+
+  for _, npcId in ipairs(vendors or {}) do
+    if not LIMITED_VENDORS[npcId] and not limited[npcId] then
+      return true
+    end
+  end
+
+  return false
 end
 
 -- Returns the NPCs known to drop a recipe item, and how many there are in all
@@ -834,10 +856,25 @@ function DB:GetDungeonBosses(dungeon)
   return bosses
 end
 
+-- Returns the camp objects as { name, items }, a group for each profession
+-- that makes some, the lowest skill first
+function DB:GetCamping()
+  local groups = {}
+
+  for _, group in ipairs(Data.camping or {}) do
+    groups[#groups + 1] = { name = group[1], items = group[2] }
+  end
+
+  return groups
+end
+
 -- Returns the groups a category lists its loot under, each as { name, items }:
--- the bosses of a raid or a dungeon, or the sections of a faction's PvP gear
+-- the bosses of a raid or a dungeon, the professions' camp objects, or the
+-- sections of a faction's PvP gear
 function DB:GetGroups(filter)
-  if filter.raid ~= nil then
+  if filter.camp then
+    return self:GetCamping()
+  elseif filter.raid ~= nil then
     return self:GetRaidBosses(filter.raid)
   elseif filter.dungeon ~= nil then
     return self:GetDungeonBosses(filter.dungeon)
@@ -1555,7 +1592,7 @@ end
 -- 'sub'), to the recipes of a profession ('prof'), to the wishlist
 -- ('wishlist'), to what the player's characters have ('owned', the second
 -- return value then holding how many), to what a creature drops ('npc'), to the loot of a raid ('raid',
--- an index of DB:GetRaids), to the loot of a dungeon ('dungeon', an index of
+-- an index of DB:GetRaids), to the camp objects ('camp'), to the loot of a dungeon ('dungeon', an index of
 -- DB:GetDungeons), to the honor gear of a faction ('pvp', an index of
 -- DB:GetPvpFactions) or to the sets of a tier
 -- ('tier', an index of DB:GetTiers, and optionally 'class', e.g. 'MAGE',
@@ -1612,7 +1649,7 @@ function DB:Search(text, filter, refine, inText)
     return false
   end
 
-  if filter ~= nil and (filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil) then
+  if filter ~= nil and (filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil or filter.camp) then
     local seen = {}
 
     for _, boss in ipairs(self:GetGroups(filter)) do

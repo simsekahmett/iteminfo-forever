@@ -9,6 +9,7 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
   * AtlasLootContinued_DungeonsAndRaids/data-forever.lua -> loot of Forever's raids and new
                                                             dungeon loot, which QuestieDB does not
                                                             know yet (GPL-2.0)
+  * WhatsTraining/Crafting/Recipes/Camelot/*.lua          -> the camp objects of the professions
   * AtlasLootContinued/Data/ItemSet.lua,
     AtlasLootContinued_Collections/data.lua, data-sod.lua,
     AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
@@ -129,6 +130,10 @@ EXTRA_SPELLS = {
     1306126: (251291, 7, 300, 300, 315, [(248815, 1)], 1),  # Smelt Heavy Thorium
     44950: (34087, 8, 250, 250, 255, [(14048, 4), (2997, 1), (2605, 2), (14341, 1)], 1),  # Green Winter Clothes
     44958: (34085, 8, 250, 250, 255, [(14048, 4), (2997, 1), (2604, 2), (14341, 1)], 1),  # Red Winter Clothes
+    1229745: (279967, 11, 20, 20, 20, [(6291, 1), (3371, 1)], 1),  # Fish Bowl
+    1229705: (279962, 5, 20, 20, 20, [(2447, 1), (765, 1)], 1),  # Incense Candle
+    1230161: (279960, 7, 20, 20, 20, [(2835, 1), (2840, 1)], 1),  # Lodestone
+    1229517: (279979, 12, 20, 20, 20, [(2318, 3), (4470, 2)], 1),  # Camp Chair
     1229504: (279972, 8, 20, 20, 20, [(2996, 1), (2320, 1)], 1),  # Faction Banner
     1263425: (279973, 8, 20, 20, 20, [(2996, 1), (2320, 1)], 1),  # Faction Banner
 }
@@ -1096,6 +1101,30 @@ with open(out / "Dungeons.lua", "w", encoding="utf-8", newline="\n") as f:
         for boss, loot in bosses:
             f.write(f"{{{lua_str(boss)},{{{','.join(map(str, loot))}}}}},\n")
         f.write("}},\n")
+    f.write("}\n")
+
+# The camp objects of every profession, as WhatsTraining lists the recipes of Forever: the
+# items they make are the ones of 279900 to 279999, the campfire kits and the objects
+# placed around them. Listed profession by profession, the lowest skill first.
+camping = []
+recipe_dir = addons / "WhatsTraining/Crafting/Recipes/Camelot"
+for recipe_file in sorted(recipe_dir.glob("*.lua")):
+    found = []
+    for m in re.finditer(r"\{ spell = (\d+),[^\n]*?creates = (\d+)([^\n]*)", recipe_file.read_text(encoding="utf-8")):
+        skill = re.search(r"skill = (\d+)", m.group(0))
+        if 279900 <= int(m.group(2)) <= 279999:
+            found.append((int(skill.group(1)) if skill else 0, int(m.group(2))))
+    if found:
+        name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", recipe_file.stem)
+        camping.append((name, [item for _, item in sorted(found)]))
+
+with open(out / "Camping.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- The camp objects, from the recipe lists of WhatsTraining.\n")
+    f.write("local _, ns = ...\n\n-- { profession (enUS), { itemId, ... } }, the lowest skill first\n"
+            "ns.Data.camping = {\n")
+    for profession, items in camping:
+        f.write(f"{{{lua_str(profession)},{{{','.join(map(str, items))}}}}},\n")
     f.write("}\n")
 
 with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:

@@ -3,8 +3,9 @@ local _, ns = ...
 -- What crafting an item costs, from the auction house prices Auctionator
 -- keeps from its scans and the prices vendors ask.
 --
--- Each reagent is counted at the cheaper of its auction price and its vendor
--- price. What the player already has is taken off what is left to buy, but
+-- Each reagent is counted at its auction price, and only when it has none at
+-- its vendor price: what the market asks is what it costs to get, whatever a
+-- vendor that is out of stock or far away asks. What the player already has is taken off what is left to buy, but
 -- not off the cost: a reagent in the bags could be sold instead.
 --
 -- Only Auctionator's public API is used, every call guarded: without
@@ -74,8 +75,14 @@ function Prices:GetAuctionPrice(itemId)
 end
 
 -- Returns what vendors ask for an item, from ItemInfo's data and the vendors
--- visited, or else from Auctionator
+-- visited, or else from Auctionator. Items only sold in a limited number, such
+-- as the Dreamfoil of the Darkmoon Faire, have no vendor price: they can not
+-- be bought as many as a craft takes.
 function Prices:GetVendorPrice(itemId)
+  if DB:GetVendors(itemId) ~= nil and not DB:IsSoldUnlimited(itemId) then
+    return nil
+  end
+
   local lowest = DB:GetBuyPrice(itemId)
 
   if lowest == nil or lowest <= 0 then
@@ -87,15 +94,19 @@ function Prices:GetVendorPrice(itemId)
 end
 
 -- Returns the price one of an item is counted at, where it comes from
--- ('auction' or 'vendor') and whether that price is stale
+-- ('auction' or 'vendor') and whether that price is stale. The auction price
+-- comes first, the vendor price is the one to fall back on.
 function Prices:GetPrice(itemId)
   local auction, isStale = self:GetAuctionPrice(itemId)
+
+  if auction ~= nil then
+    return auction, 'auction', isStale
+  end
+
   local vendor = self:GetVendorPrice(itemId)
 
-  if vendor ~= nil and (auction == nil or vendor <= auction) then
+  if vendor ~= nil then
     return vendor, 'vendor', false
-  elseif auction ~= nil then
-    return auction, 'auction', isStale
   end
 end
 

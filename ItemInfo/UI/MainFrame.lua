@@ -815,6 +815,8 @@ local function DefaultOrderText(filter)
     return L['Slot']
   elseif filter ~= nil and (filter.raid ~= nil or filter.dungeon ~= nil) then
     return L['Boss']
+  elseif filter ~= nil and filter.camp then
+    return L['Profession']
   elseif filter ~= nil and filter.pvp ~= nil then
     return L['Section']
   end
@@ -828,7 +830,7 @@ function UI:_GetOrders()
   local orders = { { text = DefaultOrderText(filter) } }
 
   if filter ~= nil and (filter.prof ~= nil or filter.gather ~= nil or filter.npc ~= nil or filter.wishlist or filter.tier ~= nil or
-                         filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil) then
+                         filter.raid ~= nil or filter.dungeon ~= nil or filter.pvp ~= nil or filter.camp) then
     orders[#orders + 1] = { key = 'name', text = L['Name'] }
   end
 
@@ -1832,6 +1834,8 @@ function UI:_RefreshTree()
     }
   end
 
+  nodes[#nodes + 1] = { key = 'camping', text = L['Camping'], icon = ICONS .. 'INV_Misc_Fish_02', filter = { camp = true } }
+
   for _, node in ipairs(nodes) do
     if node.expandable then
       node.text = (self.expanded[node.key] and '- ' or '+ ') .. node.text
@@ -1934,7 +1938,7 @@ function UI:Search(keepOffset)
     self.resultRows = rows
   elseif self.filter ~= nil and self.filter.tier ~= nil and #self.resultRefs > 0 then
     self.resultRows = self:_GroupBySet(self.resultRefs)
-  elseif self.filter ~= nil and (self.filter.raid ~= nil or self.filter.dungeon ~= nil or self.filter.pvp ~= nil) and
+  elseif self.filter ~= nil and (self.filter.raid ~= nil or self.filter.dungeon ~= nil or self.filter.pvp ~= nil or self.filter.camp) and
            #self.resultRefs > 0 then
     self.resultRows = self:_GroupByBoss(self.resultRefs)
   elseif #inText > 0 then

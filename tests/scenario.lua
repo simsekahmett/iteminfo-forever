@@ -360,7 +360,8 @@ do
 
   -- Green Silk Pack: 5 Bolt of Silk Cloth, 3 Heavy Leather, 3 Fine Thread and
   -- a Green Dye, which the vendor visited above sells for 50
-  auction[4305], auction[4234], auction[2321], auction[2605] = 1000, 500, 200, 80
+  -- (the dye has no auction price here: the vendor's is the one that counts)
+  auction[4305], auction[4234], auction[2321] = 1000, 500, 200
   for id in pairs(auction) do ages[id] = 0 end
   local lines = ShowItemTooltip(5764)
   for _, text in ipairs(lines) do print(text) end
@@ -1414,6 +1415,25 @@ do
   assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'and once more')
   SENT = {}; Tick(100)
   assert(#sent('^Q1;') == 0, 'then given up')
+  -- Missing characters are asked for again once in a while, a few times in all
+  SENT = {}; Tick(300)
+  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'asked for again later')
+  Tick(50); Tick(50)
+  Guild.pending = {} -- Friend's data never comes in this test, the clock jumps later on
+  -- A message the game refuses for sending too much is sent again
+  Enum.SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 4 }
+  local realSend, refusals = C_ChatInfo.SendAddonMessage, 2
+  C_ChatInfo.SendAddonMessage = function(...)
+    if refusals > 0 then refusals = refusals - 1; return 3 end
+    return realSend(...)
+  end
+  SENT = {}
+  hear('Q1;Alty', 'WHISPER')
+  for _ = 1, 20 do Tick(4) end
+  C_ChatInfo.SendAddonMessage = realSend
+  Enum.SendAddonMessageResult = nil
+  assert(#sent('^D1;', 'GUILD') >= 2, 'the refused messages went out in the end')
+  SENT = {}
   -- A whisper is not answered, nor asked for again so soon
   SENT = {}
   hear('S1;Friend=abc', 'WHISPER'); Tick(3)
@@ -2829,4 +2849,41 @@ do
   assert(DB:GetCreatedBy(249409) and DB:GetCreatedBy(249430), 'the other two dyes too')
   assert(DB:GetCreatedBy(250326) and DB:GetCreatedBy(279956), 'and potions and starter recipes')
   print('extra recipes ok')
+end
+
+-- Reagents only a limited stock of is sold have no vendor price, and the camp
+-- objects of the gathering professions are recipes
+do
+  local DB, Prices = ns.DB, ns.Prices
+  assert(ns.Data.buyPrices[13463], 'the item table prices Dreamfoil')
+  assert(DB:GetVendors(13463) and not DB:IsSoldUnlimited(13463), 'only the Darkmoon Faire sells Dreamfoil')
+  assert(Prices:GetVendorPrice(13463) == nil, 'so no vendor price counts for it')
+  assert(DB:IsSoldUnlimited(2605) and Prices:GetVendorPrice(2605), 'what ordinary vendors sell is priced')
+  ItemInfoDB.limited[2605] = {}
+  for _, npcId in ipairs(DB:GetVendors(2605)) do ItemInfoDB.limited[2605][npcId] = true end
+  assert(Prices:GetVendorPrice(2605) == nil, 'vendors seen with a limited stock do not count')
+  ItemInfoDB.limited[2605] = nil
+  for _, spell in ipairs({ 1229745, 1229705, 1230161, 1229517 }) do
+    assert(ns.Data.spells[spell], 'camp recipe ' .. spell)
+  end
+  for _, npcId in ipairs({ 14844, 14845, 14846, 14847, 14860 }) do
+    ItemInfoDB.limited[1] = nil
+  end
+  assert(not DB:IsSoldUnlimited(11026), 'Flik, of the Darkmoon Faire, has a limited stock')
+
+  Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function(_, id) return id == 2605 and 900 or nil end,
+    GetVendorPriceByItemID = function() return nil end,
+  } } }
+  local price, source = Prices:GetPrice(2605)
+  assert(price == 900 and source == 'auction', 'the auction price counts even when a vendor asks less')
+  Auctionator = nil
+
+  -- The Camping category lists the camp objects of each profession
+  UI.filter = { camp = true }
+  local groups = DB:GetGroups(UI.filter)
+  assert(#groups > 5 and groups[1].name == 'Alchemy', 'a group for each profession')
+  local results = DB:Search('', { camp = true })
+  assert(has(results, 279967) and has(results, 279990), 'the Fish Bowl and the Alchemy Laboratory are listed')
+  print('limited vendors and camp recipes ok')
 end
