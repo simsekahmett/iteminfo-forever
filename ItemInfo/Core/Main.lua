@@ -39,6 +39,8 @@ local function OnSlashCommand(message)
     StartScan(true)
   elseif command == 'minimap' then
     ns.MinimapButton:Toggle()
+  elseif command == 'guildstatus' then
+    ns.Guild:PrintStatus()
   elseif command == 'settings' or command == 'options' or command == 'config' then
     ns.TooltipSettings:Toggle()
   elseif command == 'tooltip' then

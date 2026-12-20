@@ -196,10 +196,34 @@ local WISHLISTS = {
 
 local KINDS = { RECIPES, WISHLISTS }
 
+-- A message the game refuses for sending too much is sent again, this many
+-- times at most, this many seconds later
+local maxSendTries = 6
+local sendRetryDelay = 3
+-- The characters still missing after every ask are asked for again this
+-- often, at most this many times
+local recoverInterval = 300
+local maxRecoveries = 6
+
+-- Sends an addon message, returns whether the game turned it down for
+-- sending too much, so that it is worth sending again
 local function Send(message, channel, target)
-  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, channel, target)
+  if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then
+    return false
   end
+
+  local success, result = pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, channel, target)
+  if not success then
+    return false
+  end
+
+  -- Older clients tell nothing, newer ones a number
+  local results = Enum and Enum.SendAddonMessageResult
+  if results ~= nil and type(result) == 'number' then
+    return result == results.AddonMessageThrottle or result == results.ChannelThrottle
+  end
+
+  return false
 end
 
 local function GetGuildName()
@@ -221,7 +245,9 @@ function Guild:_GetOwn()
 end
 
 -- Records the guild the player is in, and returns it. The name is not known
--- until the game has loaded the guild, which takes a while after login.
+-- until the game has loaded the guild, which takes a while after login, and
+-- on some clients longer than that. Until it is, the guild the character was
+-- last seen in stands in for it, the real name replaces it when it comes.
 function Guild:_ReadGuild()
   local player = ns.Professions:_GetPlayer()
   local name = GetGuildName()
@@ -230,10 +256,63 @@ function Guild:_ReadGuild()
     player.guild = name
   elseif not IsInGuild() then
     player.guild = nil
+  else
+    name = player.guild
   end
 
   self.guildName = name
   return name
+end
+
+-- Reads the guild again, and announces what is shared when the guild is a
+-- different one than before, or the first to be known
+function Guild:_Refresh()
+  local before = self.guildName
+
+  if self:_ReadGuild() ~= nil and before ~= self.guildName then
+    self:_AnnounceAll()
+  end
+end
+
+-- Looks for the guild's name again every so often, as long as the game has
+-- not told it
+function Guild:_WatchGuild(attempt)
+  if not IsInGuild() or attempt > 12 or GetGuildName() ~= nil then
+    return
+  end
+
+  C_Timer.After(10, function()
+    self:_Refresh()
+    self:_WatchGuild(attempt + 1)
+  end)
+end
+
+-- Tells where the sharing stands, for a player who finds that it does not work
+function Guild:PrintStatus()
+  local own = self:_GetOwn()
+  local realName = GetGuildName()
+  local function Count(kind, store)
+    local count = 0
+    for _ in pairs(store or {}) do
+      count = count + 1
+    end
+    return count
+  end
+
+  ns.Print(string.format('Guild: %s (the game says %s), in a guild: %s',
+                         tostring(self.guildName), tostring(realName), tostring(IsInGuild() and true or false)))
+  ns.Print(string.format('Sharing recipes: %s, wishlist: %s',
+                         tostring(self:IsSharingRecipes()), tostring(self:IsSharingWishlist())))
+
+  for name, character in pairs(own) do
+    local _, count = Serialize(character)
+    ns.Print(string.format('  %s: guild %s, %d recipes, %d wishlist items, shared: %s', name,
+                           tostring(character.guild), count, Count(nil, character.wishlist),
+                           tostring(self:_GetShared()[name] ~= nil)))
+  end
+
+  ns.Print(string.format('Received: %d characters with recipes, %d with a wishlist; %d messages waiting',
+                         Count(nil, self:_GetStore()), Count(nil, self:_GetStore(WISHLISTS)), #self.queue))
 end
 
 -- Returns the characters of the player that are shared with the guild, by
@@ -387,13 +466,22 @@ function Guild:_Pump()
       return
     end
 
-    local message = table.remove(self.queue, 1)
+    local message = self.queue[1]
+    local delay = messageInterval
+
     if message ~= nil then
-      Send(message[1], message[2], message[3])
+      -- A refused message stays first in line, the ones after it wait
+      message[4] = (message[4] or 0) + 1
+
+      if Send(message[1], message[2], message[3]) and message[4] < maxSendTries then
+        delay = sendRetryDelay
+      else
+        table.remove(self.queue, 1)
+      end
     end
 
     if #self.queue > 0 then
-      C_Timer.After(messageInterval, Step)
+      C_Timer.After(delay, Step)
     else
       self.isPumping = false
     end
@@ -529,7 +617,54 @@ function Guild:_Ask(kind, wanted, sender, attempt)
     C_Timer.After(retryDelay, function()
       self:_Ask(kind, wanted, sender, attempt + 1)
     end)
+  else
+    -- Given up for now, _Recover asks again later
+    for _, name in ipairs(names) do
+      local key = kind.ask .. name
+      local before = self.pending[key]
+      self.pending[key] = {
+        kind = kind, name = name, digest = wanted[name], sender = sender, rounds = before and before.rounds or 0,
+      }
+    end
   end
+end
+
+-- Asks again for the characters that still have not arrived after all the
+-- asks, as long as it is worth it: the owner may have been busy, or not have
+-- known its guild yet
+function Guild:_Recover()
+  local asks = {}
+
+  for key, pending in pairs(self.pending) do
+    local store = self:_GetStore(pending.kind)
+    local character = store and store[pending.name]
+
+    if store == nil then
+      -- The guild is not known yet, nothing can be told
+    elseif (character ~= nil and character.digest == pending.digest) or pending.rounds >= maxRecoveries then
+      self.pending[key] = nil
+    else
+      pending.rounds = pending.rounds + 1
+      local id = pending.kind.ask .. ';' .. pending.sender
+      asks[id] = asks[id] or { kind = pending.kind, sender = pending.sender, wanted = {} }
+      asks[id].wanted[pending.name] = pending.digest
+    end
+  end
+
+  for _, ask in pairs(asks) do
+    self:_Ask(ask.kind, ask.wanted, ask.sender, 1)
+  end
+end
+
+-- Looks for what is missing every so often, as long as the player is in a guild
+function Guild:_WatchMissing()
+  C_Timer.After(recoverInterval, function()
+    if IsInGuild() then
+      self:_Recover()
+    end
+
+    self:_WatchMissing()
+  end)
 end
 
 function Guild:_OnAnnounce(kind, list, channel, sender)
@@ -646,10 +781,7 @@ function Guild:_Receive(text, channel, sender)
   end
 
   -- The guild name may not have been known yet at login
-  if self.guildName == nil and self:_ReadGuild() ~= nil then
-    -- Not announced yet, as the guild was not loaded when it was due
-    self:_AnnounceAll()
-  end
+  self:_Refresh()
 
   self.online[name] = true
 
@@ -960,6 +1092,7 @@ function Guild:Init(saved)
   self.roster = self.roster or {}
   self.sentAt, self.askedAt, self.buffers = {}, {}, {}
   self.announced = {}
+  self.pending = {}
 
   self:_Prune()
   self:_ReadGuild()
@@ -983,18 +1116,11 @@ function Guild:Init(saved)
     end)
 
     ns.On('PLAYER_GUILD_UPDATE', function()
-      local before = self.guildName
-
-      if self:_ReadGuild() ~= nil and before ~= self.guildName then
-        self:_AnnounceAll()
-      end
+      self:_Refresh()
     end)
 
     ns.On('GUILD_ROSTER_UPDATE', function()
-      if self.guildName == nil then
-        self:_ReadGuild()
-      end
-
+      self:_Refresh()
       self:_ReadRoster()
     end)
 
@@ -1004,6 +1130,11 @@ function Guild:Init(saved)
         self:_QueueCheck()
       end)
     end
+  end
+
+  if not self.isWatching then
+    self.isWatching = true
+    self:_WatchMissing()
   end
 
   -- After the login messages, once the guild is loaded
@@ -1021,5 +1152,7 @@ function Guild:Init(saved)
     if self:_ReadGuild() ~= nil then
       self:_AnnounceAll()
     end
+
+    self:_WatchGuild(1)
   end)
 end
