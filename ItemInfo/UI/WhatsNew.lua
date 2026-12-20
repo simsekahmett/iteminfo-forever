@@ -25,6 +25,27 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '2.9.0',
+    sections = {
+      {
+        title = "Raid loot",
+        lines = {
+          "Barrow Deeps lists the loot of the three bosses behind its locked door: Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow.",
+          "Umbrinoth, the extra boss of Barrow Deeps, is listed with his 12 items.",
+          "Hyjal Summit has many more items on its bosses, for example The Wild King now lists 22.",
+          "The Corrupted Gloves of Ravus and Darlissa and the Corrupted Leggings of Sonya Darkhallow, the last Tier 1 pieces, can be found now.",
+          "The trash of both raids lists many more recipes.",
+        },
+      },
+      {
+        title = 'Crafting',
+        lines = {
+          "Created by lists 34 more recipes that were missing, such as the Cerulean, Magenta and Viridian Dye of the alchemists.",
+        },
+      },
+    },
+  },
+  {
     version = '2.8.0',
     sections = {
       {
