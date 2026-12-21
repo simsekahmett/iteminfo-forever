@@ -2315,7 +2315,7 @@ do
       seen[node.key] = index
     end
   end
-  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorReputation,separatorCrafting,separatorGathering', 'separators: ' .. table.concat(order, ','))
+  assert(table.concat(order, ',') == 'separatorItems,separatorLoot,separatorPvp,separatorReputation,separatorCrafting,separatorGathering,separatorCamping', 'separators: ' .. table.concat(order, ','))
   local function IndexOf(key) for index, node in ipairs(UI.nodes) do if node.key == key then return index end end end
   assert(IndexOf('all') < seen.separatorItems and IndexOf('wishlist') < seen.separatorItems, 'the lists lead')
   assert(seen.separatorItems < IndexOf('class2') and IndexOf('class2') < seen.separatorLoot, 'items before the loot')
