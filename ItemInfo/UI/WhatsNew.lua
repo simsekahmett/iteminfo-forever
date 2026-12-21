@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.0.2',
+    sections = {
+      {
+        title = 'Known recipes',
+        lines = {
+          "A recipe is no longer marked as known only because another recipe has the same name, as happened with Enchant Weapon - Crusader.",
+          "The recipes your characters know are read again when you open their profession windows.",
+        },
+      },
+      {
+        title = 'Your other characters',
+        lines = {
+          "Your other characters show with their full names in the main window and in tooltips.",
+        },
+      },
+    },
+  },
+  {
     version = '3.0.0',
     sections = {
       {

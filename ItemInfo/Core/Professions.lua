@@ -173,8 +173,11 @@ local function MarkKnown(known, byName, name, link)
     return
   end
 
-  for _, id in ipairs(byName[name] or {}) do
-    known[id] = true
+  -- Only a name that stands for one spell tells which one is meant. Season of
+  -- Discovery has recipes with the name of a classic one, they are not it.
+  local ids = byName[name]
+  if ids ~= nil and #ids == 1 then
+    known[ids[1]] = true
   end
 end
 
@@ -372,7 +375,9 @@ function Professions:GetAlts(spellId)
       local status, skill = GetStatus(character, spellId, false)
 
       if status ~= nil and status ~= 'none' then
-        alts[#alts + 1] = { name = name, class = character.class, status = status, skill = skill }
+        -- The characters are saved by first name, the guild roster has the full one
+        local full = ns.Guild and ns.Guild:_Resolve(name, character.class) or name
+        alts[#alts + 1] = { name = full, class = character.class, status = status, skill = skill }
       end
     end
   end
@@ -387,6 +392,18 @@ end
 function Professions:Init(saved)
   saved.characters = saved.characters or {}
   self.saved = saved
+
+  -- Recipes once marked by name may be wrong, they are read again whenever a
+  -- profession window is opened
+  if saved.knownFormat ~= 2 then
+    for _, characters in pairs(saved.characters) do
+      for _, character in pairs(characters) do
+        character.known = {}
+      end
+    end
+
+    saved.knownFormat = 2
+  end
 
   self:_ReadSkills()
 
