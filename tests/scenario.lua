@@ -423,6 +423,27 @@ do
   assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'minimal keeps it for Shift')
   Config:ApplyPreset('default')
 
+  -- A Waylaid Crate (Journeyman Herbs): the cheapest of its bundles, Shift lists
+  -- the others by price, those without one last
+  local crate = 248686
+  assert(not at(ShowItemTooltip(crate), L['Cheapest to fill']), 'no price, no cost')
+  auction[3820], auction[2453], auction[3355], auction[3369] = 900, 400, 700, 300
+  ages[3820], ages[2453], ages[3355], ages[3369] = 0, 0, 0, 0
+  lines = ShowItemTooltip(crate)
+  for _, text in ipairs(lines) do print(text) end
+  assert(line(lines, L['Cheapest to fill']):find('[0g 30s 0c]', 1, true), 'the cheapest bundle')
+  assert(at(lines, '10x ') and not at(lines, L['no price']), 'only the cheapest without Shift')
+  assert(ns.Tooltip.folded ~= nil, 'Shift lists the bundles')
+  SHIFT = true; lines = ShowItemTooltip(crate); SHIFT = false
+  for _, text in ipairs(lines) do print(text) end
+  local first = at(lines, L['Cheapest to fill'])
+  for offset, total in ipairs({ '[0g 30s 0c]', '[0g 40s 0c]', '[0g 70s 0c]', '[0g 90s 0c]' }) do
+    assert(lines[first + offset]:find(total, 1, true), 'bundle ' .. offset .. ': ' .. lines[first + offset])
+  end
+  assert(lines[first + 5]:find(L['no price'], 1, true), 'no price last')
+  Config:SetShow('cost', 'off'); assert(not at(ShowItemTooltip(crate), L['Cheapest to fill']), 'off')
+  Config:ApplyPreset('default')
+
   -- An Auctionator that fails is ignored
   Auctionator.API.v1.GetAuctionPriceByItemID = function() error('changed API') end
   assert(not at(ShowItemTooltip(5764), L['Crafting cost']), 'a failing API shows nothing')

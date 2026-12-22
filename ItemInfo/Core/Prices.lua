@@ -184,6 +184,42 @@ function Prices:GetCheapestCraft(itemId, withBank)
   return best, bestSpell
 end
 
+-- Returns the bundles of a Waylaid Crate at their prices, the cheapest first,
+-- those without a price last: { itemId, count, owned, price (one), cost (all),
+-- source, isStale } each. Returns nil for any other item, and when no bundle
+-- has a price.
+function Prices:GetCrateFills(itemId, withBank)
+  local fills = DB:GetCrateFills(itemId)
+
+  if fills == nil or not self:IsAvailable() then
+    return nil
+  end
+
+  local result = {}
+
+  for index = 1, #fills, 2 do
+    local reagentId, count = fills[index], fills[index + 1]
+    local price, source, isStale = self:GetPrice(reagentId)
+
+    result[#result + 1] = {
+      itemId = reagentId, count = count, owned = self:GetOwned(reagentId, withBank), price = price,
+      cost = price and price * count, source = source, isStale = isStale, order = index,
+    }
+  end
+
+  table.sort(result, function(a, b)
+    local first, second = a.cost or math.huge, b.cost or math.huge
+
+    if first ~= second then
+      return first < second
+    end
+
+    return a.order < b.order
+  end)
+
+  return result[1].cost ~= nil and result or nil
+end
+
 -- Returns what selling what one craft makes on the auction house brings
 -- after its cut, and the profit over the cost of the craft
 function Prices:GetProfit(itemId, craft)

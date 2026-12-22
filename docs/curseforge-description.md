@@ -4,7 +4,18 @@
 
 Ever held a stack of Mystery Meat and wondered what it's good for? Or wanted to know at which Tailoring skill you can make a bag, and who sells the pattern? ItemInfo answers that without leaving the game: in a searchable window, and right in the item's tooltip.
 
-It has **no dependencies**. The database ships with the addon. With [Auctionator](https://www.curseforge.com/wow/addons/auctionator) installed, tooltips also tell what crafting an item costs and what it would earn.
+It has **no dependencies**. The database ships with the addon. With [Auctionator](https://www.curseforge.com/wow/addons/auctionator) installed, tooltips also tell what crafting an item costs and what it would earn, and the cheapest way to fill a Waylaid Crate.
+
+## New in 3.2.0: the cheapest way to fill a Waylaid Crate
+
+A Waylaid Crate can be filled with any one of several bundles. Which one costs you the least today? **Hover the crate and ItemInfo tells you**, from the prices of your last [Auctionator](https://www.curseforge.com/wow/addons/auctionator) scan.
+
+![Holding Shift compares every bundle of a Waylaid Crate, the cheapest first](https://raw.githubusercontent.com/simsekahmett/iteminfo-forever/main/docs/screenshots/tooltip-waylaid-crate.png)
+
+- **The cheapest bundle** and what it costs, right in the crate's tooltip,
+- hold **Shift** to compare **every bundle**, the cheapest first,
+- **how many you already have** of each, in your bags and bank,
+- all 30 crates, from Apprentice to Artisan.
 
 ## What it does
 

@@ -27,6 +27,7 @@ Data\Camping.lua
 Data\PvP.lua
 Data\HiddenNames.lua
 Data\Gathering.lua
+Data\Crates.lua
 
 Core\Scanner.lua
 Core\Database.lua

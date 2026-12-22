@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.2.0',
+    sections = {
+      {
+        title = "Waylaid Crates",
+        lines = {
+          "The tooltip of a Waylaid Crate tells the cheapest bundle that fills it, from your Auctionator prices.",
+          "Hold Shift to see every bundle with its price.",
+        },
+      },
+    },
+  },
+  {
     version = '3.1.1',
     sections = {
       {

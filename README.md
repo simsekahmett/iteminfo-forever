@@ -161,6 +161,12 @@ more than 3 days old are grayed out, and a reagent with no price makes the
 cost *at least* what the others add up to, with no profit. With no auction
 price for any reagent, or without Auctionator, the section stays empty.
 
+A **Waylaid Crate** is filled with any one of several bundles. Its tooltip
+tells the cheapest one at your Auctionator prices, and **Shift** lists the
+others with theirs.
+
+![Holding Shift compares every bundle of a Waylaid Crate, the cheapest first](docs/screenshots/tooltip-waylaid-crate.png)
+
 #### Choose what tooltips show
 
 `/iteminfo settings`, or a right-click on the minimap button, opens the

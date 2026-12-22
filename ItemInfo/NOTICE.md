@@ -36,6 +36,12 @@ pieces offered for each role) and the PvP class sets of Forever
 (`AtlasLootContinued_PvP/data-forever.lua`): the pieces of each set, and the
 tier, class and faction it belongs to.
 
+## Crafter's Journal
+
+`Data/Crates.lua`, which bundles of items fill each Waylaid Crate, is as
+Crafter's Journal by Bruno lists them (`Data/Crates.lua`), taken there from the
+client's own tables.
+
 ## QuestieDB / Questie
 
 `Data/Sources.lua`, `Data/NpcNames.lua`, `Data/Quests.lua` and

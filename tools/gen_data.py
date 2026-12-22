@@ -10,6 +10,7 @@ Sources, read from a local AddOns folder (nothing is needed at runtime):
                                                             dungeon loot, which QuestieDB does not
                                                             know yet (GPL-2.0)
   * WhatsTraining/Crafting/Recipes/Camelot/*.lua          -> the camp objects of the professions
+  * CraftersJournal/Data/Crates.lua                       -> what fills the Waylaid Crates
   * AtlasLootContinued/Data/ItemSet.lua,
     AtlasLootContinued_Collections/data.lua, data-sod.lua,
     AtlasLootContinued_PvP/data-forever.lua              -> tier and PvP sets (GPL-2.0)
@@ -1126,6 +1127,24 @@ with open(out / "Camping.lua", "w", encoding="utf-8", newline="\n") as f:
     for profession, items in camping:
         f.write(f"{{{lua_str(profession)},{{{','.join(map(str, items))}}}}},\n")
     f.write("}\n")
+
+# Each Waylaid Crate is filled with one of several bundles of one item, as the
+# crate's own text lists them. CraftersJournal has them from the client's tables.
+crates_text = (addons / "CraftersJournal/Data/Crates.lua").read_text(encoding="utf-8")
+crates = {}  # crateId -> [(itemId, count)], in the order of the crate's text
+for crate, fills in re.findall(r"\{ id = (\d+),[^\n]*?fills = \{(.*)\} \}", crates_text):
+    crates[int(crate)] = [(int(i), int(c)) for i, c in re.findall(r"\{ (\d+), (\d+) \}", fills)]
+if not crates or not all(crates.values()):
+    raise SystemExit("no crate contents found")
+with open(out / "Crates.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- The bundles of the Waylaid Crates, as CraftersJournal lists them, see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- [crateId] = { itemId, count, ... } any one of these bundles fills it\n"
+            "ns.Data.crates = {\n")
+    for crate in sorted(crates):
+        f.write(f"[{crate}]={{{','.join(f'{i},{c}' for i, c in crates[crate])}}},\n")
+    f.write("}\n")
+print(f"waylaid crates: {len(crates)}")
 
 with open(out / "Sets.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)

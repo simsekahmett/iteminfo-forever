@@ -344,10 +344,59 @@ local function FormatPrice(copper, isStale, signed)
   return isStale and GRAY .. text .. '|r' or text
 end
 
+-- Adds one reagent with what its count costs, and what the player has of it
+local function AddReagent(tooltip, reagent, hasOwned)
+  local text = '  ' .. reagent.count .. 'x ' .. DB:GetColoredName(reagent.itemId)
+  local price = RED .. L['no price'] .. '|r'
+
+  if hasOwned and reagent.owned > 0 then
+    text = text .. GRAY .. ' (' .. L['have %d']:format(reagent.owned) .. ')|r'
+  end
+
+  if reagent.price ~= nil then
+    price = FormatPrice(reagent.price * reagent.count, reagent.isStale)
+
+    if reagent.source == 'vendor' then
+      price = GRAY .. L['vendor'] .. '|r ' .. price
+    end
+  end
+
+  tooltip:AddDoubleLine(text, price, 1, 1, 1, 1, 1, 1)
+end
+
+-- Adds the cheapest bundle that fills a Waylaid Crate, Shift lists the others.
+-- Returns whether some were hidden.
+local function AddCrateCost(tooltip, itemId)
+  local hasOwned = Config:HasDetail('cost', 'owned')
+  local fills = ns.Prices:GetCrateFills(itemId, Config:HasDetail('cost', 'bank'))
+
+  if fills == nil then
+    return false
+  end
+
+  AddSpace(tooltip)
+  tooltip:AddDoubleLine(GOLD .. L['Cheapest to fill'] .. '|r', FormatPrice(fills[1].cost, fills[1].isStale),
+                        1, 1, 1, 1, 1, 1)
+
+  -- The cheapest one always shows, the list's limit counts the others too
+  local limit, state = GetLimit('cost')
+  local shown = math.min(#fills, math.max(1, limit))
+
+  for index = 1, shown do
+    AddReagent(tooltip, fills[index], hasOwned)
+  end
+
+  return AddRest(tooltip, #fills - shown, limit, state)
+end
+
 -- Adds what crafting an item costs at the prices of the last auction house
 -- scan, what is left to buy of it, and the profit of selling it. Shift lists
 -- the price of each reagent. Returns whether some reagents were hidden.
 local function AddCost(tooltip, itemId)
+  if DB:GetCrateFills(itemId) ~= nil then
+    return AddCrateCost(tooltip, itemId)
+  end
+
   local Prices = ns.Prices
   local hasOwned = Config:HasDetail('cost', 'owned')
   local craft = Prices:GetCheapestCraft(itemId, Config:HasDetail('cost', 'bank'))
@@ -390,23 +439,7 @@ local function AddCost(tooltip, itemId)
   local limit, state = GetLimit('cost')
 
   for index = 1, math.min(#reagents, limit) do
-    local reagent = reagents[index]
-    local text = '  ' .. reagent.count .. 'x ' .. DB:GetColoredName(reagent.itemId)
-    local price = RED .. L['no price'] .. '|r'
-
-    if hasOwned and reagent.owned > 0 then
-      text = text .. GRAY .. ' (' .. L['have %d']:format(reagent.owned) .. ')|r'
-    end
-
-    if reagent.price ~= nil then
-      price = FormatPrice(reagent.price * reagent.count, reagent.isStale)
-
-      if reagent.source == 'vendor' then
-        price = GRAY .. L['vendor'] .. '|r ' .. price
-      end
-    end
-
-    tooltip:AddDoubleLine(text, price, 1, 1, 1, 1, 1, 1)
+    AddReagent(tooltip, reagents[index], hasOwned)
   end
 
   return AddRest(tooltip, #reagents - math.min(#reagents, limit), limit, state)
@@ -808,6 +841,7 @@ local function HasInfo(itemId)
     or DB:GetUpgradedFrom(itemId) ~= nil or DB:GetUpgradedInto(itemId) ~= nil
     or DB:GetWeaponRank(itemId) ~= nil
     or DB:GetOtherChoices(itemId) ~= nil
+    or DB:GetCrateFills(itemId) ~= nil
 end
 
 -- Adds which of the player's characters have an item, returns whether some

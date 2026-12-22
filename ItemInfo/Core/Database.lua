@@ -369,6 +369,12 @@ function DB:GetUsableVendors(itemId)
   return #usable > 0 and usable or vendors
 end
 
+-- Returns the bundles of a Waylaid Crate as { itemId, count, ... }, any one of
+-- which fills it, or nil for any other item
+function DB:GetCrateFills(itemId)
+  return Data.crates and Data.crates[itemId]
+end
+
 -- Returns what vendors ask for an item, without a reputation discount. Every
 -- vendor asks the same, the discount only lowers what was seen at one, so the
 -- highest price seen counts. A price of 0 seen means the vendors take
