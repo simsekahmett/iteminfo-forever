@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.2.1',
+    sections = {
+      {
+        title = "Waylaid Crates",
+        lines = {
+          "The Waylaid Crate lines have their own row in the tooltip settings: show them always, only while Shift is held, or never.",
+        },
+      },
+    },
+  },
+  {
     version = '3.2.0',
     sections = {
       {

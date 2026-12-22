@@ -302,7 +302,7 @@ do
   Settings.detailChecks[2].scripts.OnClick()
   assert(not Config:HasDetail('soldBy', 'coords'), 'detail unchecked')
   Settings.rows.droppedBy.up.scripts.OnClick()
-  assert(Config:GetOrder()[10] == 'droppedBy', 'moved from the window')
+  assert(Config:GetOrder()[11] == 'droppedBy', 'moved from the window')
   Settings.presetButtons.default.scripts.OnClick()
   assert(Config:GetPreset() == 'default' and Settings.rows.usedIn.show:GetText() == L['Always'], 'preset')
   -- Saving a preset and loading it again, from the window
@@ -441,7 +441,10 @@ do
     assert(lines[first + offset]:find(total, 1, true), 'bundle ' .. offset .. ': ' .. lines[first + offset])
   end
   assert(lines[first + 5]:find(L['no price'], 1, true), 'no price last')
-  Config:SetShow('cost', 'off'); assert(not at(ShowItemTooltip(crate), L['Cheapest to fill']), 'off')
+  Config:SetShow('cost', 'off'); assert(at(ShowItemTooltip(crate), L['Cheapest to fill']), 'its own section')
+  Config:SetShow('crate', 'off'); assert(not at(ShowItemTooltip(crate), L['Cheapest to fill']), 'off')
+  Config:ApplyPreset('minimal')
+  assert(not at(ShowItemTooltip(crate), L['Cheapest to fill']), 'minimal keeps it for Shift')
   Config:ApplyPreset('default')
 
   -- An Auctionator that fails is ignored

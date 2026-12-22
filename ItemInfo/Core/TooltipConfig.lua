@@ -34,6 +34,9 @@ Config.SECTIONS = {
   { key = 'cost', label = 'Crafting cost', limit = 0, expanded = 10,
     details = { { 'owned', 'What you already have' }, { 'bank', 'Count the bank too' },
                 { 'profit', 'Auction price and profit' } } },
+  -- The bundles that fill a Waylaid Crate, needs Auctionator too
+  { key = 'crate', label = 'Waylaid Crate', limit = 0, expanded = 10,
+    details = { { 'owned', 'What you already have' }, { 'bank', 'Count the bank too' } } },
   { key = 'questNeeded', label = 'Needed for a quest', limit = 3, expanded = 15,
     details = { { 'zone', 'Zone and quest log' } } },
   { key = 'deciphered', label = 'Deciphering', limit = 5, expanded = 15 },
@@ -71,7 +74,7 @@ end
 -- The order the presets other than the default use: what can be bought or
 -- looted first, what an item is used for last
 local SHORT_ORDER = {
-  'finished', 'wishlist', 'owners', 'soldBy', 'droppedBy', 'gathered', 'recipe', 'created', 'cost', 'questNeeded', 'usedIn',
+  'finished', 'wishlist', 'owners', 'soldBy', 'droppedBy', 'gathered', 'recipe', 'created', 'cost', 'crate', 'questNeeded', 'usedIn',
   'questReward', 'upgrade', 'deciphered', 'hint',
 }
 
@@ -104,6 +107,7 @@ Config.PRESETS = {
       recipe = { details = { alts = false, guild = false, lacking = false } },
       created = { show = 'shift', details = { guild = false } },
       cost = { show = 'shift' },
+      crate = { show = 'shift' },
       questNeeded = { limit = 1 },
       deciphered = { show = 'shift' },
       usedIn = { show = 'shift' },

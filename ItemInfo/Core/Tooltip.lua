@@ -367,8 +367,8 @@ end
 -- Adds the cheapest bundle that fills a Waylaid Crate, Shift lists the others.
 -- Returns whether some were hidden.
 local function AddCrateCost(tooltip, itemId)
-  local hasOwned = Config:HasDetail('cost', 'owned')
-  local fills = ns.Prices:GetCrateFills(itemId, Config:HasDetail('cost', 'bank'))
+  local hasOwned = Config:HasDetail('crate', 'owned')
+  local fills = ns.Prices:GetCrateFills(itemId, Config:HasDetail('crate', 'bank'))
 
   if fills == nil then
     return false
@@ -379,7 +379,7 @@ local function AddCrateCost(tooltip, itemId)
                         1, 1, 1, 1, 1, 1)
 
   -- The cheapest one always shows, the list's limit counts the others too
-  local limit, state = GetLimit('cost')
+  local limit, state = GetLimit('crate')
   local shown = math.min(#fills, math.max(1, limit))
 
   for index = 1, shown do
@@ -393,10 +393,6 @@ end
 -- scan, what is left to buy of it, and the profit of selling it. Shift lists
 -- the price of each reagent. Returns whether some reagents were hidden.
 local function AddCost(tooltip, itemId)
-  if DB:GetCrateFills(itemId) ~= nil then
-    return AddCrateCost(tooltip, itemId)
-  end
-
   local Prices = ns.Prices
   local hasOwned = Config:HasDetail('cost', 'owned')
   local craft = Prices:GetCheapestCraft(itemId, Config:HasDetail('cost', 'bank'))
@@ -905,6 +901,7 @@ local SECTIONS = {
   recipe = AddRecipeStatus,
   created = AddCreatedBy,
   cost = AddCost,
+  crate = AddCrateCost,
   questNeeded = AddQuestObjectives,
   deciphered = AddDeciphered,
   usedIn = AddUsedIn,

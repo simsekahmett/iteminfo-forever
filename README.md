@@ -163,7 +163,8 @@ price for any reagent, or without Auctionator, the section stays empty.
 
 A **Waylaid Crate** is filled with any one of several bundles. Its tooltip
 tells the cheapest one at your Auctionator prices, and **Shift** lists the
-others with theirs.
+others with theirs. It is a section of its own, **Waylaid Crate** in the
+tooltip settings, so it can be turned off or kept for Shift.
 
 ![Holding Shift compares every bundle of a Waylaid Crate, the cheapest first](docs/screenshots/tooltip-waylaid-crate.png)
 

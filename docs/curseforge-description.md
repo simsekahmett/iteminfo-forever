@@ -15,7 +15,8 @@ A Waylaid Crate can be filled with any one of several bundles. Which one costs y
 - **The cheapest bundle** and what it costs, right in the crate's tooltip,
 - hold **Shift** to compare **every bundle**, the cheapest first,
 - **how many you already have** of each, in your bags and bank,
-- all 30 crates, from Apprentice to Artisan.
+- all 30 crates, from Apprentice to Artisan,
+- show it always, only with Shift, or not at all, in the tooltip settings.
 
 ## What it does
 
