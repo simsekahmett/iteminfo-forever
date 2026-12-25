@@ -25,6 +25,17 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.2.2',
+    sections = {
+      {
+        title = "Raid loot",
+        lines = {
+          "Umbrinoth, the extra boss of Barrow Deeps, lists 5 more items, among them the Legion Commander Mantle and the Pit Lord Pauldrons.",
+        },
+      },
+    },
+  },
+  {
     version = '3.2.1',
     sections = {
       {
