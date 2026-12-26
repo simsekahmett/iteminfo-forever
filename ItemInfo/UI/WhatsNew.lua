@@ -25,6 +25,24 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.2.3',
+    sections = {
+      {
+        title = "Boss order",
+        lines = {
+          "The bosses of Hyjal Summit, Barrow Deeps and five dungeons are listed in the order of their encounters.",
+        },
+      },
+      {
+        title = "Quest data",
+        lines = {
+          "Two new quests show on their items: In Demand - Plague Records and Maul or Nothing!",
+          "The Felhound Tracker Kit shows the quest Azsharite, and the places of Mushgog, The Razza, Skarr the Unbreakable and some other creatures are up to date.",
+        },
+      },
+    },
+  },
+  {
     version = '3.2.2',
     sections = {
       {
