@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.3.0',
+    sections = {
+      {
+        title = "Creature levels",
+        lines = {
+          "Creatures that drop an item show their level, in tooltips and in the main window.",
+          "A world drop tells the levels it mostly drops at.",
+          "Some of Forever's new creatures have no known level yet, so they show none.",
+        },
+      },
+    },
+  },
+  {
     version = '3.2.3',
     sections = {
       {

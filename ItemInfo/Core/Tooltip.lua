@@ -201,6 +201,23 @@ local function FormatNpc(npcId)
   return name
 end
 
+-- Returns a creature's level to follow its name, empty if unknown
+local function NpcLevel(npcId)
+  local level = DB:GetNpcLevel(npcId)
+
+  return level and GRAY .. ' (' .. level .. ')|r' or ''
+end
+
+-- Adds the levels of the creatures of a world drop, on a line of its own so
+-- that the tooltip does not get wider
+local function AddWorldDropLevel(tooltip, itemId, indent)
+  local level = DB:GetWorldDropLevel(itemId)
+
+  if level ~= nil then
+    tooltip:AddLine(indent .. GRAY .. (_G.LEVEL or 'Level') .. ' ' .. level .. '|r')
+  end
+end
+
 -- Adds where the recipe of a spell comes from
 local function AddRecipeSource(tooltip, spellId)
   local recipes = DB:GetRecipeItems(spellId)
@@ -230,8 +247,16 @@ local function AddRecipeSource(tooltip, spellId)
     if total > #drops then
       tooltip:AddLine('    ' .. GRAY ..
                         L['World drop, from %d different creatures']:format(total) .. '|r', 1, 1, 1)
+      AddWorldDropLevel(tooltip, recipe, '      ')
     else
-      tooltip:AddLine('    ' .. L['Dropped by'] .. ': ' .. FormatNpc(drops[1]), 1, 1, 1)
+      local name, zone = DB:GetNpc(drops[1])
+      local text = name .. NpcLevel(drops[1])
+
+      if zone ~= nil and zone ~= '' then
+        text = text .. GRAY .. ' - ' .. zone .. '|r'
+      end
+
+      tooltip:AddLine('    ' .. L['Dropped by'] .. ': ' .. text, 1, 1, 1)
     end
   end
 end
@@ -465,6 +490,11 @@ local function AddNpcList(tooltip, key, title, npcs, price, itemId)
     -- Coordinates only help in the zone the player is in
     local coords = hasCoords and distances[npcId] < 1e6 and string.format('(%.0f, %.0f)', x, y) or nil
 
+    -- Only what drops an item tells its level, a vendor's does not matter
+    if itemId ~= nil then
+      text = text .. NpcLevel(npcId)
+    end
+
     if zone ~= nil and zone ~= '' and hasZone then
       text = text .. GRAY .. ' - ' .. zone .. (coords and ' ' .. coords or '') .. '|r'
     elseif coords ~= nil then
@@ -507,6 +537,7 @@ local function AddDroppedBy(tooltip, itemId)
     AddSpace(tooltip)
     tooltip:AddLine(GOLD .. L['Dropped by'] .. ':|r ' .. GRAY ..
                       L['World drop, from %d different creatures']:format(total) .. '|r')
+    AddWorldDropLevel(tooltip, itemId, '  ')
     return false
   end
 

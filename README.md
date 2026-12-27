@@ -104,8 +104,9 @@ tooltip gains:
   the other roles' pieces its quest offers in its place,
 - which vendors sell the item itself, the nearest first, with coordinates
   for those in your zone,
-- which creatures drop it, or that it is a world drop. Bosses of dungeons
-  and raids show their drop rate,
+- which creatures drop it and their levels, or that it is a world drop and
+  the levels it mostly drops at. Bosses of dungeons and raids show their drop
+  rate,
 - the recipes it is used in, with the icons of the professions involved.
   Hold **Shift** to unfold a long list.
 

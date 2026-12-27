@@ -214,6 +214,11 @@ end
 local function AddNpc(lines, npcId, right, isVendor, itemId)
   local name, zone, x, y, friendly = DB:GetNpc(npcId)
   local text = name
+  local level = not isVendor and DB:GetNpcLevel(npcId)
+
+  if level then
+    text = text .. GRAY .. ' (' .. level .. ')|r'
+  end
 
   if zone ~= nil and zone ~= '' then
     text = text .. GRAY .. ' - ' .. zone
@@ -302,6 +307,11 @@ local function AddSources(lines, itemId)
     -- creatures follow by name
     if total > #drops then
       AddText(lines, L['World drop, from %d different creatures']:format(total), nil, 1)
+
+      local level = DB:GetWorldDropLevel(itemId)
+      if level ~= nil then
+        AddText(lines, GRAY .. (_G.LEVEL or 'Level') .. ' ' .. level .. '|r', nil, 1)
+      end
 
       for _, npcId in ipairs(DB:GetWorldDrops(itemId) or {}) do
         AddNpc(lines, npcId, nil, false, itemId)

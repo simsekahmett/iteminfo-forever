@@ -557,6 +557,19 @@ local header
 for index, line in ipairs(lines) do if line:find(ns.L['Dropped by'] .. ' (', 1, true) then header = index end end
 assert(header and lines[header]:find('(' .. #ns.DB:GetDrops(287013) .. ')', 1, true), 'creatures listed: ' .. tostring(header and lines[header]))
 for index = header, header + 4 do print('drops> ' .. (lines[index] or '')) end
+-- Creatures tell their level, a range if they have one
+assert(ns.DB:GetNpcLevel(6) == '1-2' and ns.DB:GetNpcLevel(79) == '10', 'creature levels')
+assert(ns.DB:GetNpcLevel(1) == nil, 'unknown creature, no level')
+local levelled
+for itemId, drop in pairs(ns.Data.drops) do
+  if #drop == 2 and drop[2] == 6 then levelled = itemId break end
+end
+ITEMS[levelled] = { name = 'Vermin Loot', class = 4 }
+local told
+for _, line in ipairs(ShowItemTooltip(levelled)) do
+  told = told or line:find('(1-2)', 1, true) ~= nil
+end
+assert(told, 'level of a listed creature')
 local worldDrop
 for itemId, drop in pairs(ns.Data.drops) do if #drop == 1 then worldDrop = itemId break end end
 ITEMS[worldDrop] = { name = 'Some World Drop', class = 4 }
@@ -565,6 +578,12 @@ for _, line in ipairs(ShowItemTooltip(worldDrop)) do
   if line:find(ns.L['Dropped by'], 1, true) then summary = line end
 end
 assert(summary and summary:find('%d'), 'world drop summary'); print('world> ' .. summary)
+local worldLevel = ns.DB:GetWorldDropLevel(worldDrop)
+assert(worldLevel, 'world drop levels')
+local function hasLevel(text) return text ~= nil and text:find(' ' .. worldLevel .. '|r', 1, true) ~= nil end
+local told
+for _, line in ipairs(ShowItemTooltip(worldDrop)) do told = told or hasLevel(line) end
+assert(told, 'world drop levels in the tooltip: ' .. worldLevel)
 -- ...the tooltip keeps the summary, the main window lists the creatures by name
 local creatures = ns.DB:GetWorldDrops(worldDrop)
 assert(creatures and #creatures == ns.Data.drops[worldDrop][1], 'world creatures: ' .. tostring(creatures and #creatures))
@@ -574,6 +593,9 @@ for _, l in ipairs(UI.detailLines) do
   if l.indent == 1 and l.static and l.text and l.text:find((ns.DB:GetNpc(creatures[1])), 1, true) then listed = listed + 1 end
 end
 assert(listed >= 1, 'world drop creature listed in the window')
+local summed
+for _, l in ipairs(UI.detailLines) do summed = summed or hasLevel(l.text) end
+assert(summed, 'world drop levels in the window')
 local rows = 0
 for _, l in ipairs(UI.detailLines) do if l.indent == 1 and l.static then rows = rows + 1 end end
 assert(rows >= #creatures, 'all world creatures listed: ' .. rows .. ' of ' .. #creatures)

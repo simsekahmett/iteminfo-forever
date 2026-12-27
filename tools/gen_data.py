@@ -216,7 +216,9 @@ def ids(entity):
 
 
 ITEM_NAME, ITEM_NPC_DROPS, ITEM_CLASS, ITEM_VENDORS = 1, 2, 12, 14
-NPC_NAME, NPC_SPAWNS, NPC_ZONE, NPC_FRIENDLY = 1, 7, 9, 13
+NPC_NAME, NPC_MIN_LEVEL, NPC_MAX_LEVEL, NPC_SPAWNS, NPC_ZONE, NPC_FRIENDLY = 1, 4, 5, 7, 9, 13
+# Levels beyond those of raid bosses are placeholders of creatures never met
+MAX_NPC_LEVEL = 63
 
 item_ids = set(ids("Item"))
 npc_ids = set(ids("Npc"))
@@ -508,6 +510,7 @@ def merge_points(points):
 
 
 npcs = {}
+npc_levels = {}  # npcId -> (minLevel, maxLevel)
 for npc in sorted(used_npcs):
     row = decode(f"X-Npc-{npc}-S") or {}
     if isinstance(row, list):  # a Lua array, i.e. field indices 1..n
@@ -526,10 +529,24 @@ for npc in sorted(used_npcs):
     npcs[npc] = (txt(row.get(NPC_NAME)), zone or 0, x, y, txt(row.get(NPC_FRIENDLY)))
     if npc in raid_npcs:  # not in QuestieDB: the name is AtlasLoot's, the place unknown
         npcs[npc] = (raid_npcs[npc], 0, -1, -1, "")
+    low, high = row.get(NPC_MIN_LEVEL) or 0, row.get(NPC_MAX_LEVEL) or 0
+    if npc not in raid_npcs and 0 < low <= high <= MAX_NPC_LEVEL:
+        npc_levels[npc] = (low, high)
     if npc in drop_npcs and points:
         spread = merge_points(points)
         if len(spread) > 1:
             spawns_of[npc] = spread
+
+# The levels of the creatures of a world drop, without the few lowest and highest:
+# a handful of strays would stretch the range over levels that hardly ever drop it
+LEVEL_TRIM = 0.05
+world_levels = {}  # itemId -> (minLevel, maxLevel)
+for item, dropped in world_drops.items():
+    known = [npc_levels[n] for n in dropped if n in npc_levels]
+    if known:
+        skip = int(len(known) * LEVEL_TRIM)
+        world_levels[item] = (sorted(low for low, _ in known)[skip],
+                              sorted(high for _, high in known)[-1 - skip])
 
 # Localized NPC names: one compressed column block per locale, aligned with the ID list
 LOCALES = ["deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW"]
@@ -891,10 +908,16 @@ with open(out / "Sources.lua", "w", encoding="utf-8", newline="\n") as f:
             f"{MAX_DROPS}\nns.Data.worldDrops = {{\n")
     for item in sorted(world_drops):
         f.write(f"[{item}]={{{','.join(map(str, world_drops[item]))}}},\n")
-    f.write("}\n\n-- [npcId] = { name (enUS), areaId, x, y, friendlyTo }\nns.Data.npcs = {\n")
+    f.write("}\n\n-- [itemId] = { minLevel, maxLevel } of the creatures of a world drop, without the\n"
+            f"-- lowest and highest {LEVEL_TRIM:.0%}\nns.Data.worldDropLevels = {{\n")
+    for item in sorted(world_levels):
+        f.write(f"[{item}]={{{world_levels[item][0]},{world_levels[item][1]}}},\n")
+    f.write("}\n\n-- [npcId] = { name (enUS), areaId, x, y, friendlyTo, minLevel, maxLevel }, the\n"
+            "-- levels left out when unknown\nns.Data.npcs = {\n")
     for npc in sorted(npcs):
         name, zone, x, y, friendly = npcs[npc]
-        f.write(f"[{npc}]={{{lua_str(name)},{zone},{num(x)},{num(y)},{lua_str(friendly)}}},\n")
+        levels = "".join(f",{level}" for level in npc_levels.get(npc, ()))
+        f.write(f"[{npc}]={{{lua_str(name)},{zone},{num(x)},{num(y)},{lua_str(friendly)}{levels}}},\n")
     f.write("}\n\n-- [npcId] = { x, y, ... } where else in its zone a creature spawns, the first\n"
             "-- point being the one above\nns.Data.spawns = {\n")
     for npc in sorted(spawns_of):

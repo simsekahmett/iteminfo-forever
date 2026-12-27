@@ -317,6 +317,37 @@ function DB:GetNpc(npcId)
   return name, GetZoneName(npc[2]), npc[3], npc[4], npc[5]
 end
 
+-- Returns levels as text, one alone if the lowest is the highest
+local function FormatLevels(low, high)
+  if low == nil then
+    return nil
+  end
+
+  return low == high and tostring(low) or low .. '-' .. high
+end
+
+-- Returns a creature's level or range of levels as text, nil if unknown
+function DB:GetNpcLevel(npcId)
+  local npc = Data.npcs[npcId]
+
+  if npc == nil then
+    return nil
+  end
+
+  return FormatLevels(npc[6], npc[7])
+end
+
+-- Returns the levels of the creatures of a world drop as text, nil if unknown
+function DB:GetWorldDropLevel(itemId)
+  local levels = Data.worldDropLevels and Data.worldDropLevels[itemId]
+
+  if levels == nil then
+    return nil
+  end
+
+  return FormatLevels(levels[1], levels[2])
+end
+
 -- Returns the NPCs that sell an item, and what they ask for it
 function DB:GetVendors(itemId)
   local seen = self.saved.soldBy[itemId]
