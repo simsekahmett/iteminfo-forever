@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.3.1',
+    sections = {
+      {
+        title = "Quest data",
+        lines = {
+          "New quests show on their items, among them Egg Collection, Nathanos' Ruse and A Bit of Wet Work.",
+          "Drops, creature data, object places and translations are up to date with QuestieDB 1.1.18.",
+        },
+      },
+    },
+  },
+  {
     version = '3.3.0',
     sections = {
       {
