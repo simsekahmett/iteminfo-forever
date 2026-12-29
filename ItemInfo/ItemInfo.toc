@@ -60,5 +60,6 @@ UI\TooltipSettings.lua
 UI\MapPins.lua
 UI\MapPins.xml
 UI\Minimap.lua
+UI\ChatComplete.lua
 
 Core\Main.lua

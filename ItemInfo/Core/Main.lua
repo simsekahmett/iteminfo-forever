@@ -45,6 +45,8 @@ local function OnSlashCommand(message)
     ns.TooltipSettings:Toggle()
   elseif command == 'tooltip' then
     ns.Print(ns.Tooltip:Toggle() and L['Item tooltips: on'] or L['Item tooltips: off'])
+  elseif command == 'chat' then
+    ns.Print(ns.ChatComplete:Toggle() and L['Item names in chat: on'] or L['Item names in chat: off'])
   elseif command == 'questitems' then
     ns.Print(ns.Tooltip:ToggleQuestItems() and L['Finished quest items in tooltips: on']
                or L['Finished quest items in tooltips: off'])
@@ -140,6 +142,7 @@ local function OnSlashCommand(message)
     ns.Print('/iteminfo minimap - ' .. L['show or hide the minimap button'])
     ns.Print('/iteminfo settings - ' .. L['choose what item tooltips show, and how much'])
     ns.Print('/iteminfo tooltip - ' .. L['show or hide crafting info in item tooltips'])
+    ns.Print('/iteminfo chat - ' .. L['turn the item names in chat on or off'])
     ns.Print('/iteminfo questitems - ' .. L['tell in item tooltips when a quest item is no longer needed'])
     ns.Print('/iteminfo click ' .. table.concat(ns.Lookup.MODIFIERS, '|') .. ' - ' ..
                L['the click that looks up an item'])
@@ -194,6 +197,7 @@ ns.On('PLAYER_LOGIN', function()
   ns.Tooltip:Init(saved)
   ns.TooltipSettings:Init()
   ns.Lookup:Init(saved)
+  ns.ChatComplete:Init(saved)
   ns.Version:Init()
   ns.MinimapButton:Init(saved)
   ns.MapPins:Init(saved)

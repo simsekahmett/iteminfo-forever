@@ -6,7 +6,18 @@ Ever held a stack of Mystery Meat and wondered what it's good for? Or wanted to 
 
 It has **no dependencies**. The database ships with the addon. With [Auctionator](https://www.curseforge.com/wow/addons/auctionator) installed, tooltips also tell what crafting an item costs and what it would earn, and the cheapest way to fill a Waylaid Crate.
 
-## New in 3.2.0: the cheapest way to fill a Waylaid Crate
+## New in 3.4.0: item links in chat
+
+Type `[` and the start of a name, such as `[thunder`, and the matching items are
+listed above the chat input. **Tab**, **Enter** or a click writes the one picked
+as its link; the arrows move through the list and show each item's tooltip,
+**Esc** closes it. In combat the game keeps the keys for the chat, so only a
+click picks an item. `/iteminfo chat` turns it off.
+
+No separate autocomplete addon is needed. While ItemAutocomplete is loaded,
+ItemInfo leaves the chat to it.
+
+## The cheapest way to fill a Waylaid Crate
 
 A Waylaid Crate can be filled with any one of several bundles. Which one costs you the least today? **Hover the crate and ItemInfo tells you**, from the prices of your last [Auctionator](https://www.curseforge.com/wow/addons/auctionator) scan.
 
@@ -194,6 +205,7 @@ A character is counted once you have logged in on it, its bank once the bank has
 - `/iteminfo rebuild` - rebuild the item database from scratch
 - `/iteminfo settings` - choose what item tooltips show, in which order, and how much of it
 - `/iteminfo tooltip` - show or hide the crafting info in tooltips
+- `/iteminfo chat` - turn the item links in chat on or off
 - `/iteminfo questitems` - tell in tooltips when a quest item is no longer needed, or stop
 - `/iteminfo minimap` - show or hide the minimap button
 - `/iteminfo click <modifier>` - the modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off`
@@ -227,6 +239,6 @@ Item, spell, profession and zone names always appear in your client's language. 
 
 ## Credits
 
-Recipe data is derived from AtlasLootClassic (GPL-2.0), vendor, NPC and quest data from QuestieDB, and the item scan is adapted from ItemAutocomplete by Elliott Linder (MIT). ItemInfo is released under the GPL-2.0.
+Recipe data is derived from AtlasLootClassic (GPL-2.0), vendor, NPC and quest data from QuestieDB, and the item scan and the chat completion are adapted from ItemAutocomplete by Elliott Linder (MIT). ItemInfo is released under the GPL-2.0.
 
 Found a bug or a missing recipe? Open an issue on GitHub: https://github.com/simsekahmett/iteminfo-forever

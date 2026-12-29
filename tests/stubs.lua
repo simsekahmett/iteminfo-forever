@@ -41,6 +41,10 @@ function methods:GetFrameLevel() return 1 end
 function methods:SetScale(s) self.scale = s end
 function methods:GetScale() return self.scale or 1 end
 
+function methods:SetCursorPosition(p) self.cursor = p end
+function methods:GetCursorPosition() return self.cursor or 0 end
+function methods:SetPropagateKeyboardInput(p) self.propagate = p end
+
 function CreateFrame(kind, name, parent, template)
   local f = widget(kind)
   frames[#frames + 1] = f
@@ -49,6 +53,8 @@ function CreateFrame(kind, name, parent, template)
 end
 UIParent, Minimap, GameTooltip = widget('Frame'), widget('Frame'), widget('GameTooltip')
 BackdropTemplateMixin = {}
+NUM_CHAT_WINDOWS = 1
+ChatFrame1EditBox = widget('EditBox')
 UISpecialFrames, SlashCmdList = {}, {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) CHATLOG[#CHATLOG + 1] = m end }
 CHATLOG = {}

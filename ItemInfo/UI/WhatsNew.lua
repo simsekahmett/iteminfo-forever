@@ -25,6 +25,19 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.4.0',
+    sections = {
+      {
+        title = "Item links in chat",
+        lines = {
+          "Type [ and the start of a name in the chat to list the matching items, and pick one to write its link.",
+          "Tab, Enter or a click picks an item, and the arrows show the tooltip of each. /iteminfo chat turns it off.",
+          "ItemAutocomplete is no longer needed. While it is loaded, ItemInfo leaves the chat to it.",
+        },
+      },
+    },
+  },
+  {
     version = '3.3.1',
     sections = {
       {

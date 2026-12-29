@@ -55,7 +55,8 @@ agreed to a license, see its `LICENSE.md`.
 
 ## ItemAutocomplete (MIT)
 
-The item scan in `Core/Scanner.lua` is adapted from ItemAutocomplete.
+The item scan in `Core/Scanner.lua` is adapted from ItemAutocomplete, as is
+the way `UI/ChatComplete.lua` listens to the chat and takes over keys.
 
     Copyright (c) 2019 Elliott Linder
 

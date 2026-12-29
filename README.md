@@ -193,6 +193,15 @@ Turn it off with `/iteminfo tooltip` if you only want the window.
 The recipes a character knows are only listed in its profession windows:
 open each of them once on every character, and ItemInfo remembers them.
 
+### Item links in chat
+
+Type `[` and the start of a name in the chat, e.g. `[thunder`, and the matching
+items are listed above the input. **Tab**, **Enter** or a click writes the one
+picked as its link, the arrows move through the list, showing each tooltip, and **Esc** closes it. In
+combat the game keeps the keys for the chat, so only a click picks an item.
+`/iteminfo chat` turns it off. ItemAutocomplete is not needed for this; while
+it is loaded, ItemInfo leaves the chat to it.
+
 ### Crafters of your guild
 
 The ItemInfo users of a guild share the recipes their characters know, so you
@@ -395,6 +404,7 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo rebuild` | Rebuild the item database from scratch |
 | `/iteminfo settings` | Choose what item tooltips show, in which order, and how much of it |
 | `/iteminfo tooltip` | Show or hide the crafting info in item tooltips |
+| `/iteminfo chat` | Turn the item names in chat on or off |
 | `/iteminfo questitems` | Tell in tooltips when a quest item is no longer needed, or stop |
 | `/iteminfo minimap` | Show or hide the minimap button |
 | `/iteminfo click <modifier>` | The modifier of a look-up click: `alt` (default), `ctrl-alt`, `shift-alt` or `off` |

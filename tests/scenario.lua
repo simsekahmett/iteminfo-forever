@@ -122,6 +122,45 @@ for _, m in ipairs(CHATLOG) do print('chat> ' .. m) end
 ns.Scanner.db.build = ns.Scanner.db.build - 1
 assert(ns.Scanner:IsStale() and not ns.Scanner:IsIncomplete(), 'stale after a patch')
 
+-- Item names typed in the chat
+do
+  local ChatComplete = ns.ChatComplete
+  local box = ChatFrame1EditBox
+  local function typed(text)
+    box:SetText(text); box:SetCursorPosition(#text)
+    box.scripts.OnTextChanged(box, true)
+  end
+  local function key(name) ChatComplete.keys.scripts.OnKeyDown(ChatComplete.keys, name) end
+
+  typed('WTS [g'); assert(not ChatComplete:IsOpen(), 'one letter is not enough')
+  typed('/run x[gr'); assert(not ChatComplete:IsOpen(), 'code is left alone')
+  typed('WTS [green'); assert(ChatComplete:IsOpen() and has(ChatComplete.results, 5764), 'matches listed')
+  assert(ChatComplete.results[1] == 2605, 'names starting with the text come first, by name')
+  Tick(1)
+  local shown
+  function GameTooltip:SetItemByID(itemId) shown = itemId end
+  key('DOWN'); assert(ChatComplete.selected == 2); assert(shown == ChatComplete.results[2], 'tooltip follows the arrows')
+  key('UP'); assert(ChatComplete.selected == 1); assert(shown == ChatComplete.results[1])
+  assert(ChatComplete.keys.propagate == false, 'the arrows are kept from the chat')
+  key('A'); assert(ChatComplete.keys.propagate == true, 'other keys are not')
+  key('TAB')
+  assert(box:GetText() == 'WTS ' .. select(2, ns.GetItemInfo(2605)), box:GetText())
+  assert(not ChatComplete:IsOpen())
+  typed(box:GetText()); assert(not ChatComplete:IsOpen(), 'a link does not open the list')
+  typed('[silk'); key('ESCAPE'); assert(not ChatComplete:IsOpen() and box:GetText() == '[silk')
+
+  COMBAT = true
+  typed('[silk'); assert(ChatComplete:IsOpen() and not ChatComplete.keys:IsShown(), 'no keys in combat')
+  ChatComplete.frame.rows[1].scripts.OnClick(); assert(box:GetText():find('|Hitem:', 1, true), 'click in combat')
+  COMBAT = false
+
+  SlashCmdList.ITEMINFO('chat'); typed('[silk'); assert(not ChatComplete:IsOpen(), 'turned off')
+  SlashCmdList.ITEMINFO('chat'); typed('[silk'); assert(ChatComplete:IsOpen())
+  box.scripts.OnEditFocusLost(box); assert(not ChatComplete:IsOpen())
+  GameTooltip.SetItemByID = nil; GameTooltip:Show()
+  print('chat completion ok')
+end
+
 -- Item tooltips
 local function tip(title, id)
   print('--- tooltip: ' .. title)
