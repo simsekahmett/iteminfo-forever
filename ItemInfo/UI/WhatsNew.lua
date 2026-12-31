@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.4.1',
+    sections = {
+      {
+        title = "Quest data",
+        lines = {
+          "Spare Part, Faintly Glowing Staff and Tuft of Fox Fur now show their quests.",
+          "Peculiar Fungus, Hexxed Cloth, Dreadbound Sabatons and Scales of the Devourer now show where they drop.",
+        },
+      },
+    },
+  },
+  {
     version = '3.4.0',
     sections = {
       {
