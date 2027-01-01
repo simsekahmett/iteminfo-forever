@@ -44,10 +44,11 @@ client's own tables.
 
 ## QuestieDB / Questie
 
-`Data/Sources.lua`, `Data/NpcNames.lua`, `Data/Quests.lua` and
-`Data/QuestItems.lua` are generated from QuestieDB: which NPCs sell or drop
-an item, which quests reward it, ask for it or hand it out, and each NPC's
-and quest's name, zone, spawn points, races, classes and next quest.
+`Data/Sources.lua`, `Data/NpcNames.lua`, `Data/Quests.lua`,
+`Data/QuestItems.lua` and `Data/VendorFactions.lua` are generated from
+QuestieDB: which NPCs sell or drop an item, which quests reward it, ask for
+it or hand it out, and each NPC's and quest's name, zone, spawn points,
+faction, races, classes and next quest.
 
 Questie's license allows others to copy from it under the terms of the GPLv3.
 Questie's license also notes that not every historic contributor has 
