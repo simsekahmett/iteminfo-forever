@@ -430,6 +430,85 @@ function DB:GetBuyPrice(itemId)
   return math.max(highest, known or 0)
 end
 
+-- A vendor asks less of a character its faction holds in honor, in percent.
+-- Forever keeps to the discount of Classic: a higher standing gives no more.
+local HONORED, DISCOUNT = 6, 10
+
+-- Returns the player's standing with a faction, from 1, Hated, to 8, Exalted,
+-- or nil if the game does not tell
+local function GetStanding(factionId)
+  local GetData = C_Reputation and C_Reputation.GetFactionDataByID
+  local success, standing
+
+  if GetData ~= nil then
+    local info
+    success, info = pcall(GetData, factionId)
+    standing = success and type(info) == 'table' and info.reaction or nil
+  elseif _G.GetFactionInfoByID ~= nil then
+    success, _, _, standing = pcall(_G.GetFactionInfoByID, factionId)
+  end
+
+  if not success or ns.IsSecret(standing) or type(standing) ~= 'number' then
+    return nil
+  end
+
+  return standing
+end
+
+-- Returns which of an item's vendors ask less of the player, as a set of NPC
+-- IDs, and how much they ask, or nil if all of them ask the full price. Only
+-- a price of the item table gets the discount: one merely seen at a vendor
+-- may have it already.
+function DB:GetDiscount(itemId)
+  local price = self:GetBuyPrice(itemId)
+  local factions = Data.vendorFactions
+
+  if price == nil or factions == nil or Data.buyPrices == nil or price ~= Data.buyPrices[itemId] then
+    return nil
+  end
+
+  local lowered = math.max(1, math.floor(price * (100 - DISCOUNT) / 100))
+  local standings, vendors = {}, nil
+
+  for _, npcId in ipairs(lowered < price and self:GetUsableVendors(itemId) or {}) do
+    local factionId = factions[npcId]
+
+    if factionId ~= nil then
+      standings[factionId] = standings[factionId] or GetStanding(factionId) or 0
+
+      if standings[factionId] >= HONORED then
+        vendors = vendors or {}
+        vendors[npcId] = true
+      end
+    end
+  end
+
+  return vendors, vendors and lowered
+end
+
+-- Returns the least a vendor asks of the player for an item, and what vendors
+-- ask without a reputation discount
+function DB:GetPlayerPrice(itemId)
+  local price = self:GetBuyPrice(itemId)
+  local _, lowered = self:GetDiscount(itemId)
+
+  return lowered or price, price
+end
+
+-- Returns what vendors ask for an item as text: the least they ask of the
+-- player, followed by the full price if that is more
+function DB:FormatBuyPrice(itemId)
+  local lowest, price = self:GetPlayerPrice(itemId)
+
+  if price == nil then
+    return nil
+  elseif lowest == price then
+    return ns.FormatMoney(price)
+  end
+
+  return ns.FormatMoney(lowest) .. ' |cff909090(' .. ns.FormatMoney(price) .. ')|r'
+end
+
 -- Vendors whose stock is limited whatever they sell, because they are only
 -- there for a few days: those of the Darkmoon Faire, Lhara the herbalist (the
 -- only seller of Dreamfoil and Golden Sansam), Professor Thaddeus Paleo,

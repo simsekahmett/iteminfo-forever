@@ -74,16 +74,17 @@ function Prices:GetAuctionPrice(itemId)
   return math.floor(price + 0.5), isStale
 end
 
--- Returns what vendors ask for an item, from ItemInfo's data and the vendors
--- visited, or else from Auctionator. Items only sold in a limited number, such
--- as the Dreamfoil of the Darkmoon Faire, have no vendor price: they can not
--- be bought as many as a craft takes.
+-- Returns what vendors ask of the player for an item, a reputation discount
+-- taken off, from ItemInfo's data and the vendors visited, or else from
+-- Auctionator. Items only sold in a limited number, such as the Dreamfoil of
+-- the Darkmoon Faire, have no vendor price: they can not be bought as many as
+-- a craft takes.
 function Prices:GetVendorPrice(itemId)
   if DB:GetVendors(itemId) ~= nil and not DB:IsSoldUnlimited(itemId) then
     return nil
   end
 
-  local lowest = DB:GetBuyPrice(itemId)
+  local lowest = DB:GetPlayerPrice(itemId)
 
   if lowest == nil or lowest <= 0 then
     local api = GetApi()

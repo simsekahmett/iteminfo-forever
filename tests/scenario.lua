@@ -2972,3 +2972,122 @@ do
   assert(has(results, 279967) and has(results, 279990), 'the Fish Bowl and the Alchemy Laboratory are listed')
   print('limited vendors and camp recipes ok')
 end
+
+-- A vendor whose faction holds the player in honor asks less, which shows
+-- beside the full price
+do
+  local DB, Prices = ns.DB, ns.Prices
+  local DYE, FULL, LOWERED = 2605, 100, 90
+  local ORGRIMMAR, BOOTY_BAY = 76, 21
+  local standings = {}
+  local data, seen = C_Reputation, ItemInfoDB.soldBy[DYE]
+  ITEMS[DYE] = ITEMS[DYE] or { name = 'Green Dye' }
+  ItemInfoDB.soldBy[DYE] = nil
+  assert(ns.Data.buyPrices[DYE] == FULL, 'price of the dye')
+
+  local function Money(copper) return ns.FormatMoney(copper) end
+
+  -- Returns the title of Sold by, and how many vendors under it show a price
+  local function SoldBy()
+    SHIFT = true
+    local title, count
+    for _, line in ipairs(ShowItemTooltip(DYE)) do
+      if line:find(ns.L['Sold by'] .. ' (', 1, true) then
+        title, count = line, 0
+      elseif count ~= nil and line:find('[' .. Money(LOWERED) .. ']', 1, true) then
+        count = count + 1
+      end
+    end
+    SHIFT = false
+    return title, count
+  end
+
+  local function AssertFull(reason)
+    assert(DB:GetDiscount(DYE) == nil and DB:GetPlayerPrice(DYE) == FULL, reason)
+    local title, count = SoldBy()
+    assert(title:find('[' .. Money(FULL) .. ']', 1, true) and count == 0, reason .. ': ' .. title)
+  end
+
+  C_Reputation = nil
+  AssertFull('no reputation API')
+  GetFactionInfoByID = function(id) return 'Faction', '', id == ORGRIMMAR and 6 or 4 end
+  assert(DB:GetPlayerPrice(DYE) == LOWERED, 'the older API tells the standing too')
+  GetFactionInfoByID = nil
+
+  C_Reputation = { GetFactionDataByID = function(id) return standings[id] and { reaction = standings[id] } end }
+  AssertFull('unknown standings')
+  standings[ORGRIMMAR] = 5
+  AssertFull('Friendly is not enough')
+
+  for standing = 6, 8 do
+    standings[ORGRIMMAR] = standing
+    local lowest, price = DB:GetPlayerPrice(DYE)
+    assert(lowest == LOWERED and price == FULL, 'the same discount from Honored on')
+  end
+
+  -- Only the vendors of that faction ask less
+  local discounted = DB:GetDiscount(DYE)
+  local count = 0
+  for _, npcId in ipairs(DB:GetVendors(DYE)) do
+    local isLowered = ns.Data.vendorFactions[npcId] == ORGRIMMAR
+    assert((discounted[npcId] or false) == isLowered, 'vendor ' .. npcId)
+    count = count + (isLowered and 1 or 0)
+  end
+  assert(count > 0 and count < #DB:GetVendors(DYE), 'some vendors of the dye are of Orgrimmar')
+
+  local title, shown = SoldBy()
+  assert(title:find('[' .. Money(LOWERED) .. ' |cff909090(' .. Money(FULL) .. ')|r]', 1, true), title)
+  assert(shown > 0 and shown <= count, 'vendors with a discount show their price: ' .. shown)
+  print('discount> ' .. title)
+
+  -- The main window tells the same, and a craft costs what the player pays
+  UI:ShowItem(DYE)
+  local buy, rows = nil, 0
+  for _, line in ipairs(UI.detailLines) do
+    if line.text == ns.L['Buy price'] .. ':' then buy = line.right end
+    if line.right == Money(LOWERED) then rows = rows + 1 end
+  end
+  assert(buy == DB:FormatBuyPrice(DYE) and rows == count, 'main window: ' .. tostring(buy) .. ', ' .. rows)
+  assert(Prices:GetVendorPrice(DYE) == LOWERED, 'crafting cost')
+
+  -- Hiding the price hides all of it
+  ns.TooltipConfig:SetDetail('soldBy', 'price', false)
+  title, shown = SoldBy()
+  assert(not title:find('[', 1, true) and shown == 0, 'hidden: ' .. title)
+  ns.TooltipConfig:SetDetail('soldBy', 'price', true)
+
+  -- What another character paid changes nothing, a raised price is not lowered:
+  -- it may have the discount already, as may one only known from a vendor
+  ItemInfoDB.soldBy[DYE] = { [1] = LOWERED }
+  assert(DB:GetPlayerPrice(DYE) == LOWERED and select(2, DB:GetPlayerPrice(DYE)) == FULL, 'seen with the discount')
+  ItemInfoDB.soldBy[DYE] = { [1] = 250 }
+  assert(DB:GetPlayerPrice(DYE) == 250, 'seen for more')
+  ItemInfoDB.soldBy[DYE] = nil
+  ns.Data.buyPrices[DYE] = nil
+  ItemInfoDB.soldBy[DYE] = { [next(discounted)] = LOWERED }
+  assert(DB:GetPlayerPrice(DYE) == LOWERED and DB:GetDiscount(DYE) == nil, 'not lowered twice')
+  ns.Data.buyPrices[DYE] = 1
+  ItemInfoDB.soldBy[DYE] = nil
+  assert(DB:GetPlayerPrice(DYE) == 1, 'nothing is free')
+  ns.Data.buyPrices[DYE] = FULL
+
+  -- A vendor of the other faction does not count
+  standings[ORGRIMMAR], standings[72] = 4, 8
+  AssertFull('Stormwind does not sell to the Horde')
+
+  -- An API that fails, or tells a secret, leaves the full price
+  C_Reputation.GetFactionDataByID = function() error('changed API') end
+  AssertFull('failing API')
+  C_Reputation.GetFactionDataByID = function() return { reaction = 'secret' } end
+  issecretvalue = function(value) return value == 'secret' end
+  AssertFull('secret standing')
+  issecretvalue = nil
+
+  for npcId, factionId in pairs(ns.Data.vendorFactions) do
+    assert(ns.Data.npcs[npcId] and type(factionId) == 'number', 'vendor ' .. npcId)
+  end
+  assert(ns.Data.vendorFactions[1347] == 72 and ns.Data.vendorFactions[2663] == BOOTY_BAY, 'known vendors')
+
+  C_Reputation, ItemInfoDB.soldBy[DYE] = data, seen
+  print('reputation discount ok')
+end
