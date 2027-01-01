@@ -216,7 +216,7 @@ def ids(entity):
 
 
 ITEM_NAME, ITEM_NPC_DROPS, ITEM_CLASS, ITEM_VENDORS = 1, 2, 12, 14
-NPC_NAME, NPC_MIN_LEVEL, NPC_MAX_LEVEL, NPC_SPAWNS, NPC_ZONE, NPC_FRIENDLY = 1, 4, 5, 7, 9, 13
+NPC_NAME, NPC_MIN_LEVEL, NPC_MAX_LEVEL, NPC_SPAWNS, NPC_ZONE, NPC_TEMPLATE, NPC_FRIENDLY = 1, 4, 5, 7, 9, 12, 13
 # Levels beyond those of raid bosses are placeholders of creatures never met
 MAX_NPC_LEVEL = 63
 
@@ -511,6 +511,7 @@ def merge_points(points):
 
 npcs = {}
 npc_levels = {}  # npcId -> (minLevel, maxLevel)
+npc_templates = {}  # npcId -> faction template
 for npc in sorted(used_npcs):
     row = decode(f"X-Npc-{npc}-S") or {}
     if isinstance(row, list):  # a Lua array, i.e. field indices 1..n
@@ -527,6 +528,7 @@ for npc in sorted(used_npcs):
     if points and isinstance(points[0], list) and points[0][0] is not None and points[0][0] >= 0:
         x, y = points[0][0], points[0][1]
     npcs[npc] = (txt(row.get(NPC_NAME)), zone or 0, x, y, txt(row.get(NPC_FRIENDLY)))
+    npc_templates[npc] = row.get(NPC_TEMPLATE) or 0
     if npc in raid_npcs:  # not in QuestieDB: the name is AtlasLoot's, the place unknown
         npcs[npc] = (raid_npcs[npc], 0, -1, -1, "")
     low, high = row.get(NPC_MIN_LEVEL) or 0, row.get(NPC_MAX_LEVEL) or 0
@@ -1105,6 +1107,54 @@ with open(out / "BuyPrices.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write(f"[{item}]={buy_prices[item]},\n")
     f.write("}\n")
 print(f"items with a buy price: {len(buy_prices)}")
+
+# The faction whose reputation lowers what a vendor asks. QuestieDB has the faction template
+# of an NPC, which the client's FactionTemplate table gives a faction. These are the
+# templates of vendors whose faction has a reputation: factionId -> templates
+TEMPLATES = {
+    21: (120,),  # Booty Bay
+    47: (55, 122),  # Ironforge
+    54: (875,),  # Gnomeregan Exiles
+    59: (1475,),  # Thorium Brotherhood
+    68: (68,),  # Undercity
+    69: (80,),  # Darnassus
+    72: (11, 12, 123, 1078),  # Stormwind
+    76: (29, 85, 1619),  # Orgrimmar
+    81: (104,),  # Thunder Bluff
+    270: (1574,),  # Zandalar Tribe
+    349: (471,),  # Ravenholdt
+    369: (474,),  # Gadgetzan
+    470: (69,),  # Ratchet
+    471: (694,),  # Wildhammer Clan
+    509: (1599,),  # The League of Arathor
+    510: (1598,),  # The Defilers
+    529: (794, 814),  # Argent Dawn
+    530: (126, 876),  # Darkspear Trolls
+    576: (414,),  # Timbermaw Hold
+    577: (855,),  # Everlook
+    589: (874,),  # Wintersaber Trainers
+    609: (994,),  # Cenarion Circle
+    729: (1215, 1335),  # Frostwolf Clan
+    730: (1217, 1334),  # Stormpike Guard
+    809: (1354,),  # Shen'dralar
+    889: (1515,),  # Warsong Outriders
+    890: (1514,),  # Silverwing Sentinels
+    909: (1555,),  # Darkmoon Faire
+    910: (776,),  # Brood of Nozdormu
+}
+faction_of_template = {template: faction for faction, templates in TEMPLATES.items() for template in templates}
+sellers = {npc for sold in vendors.values() for npc in sold}
+vendor_factions = {npc: faction_of_template[npc_templates[npc]] for npc in sellers
+                   if npc_templates[npc] in faction_of_template}
+with open(out / "VendorFactions.lua", "w", encoding="utf-8", newline="\n") as f:
+    f.write(HEADER)
+    f.write("-- The factions of vendors, derived from QuestieDB, see NOTICE.md.\n")
+    f.write("local _, ns = ...\n\n-- [npcId] = the faction whose reputation lowers what a vendor asks, those not\n"
+            "-- listed have none, or none that is known\nns.Data.vendorFactions = {\n")
+    for npc in sorted(vendor_factions):
+        f.write(f"[{npc}]={vendor_factions[npc]},\n")
+    f.write("}\n")
+print(f"vendors with a reputation: {len(vendor_factions)} of {len(sellers)}")
 
 with open(out / "HiddenNames.lua", "w", encoding="utf-8", newline="\n") as f:
     f.write(HEADER)

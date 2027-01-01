@@ -292,9 +292,13 @@ local function AddSources(lines, itemId)
   if vendors ~= nil then
     AddHeader(lines, L['Sold by'])
 
-    -- The price is the same at every vendor, it shows once above, as Buy price
+    local discounted, lowered = DB:GetDiscount(itemId)
+
+    -- The price is the same at every vendor, it shows once above, as Buy
+    -- price. Only those that ask less of the player show theirs.
     for index = 1, #vendors do
-      AddNpc(lines, vendors[index], nil, true, itemId)
+      local isLowered = discounted ~= nil and discounted[vendors[index]]
+      AddNpc(lines, vendors[index], isLowered and ns.FormatMoney(lowered) or nil, true, itemId)
     end
   end
 
@@ -431,9 +435,9 @@ local function BuildItemDetails(lines, itemId, wearer, wearerFaction)
             (sellPrice or 0) > 0 and ns.FormatMoney(sellPrice) or GRAY .. L['Cannot be sold'] .. '|r')
   end
 
-  local buyPrice = DB:GetBuyPrice(itemId)
+  local buyPrice = DB:FormatBuyPrice(itemId)
   if buyPrice ~= nil then
-    AddText(lines, L['Buy price'] .. ':', ns.FormatMoney(buyPrice))
+    AddText(lines, L['Buy price'] .. ':', buyPrice)
   end
 
   AddText(lines, GRAY .. L['Item ID: %d']:format(itemId) .. '|r')

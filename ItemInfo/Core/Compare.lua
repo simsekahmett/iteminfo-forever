@@ -330,7 +330,7 @@ function Compare:BuildRows(items)
       sell.cells[index] = MoneyCell(sellPrice)
     end
 
-    buy.cells[index] = MoneyCell(DB:GetBuyPrice(itemId))
+    buy.cells[index] = MoneyCell((DB:GetPlayerPrice(itemId)))
 
     -- An item's stats missing from those before it are put after the last
     -- one they share, so that the rows keep the order of the tooltips

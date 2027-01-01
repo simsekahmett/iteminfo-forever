@@ -103,7 +103,9 @@ tooltip gains:
   whether you already have it; a T0.5 piece offered for a role also names
   the other roles' pieces its quest offers in its place,
 - which vendors sell the item itself, the nearest first, with coordinates
-  for those in your zone,
+  for those in your zone. A vendor whose faction you are Honored with, or
+  more, shows its price with your 10% discount, and the title shows that
+  price with the full one in brackets,
 - which creatures drop it and their levels, or that it is a world drop and
   the levels it mostly drops at. Bosses of dungeons and raids show their drop
   rate,

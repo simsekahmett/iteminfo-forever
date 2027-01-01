@@ -467,8 +467,9 @@ local function AddCost(tooltip, itemId)
 end
 
 -- Adds a list of NPCs under a title, those in the player's zone first, the
--- nearest of them first. Returns whether some were hidden.
-local function AddNpcList(tooltip, key, title, npcs, price, itemId)
+-- nearest of them first. The price is a text, 'lowered' tells the vendors that
+-- ask less of the player, and how much. Returns whether some were hidden.
+local function AddNpcList(tooltip, key, title, npcs, price, itemId, discounted, lowered)
   local distances = SortByDistance(npcs)
   local limit, state = GetLimit(key)
   local hasZone, hasCoords = Config:HasDetail(key, 'zone'), Config:HasDetail(key, 'coords')
@@ -476,9 +477,10 @@ local function AddNpcList(tooltip, key, title, npcs, price, itemId)
 
   AddSpace(tooltip)
 
-  -- The price is the same at every vendor, it shows once
+  -- The price is the same at every vendor but for the discount of a
+  -- reputation, it shows once
   if itemId == nil and hasRight and price then
-    tooltip:AddDoubleLine(GOLD .. title .. ' (' .. #npcs .. ')|r', ns.FormatMoney(price), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine(GOLD .. title .. ' (' .. #npcs .. ')|r', price, 1, 1, 1, 1, 1, 1)
   else
     tooltip:AddLine(GOLD .. title .. ' (' .. #npcs .. ')|r')
   end
@@ -505,6 +507,8 @@ local function AddNpcList(tooltip, key, title, npcs, price, itemId)
 
     if rate then
       tooltip:AddDoubleLine(text, DB:FormatDropRate(rate), 1, 1, 1, 1, 1, 1)
+    elseif hasRight and discounted and discounted[npcId] then
+      tooltip:AddDoubleLine(text, ns.FormatMoney(lowered), 1, 1, 1, 1, 1, 1)
     else
       tooltip:AddLine(text, 1, 1, 1)
     end
@@ -521,7 +525,8 @@ local function AddSoldBy(tooltip, itemId)
     return false
   end
 
-  return AddNpcList(tooltip, 'soldBy', L['Sold by'], vendors, DB:GetBuyPrice(itemId))
+  return AddNpcList(tooltip, 'soldBy', L['Sold by'], vendors, DB:FormatBuyPrice(itemId), nil,
+                    DB:GetDiscount(itemId))
 end
 
 -- Adds the creatures that drop an item, returns whether some were hidden
