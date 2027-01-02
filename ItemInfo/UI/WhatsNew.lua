@@ -25,6 +25,18 @@ local MINUS = 'Interface\\Buttons\\UI-MinusButton-Up'
 -- The newest first. The texts are keys of the translations.
 WhatsNew.NOTES = {
   {
+    version = '3.5.0',
+    sections = {
+      {
+        title = 'Guild sharing',
+        lines = {
+          "ItemInfo no longer shares recipes or wishlists with your guild. The guild's professions and wishlists windows, their tabs and the guild members in tooltips are gone.",
+          "What you shared before is taken back from your guild members after you log in.",
+        },
+      },
+    },
+  },
+  {
     version = '3.4.1',
     sections = {
       {

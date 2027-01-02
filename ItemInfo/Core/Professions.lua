@@ -376,7 +376,7 @@ function Professions:GetAlts(spellId)
 
       if status ~= nil and status ~= 'none' then
         -- The characters are saved by first name, the guild roster has the full one
-        local full = ns.Guild and ns.Guild:_Resolve(name, character.class) or name
+        local full = ns.Guild:GetFullName(name, character.class)
         alts[#alts + 1] = { name = full, class = character.class, status = status, skill = skill }
       end
     end

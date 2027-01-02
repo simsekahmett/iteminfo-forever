@@ -54,7 +54,6 @@ UI\List.lua
 UI\MainFrame.lua
 UI\Compare.lua
 UI\Shopping.lua
-UI\Guild.lua
 UI\WhatsNew.lua
 UI\TooltipSettings.lua
 UI\MapPins.lua

@@ -12,7 +12,6 @@ local _, ns = ...
 --   separator    Whether the entry is a line with a small title, between groups
 --   selected     Whether the entry is highlighted
 --   static       Whether the entry ignores clicks
---   whisper      A character a click opens a whisper to
 --   rightInset   Room kept free at the right, for buttons over the row
 --   action       What a click does, in place of 'onClick'
 --   rightAction  What a right-click does
@@ -218,14 +217,6 @@ function List:_CreateRow(index, width)
       if link ~= nil and InsertLink(link) then
         return
       end
-    end
-
-    if entry.whisper ~= nil then
-      local SendTell = (_G.ChatFrameUtil and _G.ChatFrameUtil.SendTell) or _G.ChatFrame_SendTell
-      if SendTell ~= nil then
-        SendTell(entry.whisper)
-      end
-      return
     end
 
     if entry.action ~= nil then

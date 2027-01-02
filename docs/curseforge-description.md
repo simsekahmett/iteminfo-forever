@@ -102,7 +102,7 @@ An item made by several recipes shows the cheapest. Prices older than 3 days are
 
 A quest item that no quest needs anymore says **No longer needed for quests**, with the quests you completed, so you can free its bag slot. ItemInfo stays cautious: it only says so when every quest using the item is completed by your character, and never for items that can be traded, are rare or better, or are used in a recipe. `/iteminfo questitems` turns this off.
 
-Too much at once? `/iteminfo settings` (or a right-click on the minimap button) chooses what tooltips show: move sections up or down, show them always, only while Shift is held, or never, set how many lines each list shows, and leave out details such as zones, prices or guild members. The **Compact** and **Minimal** presets put the vendors and drops of an item first and trim the rest, and a preview shows the result as you go.
+Too much at once? `/iteminfo settings` (or a right-click on the minimap button) chooses what tooltips show: move sections up or down, show them always, only while Shift is held, or never, set how many lines each list shows, and leave out details such as zones or prices. The **Compact** and **Minimal** presets put the vendors and drops of an item first and trim the rest, and a preview shows the result as you go.
 
 Only want the window? `/iteminfo tooltip` turns the tooltip part off.
 
@@ -143,14 +143,6 @@ bolts of cloth, are broken down into their own materials; what vendors sell,
 transmutes and leather conversions are not, unless you right-click them.
 
 *Ask guild* writes the materials you are missing to guild chat with their links, so members without ItemInfo see them too.
-
-### Your guild's professions
-
-*Guild professions* in the window, or `/iteminfo professions`, lists who in your guild has which profession, and the recipes none of them knows. The tooltip of a recipe names the members of its profession who don't know it yet, so you know whom to hand it to. Only ItemInfo users are counted, for the professions whose window they have opened.
-
-### Your guild's wishlists
-
-Guild members with ItemInfo share their wishlists: item tooltips name who wants an item, and *Guild wishlists* (the star tab on the guild window, or `/iteminfo wishlists`) lists what each of them is after. `/iteminfo guild` stops sharing yours.
 
 ### Gathering
 
@@ -217,8 +209,6 @@ A character is counted once you have logged in on it, its bank once the bank has
 - `/iteminfo wishlist` - open your wishlist
 - `/iteminfo forget <name>` - forget the items of a character that is gone
 - `/iteminfo shop` - open or close the shopping list
-- `/iteminfo professions` - open or close the guild professions
-- `/iteminfo wishlists` - open or close the guild wishlists
 - `/iteminfo alerts` - turn the wishlist alerts on or off
 - `/iteminfo map` - show or hide the wishlist stars on the world map
 - `/iteminfo news` - show what is new in this version

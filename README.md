@@ -180,8 +180,7 @@ tooltip settings. Every section of item tooltips has a row there:
 - **Lines:** how many lines a list shows, and how many while Shift is held.
   At 0, a list keeps only its title and how many there are.
 - **Details:** click a section's name to leave out parts of it, such as the
-  zone, coordinates or price of vendors, the reagents of a recipe, or guild
-  members.
+  zone, coordinates or price of vendors, or the reagents of a recipe.
 
 The *Compact* and *Minimal* presets put where to buy or loot an item first and
 trim the rest; *Default* puts everything back as it was. A tooltip beside the
@@ -201,44 +200,6 @@ picked as its link, the arrows move through the list, showing each tooltip, and 
 combat the game keeps the keys for the chat, so only a click picks an item.
 `/iteminfo chat` turns it off. ItemAutocomplete is not needed for this; while
 it is loaded, ItemInfo leaves the chat to it.
-
-### Crafters of your guild
-
-The ItemInfo users of a guild share the recipes their characters know, so you
-know whom to ask:
-
-- the tooltip of a crafted item lists the members of your guild who can make
-  it, and the tooltip of a recipe those who know it already. Those online
-  come first, in the color of their class, the others are grayed out. Hold
-  **Shift** to see more of them.
-- the window lists them under the recipe. Click one to whisper them, or for
-  an alt, the character that shared it.
-
-Your characters are shared with the guild they are in: an alt in another
-guild is not. Recipes are sent once, then only when a character learns a
-new one. `/iteminfo guild` stops sharing yours, and tells the guild to
-forget them.
-
-The tooltip of a recipe also names the guild members who have its
-profession but don't know it yet, so you know whom to hand it to. The skill
-is not shared: some of them may not be able to learn it yet.
-
-*Guild professions* in the window, the ItemInfo tab at the side of the game's
-guild window, or `/iteminfo professions`, lists who has
-which profession and how many recipes each of them knows. Under each
-profession, *Recipes nobody in your guild knows* unfolds the recipes learnt
-from a recipe item that are still missing. Only ItemInfo users are counted,
-for the professions whose window they have opened.
-
-### Wishlists of your guild
-
-The ItemInfo users of a guild share the wishlists of their characters too:
-the tooltip of an item names who wants it, and *Guild wishlists* in the
-window, the star tab at the side of the game's guild window, or
-`/iteminfo wishlists`, lists what each member is after. `/iteminfo guild`
-stops sharing yours, along with your recipes. The settings
-(`/iteminfo settings`) turn the sharing of each on its own, and hide the tabs
-on the guild window.
 
 ### What a creature drops
 
@@ -418,9 +379,6 @@ Click the book icon on the minimap, or use a command:
 | `/iteminfo shop` | Open or close the shopping list |
 | `/iteminfo alerts` | Turn the wishlist alerts on or off |
 | `/iteminfo map` | Show or hide the wishlist stars on the world map |
-| `/iteminfo guild` | Share your recipes and wishlist with your guild, or stop |
-| `/iteminfo professions` | Open or close the guild professions |
-| `/iteminfo wishlists` | Open or close the guild wishlists |
 | `/iteminfo news` | Show what is new in this version |
 | `/iteminfo help` | List the commands |
 

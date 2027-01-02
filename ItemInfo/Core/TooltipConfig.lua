@@ -25,11 +25,10 @@ Config.SECTIONS = {
   { key = 'finished', label = 'No longer needed for quests',
     details = { { 'names', 'Completed quests' } } },
   { key = 'recipe', label = 'Recipe you can learn',
-    details = { { 'alts', 'Your other characters' }, { 'guild', 'Guild members' },
-                { 'lacking', "Guild members who don't know it" } } },
+    details = { { 'alts', 'Your other characters' } } },
   { key = 'created', label = 'Created by',
     details = { { 'reagents', 'Reagents' }, { 'source', 'Where the recipe comes from' },
-                { 'status', 'Whether you know the recipe' }, { 'guild', 'Guild members' } } },
+                { 'status', 'Whether you know the recipe' } } },
   -- Needs Auctionator; its list is the price of each reagent
   { key = 'cost', label = 'Crafting cost', limit = 0, expanded = 10,
     details = { { 'owned', 'What you already have' }, { 'bank', 'Count the bank too' },
@@ -56,8 +55,7 @@ Config.SECTIONS = {
   -- What the player's characters have of it
   { key = 'owners', label = 'Your characters', limit = 4, expanded = 15,
     details = { { 'where', 'Where they have it' } } },
-  { key = 'wishlist', label = 'Wishlist',
-    details = { { 'guild', 'Guild members' } } },
+  { key = 'wishlist', label = 'Wishlist' },
   { key = 'hint', label = 'Hints',
     details = { { 'click', 'The click that looks up an item' }, { 'shift', 'Hold Shift for more' } } },
 }
@@ -87,8 +85,6 @@ Config.PRESETS = {
     spacing = false,
     order = SHORT_ORDER,
     sections = {
-      recipe = { details = { guild = false, lacking = false } },
-      created = { details = { guild = false } },
       questNeeded = { limit = 2 },
       deciphered = { limit = 2 },
       usedIn = { limit = 2 },
@@ -104,8 +100,8 @@ Config.PRESETS = {
     spacing = false,
     order = SHORT_ORDER,
     sections = {
-      recipe = { details = { alts = false, guild = false, lacking = false } },
-      created = { show = 'shift', details = { guild = false } },
+      recipe = { details = { alts = false } },
+      created = { show = 'shift' },
       cost = { show = 'shift' },
       crate = { show = 'shift' },
       questNeeded = { limit = 1 },
@@ -554,6 +550,24 @@ function Config:_Changed()
   end
 end
 
+-- Drops the details about the guild that earlier versions had, so that saved
+-- settings are still told to be as a preset
+local function DropGuildDetails(sections)
+  for key, saved in pairs(type(sections) == 'table' and sections or {}) do
+    if saved.details ~= nil then
+      saved.details.guild, saved.details.lacking = nil, nil
+
+      if next(saved.details) == nil then
+        saved.details = nil
+      end
+    end
+
+    if next(saved) == nil then
+      sections[key] = nil
+    end
+  end
+end
+
 function Config:Init(options)
   self.options = options
   self.listeners = self.listeners or {}
@@ -566,6 +580,14 @@ function Config:Init(options)
     self:_Saved('finished', true).show = 'off'
   end
   options.questItems = nil
+
+  DropGuildDetails(options.sections)
+  for _, preset in pairs(options.presets) do
+    DropGuildDetails(preset.sections)
+  end
+  if options.previous ~= nil then
+    DropGuildDetails(options.previous.sections)
+  end
 
   self.order = Merge(options.order)
   options.order = not IsDefaultOrder(self.order) and options.order or nil

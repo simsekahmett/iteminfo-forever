@@ -1448,304 +1448,94 @@ local links = 0
 for _, line in ipairs(UI.detailLines) do if line.ref and DB:GetDecipheredFrom(line.ref) and not line.static then links = links + 1 end end
 assert(links == 5, 'scroll links: ' .. links)
 
--- Guild crafters: the ItemInfo users of a guild share the recipes of their characters
+-- Guild: nothing is shared any more, what earlier versions shared is taken
+-- back once, and the alts still get their full names from the roster
 do
-  local Guild = ns.Guild
-  local function sent(pattern, channel)
+  local Guild, Config = ns.Guild, ns.TooltipConfig
+  local function sent(pattern)
     local found = {}
     for _, m in ipairs(SENT) do
-      if m[2]:find(pattern) and (channel == nil or m[3] == channel) then found[#found + 1] = m end
+      if m[2]:find(pattern) then found[#found + 1] = m end
     end
     return found
   end
-  local function hear(text, channel, sender)
-    FireEvent('CHAT_MSG_ADDON', 'ItemInfo', text, channel or 'GUILD', sender or 'Friend-Realm')
-  end
   function GetGuildInfo() return 'Testguild' end
-  local roster = { { 'Friend-Realm', true }, { 'Offline-Realm', false } }
-  function GetNumGuildMembers() return #roster end
-  function GetGuildRosterInfo(i) return roster[i][1], nil, nil, nil, nil, nil, nil, nil, roster[i][2] end
-  FireEvent('GUILD_ROSTER_UPDATE')
-
-  -- Many recipes, so that they are sent in parts
-  local spells = {}
-  for spellId in pairs(ns.Data.spells) do spells[#spells + 1] = spellId end
-  table.sort(spells)
-  local many = { [6688] = true, [6693] = true }
-  for index = 1, 80 do many[spells[index]] = true end
-  local chars = ItemInfoDB.characters.Testrealm
-  chars['Test Vendor'].known = { [8] = { [6693] = true } }
-  chars.Alty.known = { [8] = many }; chars.Alty.guild = 'Testguild'
-  -- An alt of another guild is not shared
-  chars.Brewer.known = { [6] = { [2550] = true } }; chars.Brewer.guild = 'Otherguild'
-
-  -- After login, the characters in the guild are announced to it, once
-  SENT = {}
-  Tick(20); FireEvent('PLAYER_GUILD_UPDATE'); Tick(5)
-  local announce = sent('^S1;', 'GUILD')
-  assert(#announce == 1 and announce[1][2]:find('^S1;Alty=%w+,Test Vendor=%w+$'), 'announced: ' .. tostring(announce[1] and announce[1][2]))
-  print('guild> ' .. announce[1][2])
-
-  -- Another client's announcement: its characters are asked for, it is told about ours
-  SENT = {}
-  hear('S1;Friend=abc,Test Vendor=zzz')
-  Tick(3)
-  local asked = sent('^Q1;', 'WHISPER')
-  assert(#asked == 1 and asked[1][2] == 'Q1;Friend' and asked[1][4] == 'Friend-Realm', 'asked for its characters')
-  assert(#sent('^S1;Alty=', 'WHISPER') == 1, 'answered with ours')
-  -- Asked again when the data never came, a few times
-  SENT = {}; Tick(50)
-  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'asked again')
-  SENT = {}; Tick(50)
-  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'and once more')
-  SENT = {}; Tick(100)
-  assert(#sent('^Q1;') == 0, 'then given up')
-  -- Missing characters are asked for again once in a while, a few times in all
-  SENT = {}; Tick(300)
-  assert(#sent('^Q1;Friend', 'WHISPER') == 1, 'asked for again later')
-  Tick(50); Tick(50)
-  Guild.pending = {} -- Friend's data never comes in this test, the clock jumps later on
-  -- A message the game refuses for sending too much is sent again
-  Enum.SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 4 }
-  local realSend, refusals = C_ChatInfo.SendAddonMessage, 2
-  C_ChatInfo.SendAddonMessage = function(...)
-    if refusals > 0 then refusals = refusals - 1; return 3 end
-    return realSend(...)
-  end
-  SENT = {}
-  hear('Q1;Alty', 'WHISPER')
-  for _ = 1, 20 do Tick(4) end
-  C_ChatInfo.SendAddonMessage = realSend
-  Enum.SendAddonMessageResult = nil
-  assert(#sent('^D1;', 'GUILD') >= 2, 'the refused messages went out in the end')
-  SENT = {}
-  -- A whisper is not answered, nor asked for again so soon
-  SENT = {}
-  hear('S1;Friend=abc', 'WHISPER'); Tick(3)
-  assert(#SENT == 0, 'whisper not answered')
-
-  -- Asked for a character, its recipes go to the guild in parts, and only once in a while
-  SENT = {}
-  hear('Q1;Alty,Brewer,Nobody', 'WHISPER'); Tick(10)
-  local parts = sent('^D1;', 'GUILD')
-  assert(#parts >= 2, 'recipes in parts: ' .. #parts)
-  for _, m in ipairs(parts) do assert(m[2]:find('^D1;Alty;'), 'only the shared character: ' .. m[2]) end
-  SENT = {}
-  hear('Q1;Alty', 'WHISPER'); Tick(10)
-  assert(#sent('^D1;') == 0, 'not again so soon')
-
-  -- The same recipes from another member, the parts in any order
-  for index = #parts, 1, -1 do hear((parts[index][2]:gsub('^D1;Alty;', 'D1;Friend;'))) end
-  local crafters = Guild:GetCrafters(6693)
-  assert(#crafters == 1 and crafters[1].name == 'Friend' and crafters[1].class == 'PRIEST' and crafters[1].online, 'received')
-  -- An alt shared by Friend, offline
-  for _, m in ipairs(parts) do hear((m[2]:gsub('^D1;Alty;', 'D1;Offline;'))) end
-  -- A broken part is thrown away
-  local broken = parts[1][2]:gsub('^D1;Alty;', 'D1;Broken;'):gsub(';(%d+);(%d+);', ';1;1;', 1)
-  hear(broken)
-  -- So are recipes of a character of our own
-  for _, m in ipairs(parts) do hear((m[2]:gsub('^D1;Alty;', 'D1;Brewer;'))) end
-  crafters = Guild:GetCrafters(6693)
-  assert(#crafters == 2 and crafters[1].name == 'Friend' and crafters[2].name == 'Offline' and not crafters[2].online
-    and crafters[2].by == 'Friend', 'online first')
-
-  -- The tooltips of the recipe and of the item it makes
-  local text = tipText(5774)
-  assert(text:find(L['Known in your guild by'] .. ': Friend, |cff909090Offline|r', 1, true), text)
-  print('guild recipe> ' .. (text:gsub('\n', ' | ')))
-  text = tipText(5764)
-  assert(text:find(L['Made in your guild by'] .. ': Friend, |cff909090Offline|r', 1, true), text)
-  -- The window, a click whispers them, or the owner of an alt
-  SlashCmdList.ITEMINFO('5764')
-  local whispers = {}
-  for _, line in ipairs(UI.detailLines) do if line.whisper then whispers[#whispers + 1] = line.whisper end end
-  assert(#whispers == 2 and whispers[1] == 'Friend' and whispers[2] == 'Friend', 'window: ' .. #whispers)
-
-  -- A recipe of a profession the members share, that none of them knows
-  local profession = DB:GetSpell(6693)
-  local missing
-  for _, spellId in ipairs(DB:GetProfessionSpells(profession)) do
-    if not many[spellId] and DB:GetRecipeItems(spellId) then missing = spellId break end
-  end
-  assert(missing, 'a recipe nobody knows')
-  local lacking = Guild:GetLacking(missing)
-  assert(#lacking == 2 and lacking[1].name == 'Friend' and lacking[2].name == 'Offline', 'lacking: ' .. #lacking)
-  assert(#Guild:GetLacking(6693) == 0, 'all of them know it')
-  text = tipText(DB:GetRecipeItems(missing)[1])
-  assert(text:find(L["Guild members who don't know it"] .. ': Friend, |cff909090Offline|r', 1, true), text)
-
-  -- The guild's professions, the player's own characters in the guild included
-  local members, unknown = Guild:GetProfession(profession)
-  local names = {}
-  for _, member in ipairs(members) do names[member.name] = member end
-  assert(names.Friend and names.Offline and names.Alty and names.Alty.isOwn and not names.Brewer, 'members')
-  local isUnknown = false
-  for _, spellId in ipairs(unknown) do
-    assert(spellId ~= 6693 and DB:GetRecipeItems(spellId), 'only unknown ones taught by an item')
-    isUnknown = isUnknown or spellId == missing
-  end
-  assert(isUnknown, 'listed as unknown')
-
-  -- Its window, the unknown recipes fold out
-  local Frame = ns.GuildFrame
-  if Frame.frame then Frame.frame:Hide() end
-  SlashCmdList.ITEMINFO('professions')
-  assert(Frame.frame:IsShown(), 'opened')
-  local count, fold = #Frame.lines, nil
-  for _, line in ipairs(Frame.lines) do if line.action and not line.ref then fold = fold or line end end
-  fold.action()
-  assert(#Frame.lines > count, 'unfolded recipes')
-  SlashCmdList.ITEMINFO('professions')
-  assert(not Frame.frame:IsShown(), 'closed')
-
-  -- A tab on the game's guild window opens it, added once that is loaded
-  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
-  assert(Frame.tab == nil, 'no guild window yet')
-  CommunitiesFrame = { RosterTab = CreateFrame('Button'), GuildInfoTab = CreateFrame('Button') }
-  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
-  local tab = Frame.tab
-  assert(tab, 'tab added')
-  FireEvent('ADDON_LOADED', 'Blizzard_Communities')
-  assert(Frame.tab == tab, 'only once')
-  tab:GetScript('OnEnter')(tab)
-  tab:GetScript('OnLeave')(tab)
-  tab:GetScript('OnClick')(tab)
-  assert(Frame.frame:IsShown(), 'opened by the tab')
-  tab:GetScript('OnClick')(tab)
-  assert(not Frame.frame:IsShown(), 'and closed')
-  Frame = ns.GuildWishlistFrame
-  if Frame.frame then Frame.frame:Hide() end
-  Frame.tab:GetScript('OnClick')(Frame.tab)
-  assert(Frame.frame:IsShown(), 'the second tab')
-  Frame.tab:GetScript('OnClick')(Frame.tab)
-  CommunitiesFrame = nil
-
-  -- Wishlists are shared the same way, and only once changed
-  SENT = {}
-  ns.Wishlist:Add(5764); Tick(31)
-  hear('A1;Test Vendor', 'WHISPER'); Tick(10)
-  local lists = sent('^L1;Test Vendor;', 'GUILD')
-  assert(#lists == 1, 'wishlist sent: ' .. #lists)
-  SENT = {}
-  hear('W1;Friend=abc'); Tick(3)
-  assert(#sent('^A1;Friend$', 'WHISPER') == 1, 'asked for a wishlist')
-  hear((lists[1][2]:gsub('^L1;Test Vendor;', 'L1;Friend;')))
-  local wanting = Guild:GetWanting(5764)
-  assert(#wanting == 1 and wanting[1].name == 'Friend', 'wanting: ' .. #wanting)
-  text = tipText(5764)
-  assert(text:find(L['Wanted in your guild by'] .. ': Friend', 1, true), text)
-  local wishlists = Guild:GetWishlists()
-  assert(wishlists[1].name == 'Friend' and wishlists[1].items[1] == 5764, 'listed')
-
-  local Lists = ns.GuildWishlistFrame
-  if Lists.frame then Lists.frame:Hide() end
-  SlashCmdList.ITEMINFO('wishlists')
-  assert(Lists.frame:IsShown() and Lists.lines[1].header and Lists.lines[2].ref == 5764, 'the window')
-  SlashCmdList.ITEMINFO('wishlists')
-
-  -- An emptied list is told too
-  SENT = {}; NOW = NOW + 100
-  ns.Wishlist:Remove(5764); Tick(31)
-  assert(#sent('^W1;', 'GUILD') == 1, 'announced when emptied')
-  hear('A1;Test Vendor', 'WHISPER'); Tick(10)
-  local empty = sent('^L1;Test Vendor;', 'GUILD')
-  hear((empty[1][2]:gsub('^L1;Test Vendor;', 'L1;Friend;')))
-  assert(#Guild:GetWanting(5764) == 0, 'no longer wanted')
-
-  -- The same digest is not asked for again, a new one is
-  SENT = {}; NOW = NOW + 200
-  local digest = parts[1][2]:match('^D1;Alty;(%w+);')
-  hear('S1;Friend=' .. digest); Tick(3)
-  assert(#sent('^Q1;') == 0, 'known already')
-  hear('S1;Friend=other'); Tick(3)
-  assert(#sent('^Q1;Friend') == 1, 'asked for the new recipes')
-
-  -- Many crafters fold, Shift unfolds them
-  for _, name in ipairs({ 'Aa', 'Bb', 'Cc', 'Dd' }) do
-    for _, m in ipairs(parts) do hear((m[2]:gsub('^D1;Alty;', 'D1;' .. name .. ';'))) end
-  end
-  text = tipText(5764)
-  assert(text:find('|cff909090+2|r', 1, true) and ns.Tooltip.folded, 'folded: ' .. text)
-  SHIFT = true; text = tipText(5764); SHIFT = false
-  assert(not text:find('+2', 1, true), 'unfolded')
-
-  -- A member that stops sharing: only its own characters are forgotten
-  hear('X1;Offline', 'GUILD', 'Aa-Realm')
-  assert(#Guild:GetCrafters(6693) == 6, 'not by another member')
-  hear('X1;Offline,Aa')
-  assert(#Guild:GetCrafters(6693) == 4, 'withdrawn')
-
-  -- Learning a recipe announces the characters again
-  SENT = {}
-  chars.Alty.known[8][spells[81]] = true
-  FireEvent('NEW_RECIPE_LEARNED', spells[81]); Tick(31)
-  assert(#sent('^S1;Alty=', 'GUILD') == 1, 'announced after learning')
-  SENT = {}
-  FireEvent('NEW_RECIPE_LEARNED', spells[81]); Tick(31)
-  assert(#sent('^S1;') == 0, 'nothing new')
-
-  -- Sharing off: the guild is told to forget ours, and nothing is sent any more
-  SENT = {}
-  SlashCmdList.ITEMINFO('guild'); Tick(3)
-  assert(#sent('^X1;Alty,Test Vendor$', 'GUILD') == 1, 'withdrawn from the guild')
-  SENT = {}
-  NOW = NOW + 100
-  hear('Q1;Alty', 'WHISPER'); hear('S1;Friend=' .. digest); Tick(10)
-  assert(#sent('^D1;') == 0 and #sent('^S1;') == 0, 'nothing shared')
-  assert(#Guild:GetCrafters(6693) == 4, 'still shown')
-  SlashCmdList.ITEMINFO('guild'); Tick(3)
-  assert(#sent('^S1;Alty=', 'GUILD') == 1, 'sharing again')
-
-  -- The settings turn each sharing, and the tabs, on their own
-  ns.TooltipSettings:Show()
-  local function click(check, isOn)
-    function check:GetChecked() return isOn end
-    check:GetScript('OnClick')(check)
-  end
-  local settings = ns.TooltipSettings
-  SENT = {}; NOW = NOW + 100
-  click(settings.wishlistCheck, false); Tick(5)
-  assert(not Guild:IsSharingWishlist() and Guild:IsSharingRecipes(), 'only the wishlist')
-  assert(#sent('^Y1;', 'GUILD') == 1 and #sent('^X1;') == 0, 'the wishlist withdrawn')
-  SENT = {}
-  hear('A1;Test Vendor', 'WHISPER'); Tick(5)
-  assert(#sent('^L1;') == 0, 'not sent')
-  click(settings.wishlistCheck, true); Tick(5)
-  assert(#sent('^W1;', 'GUILD') == 1, 'announced again')
-  click(settings.recipesCheck, false); Tick(5)
-  assert(not Guild:IsSharingRecipes() and Guild:IsSharingWishlist(), 'only the recipes')
-  click(settings.recipesCheck, true); Tick(5)
-  click(settings.tabsCheck, false)
-  assert(not Guild:HasTabs() and not ns.GuildFrame.tab:IsShown(), 'tabs hidden')
-  click(settings.tabsCheck, true)
-  assert(ns.GuildFrame.tab:IsShown() and ns.GuildWishlistFrame.tab:IsShown(), 'tabs back')
-  ns.TooltipSettings.frame:Hide()
-
-  -- Characters are shared by first name, the full name is shown: the sender's,
-  -- or the roster's by class and then by the sender's surname
-  roster = {
-    { 'Ton Yukuk', true, 'WARRIOR' }, { 'Alt Yukuk', true, 'MAGE' },
-    { 'Emre Stone', false, 'MAGE' }, { 'Emre Rock', true, 'PRIEST' },
+  local roster = {
+    { 'Ton Yukuk', 'WARRIOR' }, { 'Emre Stone', 'MAGE' }, { 'Emre Rock', 'PRIEST' },
   }
+  function GetNumGuildMembers() return #roster end
   function GetGuildRosterInfo(i)
-    return roster[i][1], nil, nil, nil, nil, nil, nil, nil, roster[i][2], nil, roster[i][3]
+    return roster[i][1], nil, nil, nil, nil, nil, nil, nil, nil, nil, roster[i][2]
   end
-  FireEvent('GUILD_ROSTER_UPDATE')
-  local full, online = Guild:_Resolve('Ton', 'WARRIOR', 'Ton Yukuk')
-  assert(full == 'Ton Yukuk' and online, 'the sender itself: ' .. full)
-  full, online = Guild:_Resolve('Alt', 'MAGE', 'Ton Yukuk')
-  assert(full == 'Alt Yukuk' and online, 'an alt from the roster: ' .. full)
-  full, online = Guild:_Resolve('Emre', 'MAGE', 'Ton Yukuk')
-  assert(full == 'Emre Stone' and not online, 'by class: ' .. full)
-  assert(Guild:_Resolve('Emre', nil, 'Ton Rock') == 'Emre Rock', 'by surname')
-  assert(Guild:_Resolve('Emre', nil, 'Ton Yukuk') == 'Emre', 'not guessed')
-  assert(Guild:_Resolve('Nobody', nil, nil) == 'Nobody', 'not in the roster')
 
-  -- Forgotten after a month without being announced
+  local chars = ItemInfoDB.characters.Testrealm
+  local function share(options)
+    chars['Test Vendor'].guild = 'Testguild'
+    chars.Alty.guild, chars.Alty.wishlist = 'Testguild', { [5764] = true }
+    chars.Brewer.guild = 'Otherguild'
+    ItemInfoDB.guildShare = options
+    SENT = {}
+    Guild:Init(ItemInfoDB)
+    Tick(20)
+  end
+
+  -- What was received is dropped, what was shared is taken back, once
+  share({ share = true, tabs = false, guilds = { Testrealm = {} }, wishlists = {} })
+  local saved = ItemInfoDB.guildShare
+  assert(saved.guilds == nil and saved.wishlists == nil and saved.tabs == nil, 'received data dropped')
+  assert(#sent('^X1;Alty,Test Vendor$') == 1 and #sent('^Y1;Alty,Test Vendor$') == 1, 'taken back')
+  assert(SENT[1][3] == 'GUILD', 'told to the guild')
+  FireEvent('GUILD_ROSTER_UPDATE'); Tick(5)
+  assert(#sent('^X1;') == 1 and #sent('^Y1;') == 1, 'only once')
+  -- A character of another guild is taken back once the player is in it
+  function GetGuildInfo() return 'Otherguild' end
+  SENT = {}
+  FireEvent('GUILD_ROSTER_UPDATE')
+  assert(#sent('^X1;Brewer$') == 1, 'in the other guild')
+  function GetGuildInfo() return 'Testguild' end
+
+  -- Only what was shared, and nothing for who had stopped sharing
+  share({ share = true, shareWishlist = false })
+  assert(#sent('^X1;') == 1 and #sent('^Y1;') == 0, 'only the recipes')
+  share({ share = false })
+  assert(#SENT == 0 and ItemInfoDB.guildShare == nil, 'nothing was shared')
+  assert(chars.Alty.guild == nil and chars.Alty.wishlist == nil, 'copies dropped')
+
+  -- Nothing is sent or answered any more
+  SENT = {}
+  FireEvent('CHAT_MSG_ADDON', 'ItemInfo', 'S1;Friend=abc', 'GUILD', 'Friend-Realm')
+  FireEvent('CHAT_MSG_ADDON', 'ItemInfo', 'Q1;Alty', 'WHISPER', 'Friend-Realm')
+  ns.Wishlist:Add(5764); ns.Wishlist:Remove(5764); Tick(60)
+  assert(#sent('^%u1;') == 0, 'nothing shared')
+
+  -- After a month the others have forgotten, so is what was to be taken back
+  share({ share = true })
   NOW = NOW + 31 * 24 * 60 * 60
+  SENT = {}
   Guild:Init(ItemInfoDB)
-  assert(#Guild:GetCrafters(6693) == 0, 'pruned')
-  GetGuildInfo = nil
+  assert(ItemInfoDB.guildShare == nil and #SENT == 0, 'forgotten')
+
+  -- Full names from the roster, by class when a first name is not enough
+  FireEvent('GUILD_ROSTER_UPDATE')
+  assert(Guild:GetFullName('Ton', 'WARRIOR') == 'Ton Yukuk', 'by first name')
+  assert(Guild:GetFullName('Emre', 'MAGE') == 'Emre Stone', 'by class')
+  assert(Guild:GetFullName('Emre') == 'Emre', 'not guessed')
+  assert(Guild:GetFullName('Nobody') == 'Nobody', 'not in the roster')
+
+  -- Saved settings with the guild details of earlier versions
+  local options = Config.options
+  Config:Init({
+    sections = { recipe = { details = { guild = false, lacking = false } }, created = { details = { guild = false } } },
+    presets = { Mine = { sections = { wishlist = { details = { guild = false } } } } },
+    previous = { sections = { recipe = { details = { alts = false, guild = false } } } },
+  })
+  assert(next(Config.options.sections) == nil and Config:GetPreset() == 'default', 'guild details dropped')
+  assert(next(Config.options.presets.Mine.sections) == nil, 'from saved presets')
+  assert(Config.options.previous.sections.recipe.details.alts == false
+    and Config.options.previous.sections.recipe.details.guild == nil, 'others kept')
+  Config:Init(options)
+
+  GetGuildInfo, GetNumGuildMembers, GetGuildRosterInfo = nil, nil, nil
 end
 
 -- The wishlist grouped by zone, the player's zone first
@@ -2822,7 +2612,6 @@ do
   Theme:Init(saved); assert(not Theme:NeedsReload(), 'taken after it')
   ns.TooltipSettings:_Create(); ns.TooltipSettings:_Update()
   ns.ShoppingFrame:_Create()
-  ns.GuildFrame:_Create()
   ns.WhatsNew:_Create()
   ns.UI:_Create()
   Theme:Init({ theme = 'forever' })

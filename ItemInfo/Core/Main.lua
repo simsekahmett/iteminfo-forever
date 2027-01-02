@@ -39,8 +39,6 @@ local function OnSlashCommand(message)
     StartScan(true)
   elseif command == 'minimap' then
     ns.MinimapButton:Toggle()
-  elseif command == 'guildstatus' then
-    ns.Guild:PrintStatus()
   elseif command == 'settings' or command == 'options' or command == 'config' then
     ns.TooltipSettings:Toggle()
   elseif command == 'tooltip' then
@@ -73,13 +71,6 @@ local function OnSlashCommand(message)
     ns.ShoppingFrame:Toggle()
   elseif command == 'map' then
     ns.Print(ns.MapPins:Toggle() and L['Wishlist pins on the map: on'] or L['Wishlist pins on the map: off'])
-  elseif command == 'guild' then
-    ns.Print(ns.Guild:ToggleSharing() and L['Sharing your recipes and wishlist with your guild: on']
-               or L['Sharing your recipes and wishlist with your guild: off'])
-  elseif command == 'professions' then
-    ns.GuildFrame:Toggle()
-  elseif command == 'wishlists' then
-    ns.GuildWishlistFrame:Toggle()
   elseif command == 'news' then
     ns.WhatsNew:Show()
   elseif command == 'alerts' then
@@ -159,9 +150,6 @@ local function OnSlashCommand(message)
     ns.Print('/iteminfo alerts - ' .. L['turn the wishlist alerts on or off'])
     ns.Print('/iteminfo map - ' .. L['show or hide wishlist pins on the world map'])
     ns.Print('/iteminfo forget ' .. L['<name> - forget the items of a character that is gone'])
-    ns.Print('/iteminfo guild - ' .. L['share your recipes and wishlist with your guild, or stop'])
-    ns.Print('/iteminfo professions - ' .. L['open or close the guild professions'])
-    ns.Print('/iteminfo wishlists - ' .. L['open or close the guild wishlists'])
     ns.Print('/iteminfo news - ' .. L['what is new in this version'])
   else
     -- An item link, as inserted by a shift-click, or a bare item ID

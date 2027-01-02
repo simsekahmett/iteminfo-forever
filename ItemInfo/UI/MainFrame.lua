@@ -72,38 +72,6 @@ local function ClassName(class)
   return names and names[class] or (class:sub(1, 1) .. class:sub(2):lower())
 end
 
--- Adds the members of the guild who know a spell, those online first. A
--- click whispers them, or the character that shared an alt.
-local function AddGuildCrafters(lines, spellId)
-  local crafters = ns.Guild:GetCrafters(spellId)
-
-  if #crafters == 0 then
-    return
-  end
-
-  AddText(lines, L['Made in your guild by'] .. ':', nil, 1)
-
-  for _, crafter in ipairs(crafters) do
-    local whisper = crafter.online and crafter.name or crafter.by or crafter.name
-    local right
-
-    if crafter.online then
-      right = '|cff40c040' .. (_G.FRIENDS_LIST_ONLINE or L['Online']) .. '|r'
-    elseif whisper ~= crafter.name then
-      right = GRAY .. whisper .. '|r'
-    end
-
-    lines[#lines + 1] = {
-      text = crafter.online and ClassColored(crafter.name, crafter.class) or GRAY .. crafter.name .. '|r',
-      right = right,
-      indent = 2,
-      static = true,
-      whisper = whisper,
-      tooltip = L['Click to whisper %s']:format(whisper),
-    }
-  end
-end
-
 local ALT_COLORS = { known = '|cff40c040', learnable = '|cffffffff', later = '|cff909090' }
 
 -- Adds the player's other characters that know a spell or can learn it
@@ -194,7 +162,6 @@ local function AddSpell(lines, spellId, isWanted)
   }
 
   AddAlts(lines, spellId)
-  AddGuildCrafters(lines, spellId)
 end
 
 -- Makes a line show a place on the map when clicked
@@ -1640,25 +1607,6 @@ function UI:_RefreshTree()
       ns.ShoppingFrame:Toggle()
     end,
   }
-
-  if IsInGuild() then
-    nodes[#nodes + 1] = {
-      key = 'guild',
-      text = L['Guild professions'],
-      icon = ICONS .. 'INV_Misc_Note_01',
-      action = function()
-        ns.GuildFrame:Toggle()
-      end,
-    }
-    nodes[#nodes + 1] = {
-      key = 'guildWishlists',
-      text = L['Guild wishlists'],
-      icon = STAR_TEXTURE,
-      action = function()
-        ns.GuildWishlistFrame:Toggle()
-      end,
-    }
-  end
 
   local owned = ns.Inventory:GetItems()
   nodes[#nodes + 1] = {

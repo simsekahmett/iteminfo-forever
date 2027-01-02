@@ -27,10 +27,6 @@ local Config = ns.TooltipConfig
 
 -- The vendors of a recipe listed under the item it makes
 local vendorLimit = 2
--- The number of guild members listed, and how many on a line
-local guildLimit = 4
-local guildLimitExpanded = 20
-local guildPerLine = 4
 -- The number of completed quests named when a quest item is no longer needed
 local finishedLimit = 2
 
@@ -101,44 +97,6 @@ local function ClassColored(name, class)
   end
 
   return name
-end
-
--- Adds a list of members of the guild, those online in the color of their
--- class, the others in gray. Returns whether some were hidden.
-local function AddGuildMembers(tooltip, crafters, title)
-  if #crafters == 0 then
-    return false
-  end
-
-  local limit = IsShiftKeyDown() and guildLimitExpanded or guildLimit
-  local names = {}
-
-  for index = 1, math.min(#crafters, limit) do
-    local crafter = crafters[index]
-    names[#names + 1] = crafter.online and ClassColored(crafter.name, crafter.class)
-      or GRAY .. crafter.name .. '|r'
-  end
-
-  local rest = #crafters - #names
-  if rest > 0 then
-    names[#names + 1] = GRAY .. '+' .. rest .. '|r'
-  end
-
-  for first = 1, #names, guildPerLine do
-    local line = table.concat(names, ', ', first, math.min(#names, first + guildPerLine - 1))
-
-    if first == 1 then
-      line = title .. ': ' .. line
-    end
-
-    tooltip:AddLine('  ' .. line, 1, 1, 1)
-  end
-
-  return rest > 0 and limit == guildLimit
-end
-
-local function AddGuildCrafters(tooltip, spellId, title)
-  return AddGuildMembers(tooltip, ns.Guild:GetCrafters(spellId), title)
 end
 
 -- Returns the player's zone and position in percent, if known
@@ -315,10 +273,8 @@ local function AddStatus(tooltip, spellId, indent, withNone, withAlts)
   end
 end
 
--- Returns whether some guild members were hidden
 local function AddCreatedBy(tooltip, itemId)
   local createdBy = DB:GetCreatedBy(itemId)
-  local isFolded = false
 
   if createdBy == nil then
     return false
@@ -348,13 +304,9 @@ local function AddCreatedBy(tooltip, itemId)
     if Config:HasDetail('created', 'status') then
       AddStatus(tooltip, spellId, '  ', false, true)
     end
-
-    if Config:HasDetail('created', 'guild') then
-      isFolded = AddGuildCrafters(tooltip, spellId, L['Made in your guild by']) or isFolded
-    end
   end
 
-  return isFolded
+  return false
 end
 
 -- Returns an amount of money as text, gray when its price is stale, and
@@ -807,8 +759,7 @@ local function AddDeciphered(tooltip, itemId)
 end
 
 -- Adds whether the player and their other characters know the recipe an
--- item teaches, or can learn it, and who knows it in the guild. Returns
--- whether some guild members were hidden.
+-- item teaches, or can learn it
 local function AddRecipeStatus(tooltip, itemId)
   local spellId = DB:GetTaughtSpell(itemId)
   if spellId == nil or ns.Professions:GetStatus(spellId) == nil then
@@ -818,18 +769,7 @@ local function AddRecipeStatus(tooltip, itemId)
   AddSpace(tooltip)
   AddStatus(tooltip, spellId, '', true, Config:HasDetail('recipe', 'alts'))
 
-  local isFolded = false
-
-  if Config:HasDetail('recipe', 'guild') then
-    isFolded = AddGuildCrafters(tooltip, spellId, L['Known in your guild by'])
-  end
-
-  if Config:HasDetail('recipe', 'lacking') then
-    isFolded = AddGuildMembers(tooltip, ns.Guild:GetLacking(spellId), L["Guild members who don't know it"])
-      or isFolded
-  end
-
-  return isFolded
+  return false
 end
 
 -- Adds whether an item is on the wishlist, or a reagent of one on it
@@ -838,9 +778,7 @@ local function AddWishlist(tooltip, itemId)
   local isWanted = Wishlist:Has(itemId)
   local needs, have = Wishlist:GetNeeds(itemId)
 
-  local wanting = Config:HasDetail('wishlist', 'guild') and ns.Guild:GetWanting(itemId) or {}
-
-  if not isWanted and needs == nil and #wanting == 0 then
+  if not isWanted and needs == nil then
     return false
   end
 
@@ -855,7 +793,7 @@ local function AddWishlist(tooltip, itemId)
                       DB:GetColoredName(need.itemId), Wishlist:FormatProgress(have, need.count)), 1, 1, 1)
   end
 
-  return AddGuildMembers(tooltip, wanting, L['Wanted in your guild by'])
+  return false
 end
 
 -- Returns whether ItemInfo adds anything to the tooltip of an item
